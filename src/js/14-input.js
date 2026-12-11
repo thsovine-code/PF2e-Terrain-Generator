@@ -43,7 +43,7 @@ function flood(sx,sy,m){if(sx<0||sy<0||sx>=W||sy>=H)return;ev=elv(),tv=+$('#trr'
 function retainFill(sx,sy){if(sx<0||sy<0||sx>=W||sy>=H)return;const e0=S.e[sy*W+sx],rm=rmv(),seen=new Uint8Array(W*H),st=[sy*W+sx];seen[st[0]]=1;
  while(st.length){const i=st.pop(),x=i%W,y=i/W|0;S.c[i]=rm?S.c[i]&~64:S.c[i]|64;
   for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(!seen[j]&&S.e[j]===e0&&S.t[j]<4){seen[j]=1;st.push(j)}}}}
-function applyPt(p){if(tool==='pick'){if(p===start)doPick(p);return}if(tool==='paste'){if(p===start)doPaste(p);return}if(isFill()){if(p===start){if(tool==='retain')retainFill(Math.floor(p.x),Math.floor(p.y));else flood(Math.floor(p.x),Math.floor(p.y),tool==='elev'?'e':'t')}return}if(tool==='prop')return addProp(p);if(tool==='stairs')return addStairs(p);if(tool==='tshape')return shapeStamp(p);if(tool==='flight')return flightPt(p);if(tool==='sel')return paintMask(p);
+function applyPt(p){if(tool==='pick'){if(p===start)doPick(p);return}if(tool==='paste'){if(p===start)doPaste(p);return}if(isFill()){if(p===start){if(tool==='retain')retainFill(Math.floor(p.x),Math.floor(p.y));else flood(Math.floor(p.x),Math.floor(p.y),tool==='elev'?'e':'t')}return}if(tool==='prop')return addProp(p);if(tool==='stairs')return addStairs(p);if(tool==='tshape')return shapeStamp(p);if(tool==='road'||tool==='terrace')return obPt(p);if(tool==='flight')return flightPt(p);if(tool==='sel')return paintMask(p);
  if(tool==='path')return pathAt(p);if(tool==='door'){if(p===start)doorAt(p);return}if(tool==='wall')return edgeAt(p);const n=+$('#bsz').value,o=(n-1)>>1,cx=Math.floor(p.x),cy=Math.floor(p.y);for(let a=0;a<n;a++)for(let b=0;b<n;b++)cell(cx+a-o,cy+b-o)}
 function applyRect(){if(tool==='sel'){const q=rectOf();rmask=null;reg=[cl(q[0],0,W-1),cl(q[1],0,H-1),cl(q[2],0,W-1),cl(q[3],0,H-1)];return}const [a,b,c,d]=rectOf();
  if(tool==='wall'){const v=rmv()?0:(+$('#wmt').value|+$('#wkd').value);for(let x=Math.max(0,a);x<=Math.min(W-1,c);x++){if(b>=0)S.hw[b*W+x]=v;if(d+1<=H)S.hw[(d+1)*W+x]=v}
@@ -66,6 +66,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
  if(ptrs.size>=2){cancelStroke();peCancel();BDR=null;hv=null;if(ptrs.size===2)startPinch();render();return}
  if(tool==='pan'||e.button>0){pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y};return}
  if(tool==='pedit'){peDown(e,pt(e));return}
+ if(tool==='oedit'){oeDown(e,pt(e));return}
  if(BT.has(tool)){bDown(e,pt(e));return}
  const p=pt(e);strokePushed=tool!=='pick';if(strokePushed)push();touched.clear();drag=true;PAINT=true;last=start=cur=p;if(!isR())applyPt(p);
  if(['paste','pick'].includes(tool)||isFill())render();else{const r=+$('#bsz').value+2,f=Math.floor;renderRect(f(p.x)-r,f(p.y)-r,f(p.x)+r,f(p.y)+r)}});
@@ -75,17 +76,18 @@ cv.addEventListener('pointermove',e=>{
    view.z=z;view.x=mx-(pinch.mx-pinch.vx)*z/pinch.z;view.y=my-(pinch.my-pinch.vy)*z/pinch.z}return renderView()}
  if(pan){view.x=pan.vx+e.clientX-pan.x;view.y=pan.vy+e.clientY-pan.y;return renderView()}
  if(altK!==e.altKey){altK=e.altKey;renderOv()}
- hv=pt(e);if(tool==='pedit')return peMove(e,hv);if(BT.has(tool))return bMove(e,hv);if(!drag){if(tool!=='pan'&&!(tool==='sel'&&$('#shp').value==='r'))renderOv();return}const p=pt(e);cur=p;
+ hv=pt(e);if(tool==='pedit')return peMove(e,hv);if(tool==='oedit')return oeMove(e,hv);if(BT.has(tool))return bMove(e,hv);if(!drag){if(tool!=='pan'&&!(tool==='sel'&&$('#shp').value==='r'))renderOv();return}const p=pt(e);cur=p;
  if(!isR()){const n=Math.ceil(Math.hypot(p.x-last.x,p.y-last.y)/.3)||1,r=+$('#bsz').value+2,f=Math.floor,bx=[f(Math.min(last.x,p.x))-r,f(Math.min(last.y,p.y))-r,f(Math.max(last.x,p.x))+r,f(Math.max(last.y,p.y))+r];
   for(let k=1;k<=n;k++)applyPt({x:last.x+(p.x-last.x)*k/n,y:last.y+(p.y-last.y)*k/n});last=p;
-  if(['paste','pick','door','sel','flight'].includes(tool)||isFill())renderOv();else if(tool==='prop'&&$('#pty').value==='l')render();else renderRect(...bx)}
+  if(['paste','pick','door','sel','flight','road','terrace'].includes(tool)||isFill())renderOv();else if(tool==='prop'&&$('#pty').value==='l')render();else renderRect(...bx)}
  else renderOv()});
 const up=e=>{ptrs.delete(e.pointerId);const wasPinch=!!pinch;if(pinch&&ptrs.size<2)pinch=null;
  if(ptrs.size===0)pan=null;else if(wasPinch&&ptrs.size===1){const [p]=[...ptrs.values()];pan={x:p.x,y:p.y,vx:view.x,vy:view.y}}
  if(e.pointerType!=='mouse')hv=null;
  if(EDR){peUp(e);return}
+ if(ODR){oeUp(e);return}
  if(BDR){bUp(e);return}
- if(drag&&isR()&&cur)applyRect();if(drag&&tool==='sel'&&rmask)fixReg();if(drag&&tool==='flight')flightEnd();const was=drag;drag=false;PAINT=false;strokePushed=false;if(was){render();autosave()}else renderOv()};
+ if(drag&&isR()&&cur)applyRect();if(drag&&tool==='sel'&&rmask)fixReg();if(drag&&tool==='flight')flightEnd();if(drag&&(tool==='road'||tool==='terrace'))obEnd();const was=drag;drag=false;PAINT=false;strokePushed=false;if(was){render();autosave()}else renderOv()};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 let ctl=false,wa=0;addEventListener('keydown',e=>{if(e.key==='Control'||e.key==='Meta')ctl=true});addEventListener('keyup',e=>{if(e.key==='Control'||e.key==='Meta')ctl=false});addEventListener('blur',()=>{ctl=false;if(altK){altK=false;renderOv()}});
 addEventListener('keydown',e=>{if(e.key==='Alt'&&!altK){altK=true;renderOv()}});addEventListener('keyup',e=>{if(e.key==='Alt'){altK=false;renderOv()}});

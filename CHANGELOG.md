@@ -2,6 +2,16 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v41 — shapes you can edit
+- Flights of stairs, roads and terraces are kept as objects (06b-objects): the few points they were drawn from, with
+  the squares worked out from them. The new Shapes tool (W) picks one and shows its handles: drag a handle to
+  reshape it, double-click a handle to remove it or the line to add one, change its settings in the panel, Del to
+  delete it (what was under it comes back).
+- Stairs ▸ Flight now lays an editable flight (handles at its ends and corners; width, turns, landings, climb-to).
+- Water & paths ▸ Road: drag a smooth dirt or stone road (width = brush size) that evens out the ground under it.
+- Height ▸ Terrace: drag round an area to set it to the Elevation setting, optionally with a stone retaining wall.
+- Objects are kept in undo, tabs and map files. Resizing the map keeps their squares but drops their handles.
+
 ## v40 — ground art layer
 - Paint > Shape: a round freehand brush for grass, dirt and stone that ignores the squares. Each square takes the
   ground covering most of it, so the grid follows the painting; the rest of a square that changes keeps its old

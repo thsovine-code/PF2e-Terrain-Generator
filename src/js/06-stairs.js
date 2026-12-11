@@ -148,8 +148,12 @@ function flightOpts(P){const L=P.length,ev=(x,y)=>S.e[cl(y,0,H-1)*W+cl(x,0,W-1)]
  if(L>1)dir=sdir(fx-P[L-2][0],fy-P[L-2][1]);else{const e0=ev(fx,fy);let bv=-99;dir=0;for(let k=0;k<4;k++){const X=fx+SDX[k],Y=fy+SDY[k];if(X<0||Y<0||X>=W||Y>=H)continue;const v=Math.abs(ev(X,Y)-e0);if(v>bv){bv=v;dir=k}}}
  const bx=fx+SDX[dir],by=fy+SDY[dir],past=bx<0||by<0||bx>=W||by>=H?ev(fx,fy):ev(bx,by),n=+$('#bsz').value,set=$('#stop').value==='s',e1=set?elv():past;
  return {n,turn:$('#strn').value,every:+$('#slnd').value,e0:ev(P[0][0],P[0][1]),e1,land:set&&Math.abs(e1-past)>=1?Math.min(2,n):0,dir,f:1+(Math.random()*1e9|0)}}
-function flightEnd(){const P=FLP;FLP=null;if(!P||!P.length)return;if(rmv()){const K=new Set(stPlan(P,flightOpts(P)).map(q=>q.y*W+q.x));ST=ST.filter(s=>!K.has(s.y*W+s.x));return}
- const o=flightOpts(P);stApply(stPlan(P,o));const R=o.e1-o.e0,sq=P.length,st=Math.abs(R)/Math.max(1,sq);
+// On release the flight is laid as a Shapes object (06b-objects), so it can be reshaped later; its handles are the two ends
+// and every corner. Remove takes away any flight the drag crosses (putting back what was under it) and loose stairs.
+function flightEnd(){const P=FLP;FLP=null;if(!P||!P.length)return;
+ if(rmv()){const K=new Set(stPlan(P,flightOpts(P)).map(q=>q.y*W+q.x));for(const ob of OB.filter(q=>q.k==='flight'&&q.cells.some(i=>K.has(i))))obDel(ob);ST=ST.filter(s=>!K.has(s.y*W+s.x));return}
+ const o=flightOpts(P),nodes=P.filter((q,i)=>!i||i===P.length-1||(q[0]-P[i-1][0])!==(P[i+1][0]-q[0])||(q[1]-P[i-1][1])!==(P[i+1][1]-q[1])).map(q=>[...q]);
+ const set=$('#stop').value==='s';OSEL=obAdd({k:'flight',nodes,n:o.n,turn:o.turn,every:o.every,set,e1:set?o.e1:null,f:o.f}).id;const R=o.e1-o.e0,sq=P.length,st=Math.abs(R)/Math.max(1,sq);
  say(R?`Flight ${R>0?'up':'down'} ${Math.abs(R)*2.5} ft over ${sq} square${sq>1?'s':''}${st>4?' — very steep; drag a longer path for gentler stairs':''}`:'Flat flight: the ends are at the same height');setTimeout(()=>say(''),3500)}
 function flightGhost(c){const P=FLP,z=view.z;if(!P||!P.length)return;const o=flightOpts(P),plan=stPlan(P,o),sp=PR,ss=ST;c.save();c.globalAlpha=.72;PR=[];ST=plan.map(q=>q.s);
  try{drawProps(c,z,view.x,view.y,0,0,W,H,'notrees')}finally{PR=sp;ST=ss;c.restore()}

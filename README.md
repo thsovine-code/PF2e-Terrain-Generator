@@ -10,7 +10,7 @@ scene.
 src/page.html        project notes, markup and controls; @@STYLES@@ and @@SCRIPTS@@ mark where CSS and JS go
 src/styles.css       all styles
 src/js/ORDER         the order the script files are joined in
-src/js/NN-name.js    the script, in 27 files that share one global scope (see below)
+src/js/NN-name.js    the script, in 28 files that share one global scope (see below)
 tools/build.mjs      src/ → dist/index.html
 tools/unbuild.mjs    a built (or hand-edited) page → src/
 tests/run.mjs        scene tests; tests/ref holds the reference screenshots
@@ -25,6 +25,7 @@ CHANGELOG.md         what changed in each numbered version
 | 04-vegetation | trees, trunks, underbrush, watercolour sprite finish |
 | 05-props | logs, prop art, clutter, boulders, `drawProps`, placing props and steps |
 | 06-stairs | stair flights: drawing, planning (`stPlan`), laying (`stApply`), the Flight tool |
+| 06b-objects | editable shapes (flights, roads, terraces): laying them from their points, the Shapes tool and panel |
 | 07-structures | floors, raised-floor faces, walls, doors, windows, fences |
 | 08-terrain-tools | caves, ramps, contours, rivers, region masks |
 | 09-ground-cpu | the ground pass on the processor: shorelines, organic terrain borders (`terrPick`) |
@@ -83,6 +84,8 @@ For every scene, on seeds 3 and 11, `tests/run.mjs` checks four things:
   than 0.5% of pixels change noticeably, or if the whole picture shifts in colour or tone.
 - **The Flight tool.** A drag with the mouse lays a turning flight, and undo and redo work.
 - **The Shape brush.** Painted strokes change the squares they mostly cover, survive a save and load, and undo.
+- **Shapes.** A road, a terrace and a flight are drawn, picked, reshaped by their handles, changed in the panel,
+  deleted, undone, saved and loaded.
 
 Options: `--only castle,htown` runs just those scenes, and `--seeds 3,7,11` changes the seeds.
 

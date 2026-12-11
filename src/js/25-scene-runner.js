@@ -35,7 +35,8 @@ $('#cft').onclick=()=>{push();clearAdd($('#gadd').value);render();autosave()};
 $('#smb').onclick=()=>{push();const n=S.e.slice();for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inReg(x,y))continue;const i=y*W+x,v=S.e[i];let s=0,c=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const u=S.e[ny*W+nx];if(Math.abs(u-v)<=3){const w=dx||dy?1:2;s+=u*w;c+=w}}n[i]=Math.round(s/c)}
  S.e=n;for(let i=0;i<W*H;i++)if(S.t[i]===3&&S.e[i]>wmax())S.t[i]=0;render();autosave()};
 const gtc=()=>{$('#rampL').style.display=$('#gbase').value==='plat'?'':'none'};$('#gbase').onchange=gtc;gtc();
-$('#rsz').onclick=()=>{const nw=cl(+$('#gw').value|0,5,200),nh=cl(+$('#gh').value|0,5,200);push();const n=mk(nw,nh),mw=Math.min(W,nw),mh=Math.min(H,nh);
+$('#rsz').onclick=()=>{const nw=cl(+$('#gw').value|0,5,200),nh=cl(+$('#gh').value|0,5,200);push();OB=[];OSEL=null;// shapes are laid by square; a resize keeps their squares but not their handles
+const n=mk(nw,nh),mw=Math.min(W,nw),mh=Math.min(H,nh);
  for(let y=0;y<mh;y++)for(let x=0;x<mw;x++)for(const k of['e','t','r','l','g','k','b','f','c'])n[k][y*nw+x]=S[k][y*W+x];
  for(let y=0;y<=mh;y++)for(let x=0;x<mw;x++)n.hw[y*nw+x]=S.hw[y*W+x];
  for(let y=0;y<mh;y++)for(let x=0;x<=mw;x++)n.vw[y*(nw+1)+x]=S.vw[y*(W+1)+x];

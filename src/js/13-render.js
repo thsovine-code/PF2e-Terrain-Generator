@@ -163,6 +163,7 @@ function paintMap(){for(const b of mc)if(b.width!==cv.width||b.height!==cv.heigh
   if(drect){const z=view.z,M=3,[a,b,c2,d]=drect;drawPart(mc[0].getContext('2d'),view.x+(a-M)*z,view.y+(b-M)*z,view.x+(c2+1+M)*z,view.y+(d+1+M)*z,Gq)}}
  inval=0;drect=null}
 function preview(c){const T=tool;if(T==='prop'||T==='stairs')return ghost(c);
+ if(T==='oedit'||((T==='road'||T==='terrace')&&OBP))return obPrev(c);
  if(T==='tshape'){if(hv.x<0||hv.y<0||hv.x>=W||hv.y>=H)return;const z=view.z,r=Math.max(.35,+$('#bsz').value/2)*z,X=view.x+hv.x*z,Y=view.y+hv.y*z;c.save();c.lineWidth=2;c.setLineDash([5,3]);c.strokeStyle='#fff';c.beginPath();c.arc(X,Y,r,0,7);c.stroke();c.strokeStyle='#000';c.lineDashOffset=4;c.stroke();c.restore();return}
  if(T==='flight'){if(drag&&FLP)return flightGhost(c);if(hv.x<0||hv.y<0||hv.x>=W||hv.y>=H)return;const z=view.z,n=+$('#bsz').value,o=(n-1)>>1,X=view.x+(Math.floor(hv.x)-o)*z,Y=view.y+(Math.floor(hv.y)-o)*z;c.save();c.setLineDash([5,3]);c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(X,Y,n*z,n*z);c.strokeStyle='#000';c.lineDashOffset=4;c.strokeRect(X,Y,n*z,n*z);c.restore();return}if(!['elev','raise','lower','smooth','terr','rough','erase','sel','biome'].includes(T)||(T==='sel'&&$('#shp').value==='r')||hv.x<0||hv.y<0||hv.x>=W||hv.y>=H)return;
  const z=view.z,F=isFill(),n=F?1:+$('#bsz').value,o=(n-1)>>1,cx=Math.floor(hv.x)-o,cy=Math.floor(hv.y)-o,px=view.x+cx*z,py=view.y+cy*z,s=n*z;let tx='';c.save();

@@ -3,7 +3,7 @@
 //  1. generates every scene on each seed in SEEDS, paints it, and records page errors and timings;
 //  2. checks rules every generated map must keep (RULES below);
 //  3. screenshots each scene on the first seed and compares it with tests/ref/<scene>.png;
-//  4. drives the Flight tool and the Shape brush with the mouse (undo/redo, save and load).
+//  4. drives the Flight tool, the Shape brush and the Shapes tool with the mouse (undo/redo, save and load).
 // Results: tests/out/report.html (failures first, with reference / new / difference images) and the exit code.
 // Usage: node tests/run.mjs [--update] [--only name,name] [--seeds 3,11]
 //   --update  write new reference images (after a change you meant to make; look at the report first)
@@ -135,6 +135,43 @@ for (const nm of scenes) for (const [si, sd] of SEEDS.entries()) {
     if (o.s < 12) r.problems.push(`stone blob changed ${o.s} squares, expected about 28`);
     if (o.back !== o.n) r.problems.push(`save and load kept ${o.back} of ${o.n} painted points`);
     if (!(o.undo > 0 && o.undo < o.n)) r.problems.push(`undo left ${o.undo} painted points (from ${o.n})`);
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
+// Shapes, driven by the mouse: draw a road, a terrace and a flight; pick the terrace and drag a handle; change its height in
+// the panel; move a flight's end; delete the road with Del; undo; save and load.
+{ errs.length = 0; const r = {scene: 'Shapes: road, terrace, flight (mouse)', seed: '', problems: [], ms: 0};
+  try {
+    await page.evaluate(() => { W = 40; H = 30; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; und = []; red = [];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x >= 28) S.e[y * W + x] = 6; view.z = 20; view.x = 10; view.y = 10; render(); });
+    const b = await page.locator('#cv').boundingBox(), C = (x, y) => [b.x + 10 + x * 20, b.y + 10 + y * 20];
+    const drag = async pts => { await page.mouse.move(...C(...pts[0])); await page.mouse.down();
+      for (let k = 1; k < pts.length; k++) { const [a, c] = pts[k - 1], [d, e] = pts[k]; for (let t = 1; t <= 10; t++) await page.mouse.move(...C(a + (d - a) * t / 10, c + (e - c) * t / 10)); }
+      await page.mouse.up(); await page.waitForTimeout(80); };
+    const q = (f, a) => page.evaluate(f, a), roads = () => q(() => S.c.reduce((a, v) => a + (v & 32 ? 1 : 0), 0)), at = v => q(v2 => S.e.reduce((a, v) => a + (v === v2 ? 1 : 0), 0), v);
+    await q(() => { setTool('road'); $('#bsz').value = '3'; $('#rds').value = 's'; }); await drag([[2, 25], [10, 22], [18, 26], [26, 23]]);
+    const rd = await roads(); if (rd < 50) r.problems.push(`road covered ${rd} squares, expected about 85`);
+    await q(() => { setTool('terrace'); $('#elv').value = '4'; $('#twl').checked = true; }); await drag([[6, 4], [14, 3], [17, 8], [13, 13], [6, 12], [5.5, 5]]);
+    const t0 = await at(4); if (t0 < 70) r.problems.push(`terrace raised ${t0} squares, expected about 100`);
+    await q(() => { setTool('flight'); $('#bsz').value = '2'; $('#strn').value = 'c'; $('#stop').value = 'g'; }); await drag([[20, 16], [24, 16], [24, 12], [27, 12]]);
+    const k = await q(() => OB.map(o => o.k).join()); if (k !== 'road,terrace,flight') r.problems.push(`shapes made: ${k}`);
+    await q(() => setTool('oedit')); await page.mouse.click(...C(11, 8));
+    if (await q(() => OSEL && obById(OSEL).k) !== 'terrace') r.problems.push('clicking inside the terrace did not select it');
+    const h = await q(() => OB.find(o => o.k === 'terrace').pts[1]);
+    await page.mouse.move(...C(...h)); await page.mouse.down(); await page.mouse.move(...C(h[0] + 3, h[1] - 1)); await page.mouse.move(...C(h[0] + 5, h[1] - 2)); await page.mouse.up();
+    const t1 = await at(4); if (t1 <= t0) r.problems.push(`dragging a terrace handle outward did not grow it (${t0} → ${t1} squares)`);
+    await q(() => { $('#obe').value = '15'; $('#obe').dispatchEvent(new Event('change')); });
+    if (!await q(() => { const o = OB.find(o => o.k === 'terrace'); return o.cells.length > 0 && o.cells.every(i => S.e[i] === 6); })) r.problems.push('changing the terrace height to 15 ft in the panel did not set every terrace square to it');
+    await page.mouse.click(...C(24.5, 14.5)); const n0 = await q(() => OSEL && obById(OSEL).k === 'flight' ? obById(OSEL).nodes[0] : null);
+    if (!n0) r.problems.push('clicking the flight did not select it');
+    else { const s0 = await q(() => ST.length); await page.mouse.move(...C(n0[0] + .5, n0[1] + .5)); await page.mouse.down(); await page.mouse.move(...C(n0[0] - 2.5, n0[1] + .5)); await page.mouse.move(...C(n0[0] - 3.5, n0[1] + .5)); await page.mouse.up();
+      const s1 = await q(() => ST.length); if (s1 <= s0) r.problems.push(`dragging the flight's end did not lengthen it (${s0} → ${s1} squares)`); }
+    await page.mouse.click(...C(10, 22)); await page.keyboard.press('Delete');
+    if (await roads() !== 0) r.problems.push('deleting the road left road squares');
+    const o = await q(async () => { $('#un').click(); const a = OB.map(o => o.k).join(); const txt = await dump(); OB = []; await undump(txt); return {a, b: OB.map(o => o.k).join()}; });
+    if (o.a !== 'road,terrace,flight') r.problems.push(`undo left: ${o.a}`); if (o.b !== o.a) r.problems.push(`save and load kept: ${o.b}`);
+    if (await roads() < 50) r.problems.push('road squares missing after undo and load');
   } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
   if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
