@@ -23,7 +23,6 @@ function waterF(u,v){// above .5 = water. A square's centre keeps its own type e
  return f+(vn(u*1.2,v*1.2,421)-.5)*.3+(vn(u*3.1,v*3.1,422)-.5)*.14}
 // Where two ground types meet: a smooth, warped field over the four nearest squares picks the type (rounded, curving edges
 // instead of a warped grid). In a checkerboard the rougher type (dirt over grass, stone over dirt) joins across the corner.
-const TPJ=new Int32Array(4),TPK=new Int32Array(4),TPW=new Float32Array(4);
 // Which square's ground shows at a (warped) point: every square of the 3x3 around it votes with a round falloff from its centre,
 // so a lone square of dirt paints as a blob and borders run in curves rather than rounded steps. Squares across a cliff vote
 // as the home square. Keep in step with the GPU terrPick.

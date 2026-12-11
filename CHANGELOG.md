@@ -2,6 +2,15 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v40 — ground art layer
+- Paint > Shape: a round freehand brush for grass, dirt and stone that ignores the squares. Each square takes the
+  ground covering most of it, so the grid follows the painting; the rest of a square that changes keeps its old
+  ground, so only the brushed part moves. Remove hands squares back to the automatic borders, as does repainting
+  them with the Terrain brush or generating a scene over them. Painting is saved in map files and undo.
+- Terrain borders are baked once per change into a class map (8 points a square) that the CPU and GPU ground passes
+  both read with the same B-spline vote; the GPU's own copy of the border logic is gone. Borders look as before.
+  The CPU ground pass is about 45% faster (a hill town: 1.47 s → 0.79 s).
+
 ## v39 — split into source files
 - No change to how the app works or looks. The page is now built from `src/` (page, styles, 26 script files) by
   `tools/build.mjs`; `tools/unbuild.mjs` splits a hand-edited copy back. The only differences from v38 are the

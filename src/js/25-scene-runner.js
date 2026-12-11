@@ -16,7 +16,7 @@ function applyLook(nm){const L=SLOOK[nm];if(!L||!$('#scl').checked)return;$('#th
  if(L[4]){$('#wx').value=L[4];lookWx=true}else if(lookWx){$('#wx').value='none';lookWx=false}wxUI();setTheme();$('#sty').value=L[1]}
 // Biomes a generator painted carry flag 1024 in S.g, so the next scene can take them away again.
 // Buildings a scene made go with it; ones drawn by hand are taken down first and put up again on the new ground afterwards.
-function runScene(nm){push();const sd=(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1],list=SC2[nm],keepB=BL.filter(b=>!b.g&&inReg(b.x0,b.y0));keepB.forEach(bRestore);
+function runScene(nm){push();const sd=(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1],list=(gmClear(RG),SC2[nm]),keepB=BL.filter(b=>!b.g&&inReg(b.x0,b.y0));keepB.forEach(bRestore);
  BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));clearStruct();
  for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=S.c[i]=0}
  layInit(RG,sd);LAY.nm=nm;SCN=true;

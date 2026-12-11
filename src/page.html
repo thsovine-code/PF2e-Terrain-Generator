@@ -22,14 +22,16 @@ Design goals
 Code map
 - State S holds typed arrays: e height (2.5 ft units, a cliff is a step of CLF=3 or more), t terrain
   (3 water, 4 rock wall, 5 chasm), r ground cover, l lock, g/k/b biome, f floor (1 wood, 2 stone, 3 flagstone),
-  c clutter bits (1/2 litter, 16 trail, 32 road, 64 retaining wall), hw/vw wall edges.
+  c clutter bits (1/2 litter, 16 trail, 32 road, 64 retaining wall), hw/vw wall edges. S.gm (optional): ground painted
+  by hand with Paint > Shape, 8x8 points a square; the grid follows it (09b-ground-art).
 - PR props, ST stairs {x,y,d,bid} (+ k 'l' landing / 'c' turn with pivot px,py, radii r0,r1, sweep a0,a1, cv curved;
   f flight id; see stPlan, stApply, drawStairs), BL buildings (each keeps what was under it in b.u), GEN generated walls
   and stairs, LAY scene layout. Tools: TG, CT, FILLT tables; cell(), applyPt.
 - Scenes: SC2 lists the steps, SCF holds the scene functions, runScene(name) builds one. Towns and villages
   are bSettle (bTerrace, bStairs, bMasonry, bLots, bTrees).
 - Files: 01-core (state, noise, themes) 02-ground-cover 03-terrain-lines (trails, roads, ledges) 04-vegetation
-  05-props 06-stairs 07-structures (floors, walls) 08-terrain-tools 09-ground-cpu 10-cliffs 11-shadows-ink
+  05-props 06-stairs 07-structures (floors, walls) 08-terrain-tools 09-ground-cpu 09b-ground-art (the class map both
+  ground passes read for borders, and hand-painted ground) 10-cliffs 11-shadows-ink
   12-ground-gpu 13-render 14-input 15-prop-edit 16-tools-ui 17-placement 18-woods 19-camp-bones 20-buildings
   21-furniture-roofs 22-scene-toolkit 23-obstacles 24-scenes 25-scene-runner 26-app (tabs, storage, exports, init).
 - Testing: in the repo, npm test renders every scene, checks for errors and rule breaks and compares screenshots

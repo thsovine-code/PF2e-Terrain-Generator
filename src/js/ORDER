@@ -7,6 +7,7 @@
 07-structures.js
 08-terrain-tools.js
 09-ground-cpu.js
+09b-ground-art.js
 10-cliffs.js
 11-shadows-ink.js
 12-ground-gpu.js

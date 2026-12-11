@@ -130,8 +130,7 @@ function groundFill(o,x0,y0,x1,y1){const {P,SH,AO,L,L2,WD,FB,nw,ww,cf}=o,r9=new 
     lL=L[k00]+(L[k01]-L[k00])*fy,lR=L[k10]+(L[k11]-L[k10])*fy,mL=L2[k00]+(L2[k01]-L2[k00])*fy,mR=L2[k10]+(L2[k11]-L2[k10])*fy,dL=WD[k00]+(WD[k01]-WD[k00])*fy,dR=WD[k10]+(WD[k11]-WD[k10])*fy,wsL=WS[k00]+(WS[k01]-WS[k00])*fy,wsR=WS[k10]+(WS[k11]-WS[k10])*fy,
     Y=y*P+py,row=Y*w;
    for(let px=0;px<P;px++){const fx=(px+.5)*inv,u=x+fx;let a=oa,bb=ob,src=i;
-    if(NW){const s=terrPick(u+vs(u*.22,v*.22,401)*1.1+(vn(u*1.3,v*1.3,406)-.5)*.32+(vn(u*2.8,v*2.8,402)-.5)*.12,v+vs(u*.22,v*.22,403)*1.1+(vn(u*1.3,v*1.3,407)-.5)*.32+(vn(u*2.8,v*2.8,404)-.5)*.12,i,ei);
-     if(s!==i){a=t[s];bb=b[s];src=s}}
+    if(NW){gcmPick(o,u,v);a=GPK_A;bb=GPK_B;src=GPK_S}// ground borders and hand painting, from the class map (09b-ground-art)
     // road edges: a smoothed, noisy road mask (rounded like the water edge) decides road or verge, so roads don't follow the squares
     if(RE){const gx=u-.5,gy=v-.5,cx=Math.floor(gx),cy=Math.floor(gy);let tx=gx-cx,ty=gy-cy;let rv=0,bR=-1,bN=-1,wR=-1,wN=-1;
      for(let k=0;k<4;k++){const X=cl(cx+(k&1),0,W-1),Y=cl(cy+(k>>1),0,H-1),j=Y*W+X,wk=((k&1)?tx:1-tx)*((k>>1)?ty:1-ty),ok=t[j]<=2&&Math.abs(e[j]-ei)<CLF,r=ok?isRd(j):rdI;rv+=r*wk;

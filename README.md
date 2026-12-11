@@ -10,7 +10,7 @@ scene.
 src/page.html        project notes, markup and controls; @@STYLES@@ and @@SCRIPTS@@ mark where CSS and JS go
 src/styles.css       all styles
 src/js/ORDER         the order the script files are joined in
-src/js/NN-name.js    the script, in 26 files that share one global scope (see below)
+src/js/NN-name.js    the script, in 27 files that share one global scope (see below)
 tools/build.mjs      src/ → dist/index.html
 tools/unbuild.mjs    a built (or hand-edited) page → src/
 tests/run.mjs        scene tests; tests/ref holds the reference screenshots
@@ -27,7 +27,8 @@ CHANGELOG.md         what changed in each numbered version
 | 06-stairs | stair flights: drawing, planning (`stPlan`), laying (`stApply`), the Flight tool |
 | 07-structures | floors, raised-floor faces, walls, doors, windows, fences |
 | 08-terrain-tools | caves, ramps, contours, rivers, region masks |
-| 09-ground-cpu | the ground pass on the processor: shorelines, terrain borders (`terrPick`) |
+| 09-ground-cpu | the ground pass on the processor: shorelines, organic terrain borders (`terrPick`) |
+| 09b-ground-art | the class map (8 points a square) that both ground passes read for borders, and ground painted by hand (Paint > Shape) |
 | 10-cliffs | cliff and retaining-wall geometry and drawing |
 | 11-shadows-ink | cast shadows, ambient occlusion, ground ink, slope strokes |
 | 12-ground-gpu | the same ground pass as WebGL2 shaders; ground fields and caching |
@@ -81,6 +82,7 @@ For every scene, on seeds 3 and 11, `tests/run.mjs` checks four things:
 - **Screenshots.** On the first seed, a screenshot is compared with `tests/ref/<scene>.png`. The test fails if more
   than 0.5% of pixels change noticeably, or if the whole picture shifts in colour or tone.
 - **The Flight tool.** A drag with the mouse lays a turning flight, and undo and redo work.
+- **The Shape brush.** Painted strokes change the squares they mostly cover, survive a save and load, and undo.
 
 Options: `--only castle,htown` runs just those scenes, and `--seeds 3,7,11` changes the seeds.
 

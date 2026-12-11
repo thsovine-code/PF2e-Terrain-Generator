@@ -5,13 +5,13 @@ let BL=[],BSEL=null,BDR=null;const bCopy=b=>JSON.parse(JSON.stringify(b));// bui
 const mk=(w,h)=>({e:new Int8Array(w*h),t:new Uint8Array(w*h),r:new Uint8Array(w*h),l:new Uint8Array(w*h),g:new Uint16Array(w*h),k:new Uint8Array(w*h),b:new Uint8Array(w*h),f:new Uint8Array(w*h),c:new Uint8Array(w*h),hw:new Uint8Array(w*(h+1)),vw:new Uint8Array((w+1)*h)});
 S=mk(W,H);
 const genCopy=g=>g?{hw:g.hw.slice(),vw:g.vw.slice(),st:g.st.map(q=>({...q}))}:{hw:[],vw:[],st:[]};
-const snap=()=>{const o={W,H,gen:genCopy(GEN),rg:reg?[...reg]:null,rm:rmask?rmask.slice():null,pr:PR.map(p=>({...p})),st:ST.map(s=>({...s})),bl:BL.map(bCopy)};K.forEach(k=>o[k]=S[k].slice());return o};
-const loadSnap=o=>{W=o.W;H=o.H;S={};K.forEach(k=>S[k]=o[k].slice());PR=o.pr.map(p=>({...p}));ST=o.st.map(s=>({...s}));BL=(o.bl||[]).map(bCopy);reg=o.rg||null;rmask=o.rm||null;GEN=genCopy(o.gen);$('#gw').value=W;$('#gh').value=H};
+const snap=()=>{const o={W,H,gen:genCopy(GEN),rg:reg?[...reg]:null,rm:rmask?rmask.slice():null,pr:PR.map(p=>({...p})),st:ST.map(s=>({...s})),bl:BL.map(bCopy),gm:S.gm?S.gm.slice():null};K.forEach(k=>o[k]=S[k].slice());return o};
+const loadSnap=o=>{W=o.W;H=o.H;S={};K.forEach(k=>S[k]=o[k].slice());S.gm=o.gm?o.gm.slice():null;GMV++;PR=o.pr.map(p=>({...p}));ST=o.st.map(s=>({...s}));BL=(o.bl||[]).map(bCopy);reg=o.rg||null;rmask=o.rm||null;GEN=genCopy(o.gen);$('#gw').value=W;$('#gh').value=H};
 let pv=null,gnOn=false,PAINT=false,CLIP=null;const push=()=>{if(pv&&!gnOn)pvEnd(true);und.push(snap());if(und.length>40)und.shift();red=[]};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const inReg=(x,y)=>!reg||(x>=reg[0]&&x<=reg[2]&&y>=reg[1]&&y<=reg[3]&&(!rmask||rmask[y*W+x]===1));
 const SHP=()=>CT[tool]&&CT[tool].includes('shp')?$('#shp').value:'b',isFill=()=>SHP()==='f';
-const isR=()=>!['prop','scatter','path','stairs','flight','pick','paste','door'].includes(tool)&&(tool==='ramp'||(SHP()!=='b'&&SHP()!=='f'));
+const isR=()=>!['prop','scatter','path','stairs','flight','tshape','pick','paste','door'].includes(tool)&&(tool==='ramp'||(SHP()!=='b'&&SHP()!=='f'));
 const wmax=()=>+$('#wmx').value;
 let altK=false;const rmv=()=>$('#rem').checked!==altK;
 function hash(x,y,s){let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,1274126177);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}

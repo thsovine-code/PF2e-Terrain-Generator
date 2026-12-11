@@ -3,7 +3,7 @@
 //  1. generates every scene on each seed in SEEDS, paints it, and records page errors and timings;
 //  2. checks rules every generated map must keep (RULES below);
 //  3. screenshots each scene on the first seed and compares it with tests/ref/<scene>.png;
-//  4. drives the Flight tool with the mouse and checks undo/redo.
+//  4. drives the Flight tool and the Shape brush with the mouse (undo/redo, save and load).
 // Results: tests/out/report.html (failures first, with reference / new / difference images) and the exit code.
 // Usage: node tests/run.mjs [--update] [--only name,name] [--seeds 3,11]
 //   --update  write new reference images (after a change you meant to make; look at the report first)
@@ -111,6 +111,30 @@ for (const nm of scenes) for (const [si, sd] of SEEDS.entries()) {
     if (!o.turns) r.problems.push('flight has no turn squares');
     if (o.top < 5) r.problems.push(`top of flight at ${o.top * 2.5} ft, expected about 15 ft`);
     if (o.u !== 0 || o.r !== o.n) r.problems.push(`undo/redo: ${o.u} after undo, ${o.r} after redo`);
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
+// Paint > Shape, driven by the mouse: a wavy dirt stroke and a stone blob change the squares they mostly cover, the
+// painting survives a save and load, undo takes the last stroke away, and nothing errors.
+{ errs.length = 0; const r = {scene: 'Shape brush (mouse)', seed: '', problems: [], ms: 0};
+  try {
+    await page.evaluate(() => { W = 40; H = 30; S = mk(W, H); PR = []; ST = []; BL = []; und = []; red = []; view.z = 20; view.x = 10; view.y = 10;
+      setTool('tshape'); $('#trr').value = '1'; $('#bsz').value = '3'; ctx(); render(); });
+    const b = await page.locator('#cv').boundingBox(), C = (x, y) => [b.x + 10 + x * 20, b.y + 10 + y * 20];
+    await page.mouse.move(...C(5, 10)); await page.mouse.down();
+    for (let t = 0; t <= 60; t++) await page.mouse.move(...C(5 + t * .35, 10 + Math.sin(t / 8) * 3));
+    await page.mouse.up();
+    await page.evaluate(() => { $('#trr').value = '2'; $('#bsz').value = '5'; });
+    await page.mouse.move(...C(10, 20)); await page.mouse.down(); await page.mouse.move(...C(11, 20.5)); await page.mouse.move(...C(12, 21)); await page.mouse.up();
+    await page.waitForTimeout(200);
+    const o = await page.evaluate(async () => { const cnt = v => S.t.reduce((a, x) => a + (x === v), 0), pc = () => S.gm ? S.gm.reduce((a, x) => a + (x ? 1 : 0), 0) : 0;
+      const d = cnt(1), s = cnt(2), n = pc(), txt = await dump(); S.gm = null; await undump(txt); const back = pc();
+      $('#un').click(); return {d, s, n, back, undo: pc()}; });
+    if (o.d < 40) r.problems.push(`dirt stroke changed ${o.d} squares, expected about 80`);
+    if (o.s < 12) r.problems.push(`stone blob changed ${o.s} squares, expected about 28`);
+    if (o.back !== o.n) r.problems.push(`save and load kept ${o.back} of ${o.n} painted points`);
+    if (!(o.undo > 0 && o.undo < o.n)) r.problems.push(`undo left ${o.undo} painted points (from ${o.n})`);
   } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
   if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
