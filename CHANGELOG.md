@@ -1,0 +1,38 @@
+# Changelog
+
+Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
+
+## v39 — split into source files
+- No change to how the app works or looks. The page is now built from `src/` (page, styles, 26 script files) by
+  `tools/build.mjs`; `tools/unbuild.mjs` splits a hand-edited copy back. The only differences from v38 are the
+  `// @file` lines between script files and the updated project notes.
+- Scene tests (`npm test`): every scene on several seeds, page errors, rule checks and reference screenshots.
+
+## v38
+- Turn squares (winders and curves) in stone blocks to match straight stairs; landings fade only along the way the
+  flight travels.
+- Organic ground borders: terrPick (CPU and GPU, kept in step) votes over the 3x3 squares with a round falloff; the
+  border band is three squares wide (nwAt) and the warp has a slow ~0.8-square meander.
+- Retaining walls are chained and smoothed with the natural cliffs (cliffGeo, flag MW) and faced in stone courses with
+  a coping; they stop at stairs. drawBuilt now draws raised floors only.
+
+## v37
+- Layered cliffs: wider natural cliff faces built of stacked strata (inked layer edge, pale ledge above, dark
+  overhang below; one more layer per ~5 ft of drop). Retaining walls in separate stones; coping cut into blocks.
+- Stone stairs: four rough steps per square, each a row of blocks in running bond keyed to map position, strong
+  inked step edges, lit nosings, dark creases; boulders along hard sides and the outside of turns.
+- Verdant theme (deep greens); with it, ground painted as Meadow uses Verdant's paints. The elevation tint works
+  from the map's median height (lighter above, darker below, both capped).
+
+## v36
+- Style pass: stair ends you walk on or off fade into the ground; retaining walls and raised-floor faces shaded by
+  which way they face the sun, darkening lip to foot, shadow band only on the side away from the sun, outside
+  corners filled; cast shadows shorter and fading with distance; crisp drop shadow under roofs and eave-to-ridge
+  shading on roof planes.
+
+## v35
+- Stairs: flights that join up (shared tread lines, stone cheeks, one arrow per run), landings, turns (landing,
+  winders or curved); Stairs > Flight tool (drag a path; heights blend to the ground past the end or to the
+  Elevation slider, which adds a landing platform); Steps tool Landing option. Town stairways climb at most 7.5 ft a
+  square with a landing halfway where there is room, or run along the terrace foot and turn up onto it. Market
+  stalls keep clear of stairs.

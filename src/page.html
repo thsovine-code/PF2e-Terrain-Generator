@@ -3,9 +3,12 @@
 PROJECT NOTES (for whoever edits this artifact, including Claude in a cloud or mobile session)
 
 What this is: a single-file tactical battle-map painter and generator for PF2e homebrew encounters.
-This artifact is a copy of PF2e_-_Tactical_Map_Painter_v34.html. The master copies are numbered files on the
-owner's PC. There is no git: each change set there goes into a new vNN+1 file. Changes made here must be copied
-back to the PC by hand, so keep a short changelog at the bottom of these notes.
+This page is built from the tactical-map-painter repository (git): src/page.html (these notes, markup, controls),
+src/styles.css, and src/js/NN-name.js (the script, one global scope, joined in the order of src/js/ORDER) by
+tools/build.mjs. Each script file begins at a "// @file js/NN-name.js" line. If you edit this built page directly
+(in the artifact or on the PC), keep those lines; tools/unbuild.mjs splits an edited page back into src/.
+The owner still keeps numbered copies on the PC (PF2e_-_Tactical_Map_Painter_vNN.html); the version is in the
+changelog (CHANGELOG.md in the repo), and below for edits made outside the repo.
 
 Design goals
 - Big maps on purpose: range, kiting, retreats and mobility should matter. The main feature sits in the centre;
@@ -25,35 +28,20 @@ Code map
   and stairs, LAY scene layout. Tools: TG, CT, FILLT tables; cell(), applyPt.
 - Scenes: SC2 lists the steps, SCF holds the scene functions, runScene(name) builds one. Towns and villages
   are bSettle (bTerrace, bStairs, bMasonry, bLots, bTrees).
-- Testing: call runScene(name), then inval=2;paint() (errors only show when painted). The seed field is #gsd.
-  Set #tod to Day before judging colours. dump() and undump() are async. bDel() deletes the selected building
-  (BSEL), not an argument.
+- Files: 01-core (state, noise, themes) 02-ground-cover 03-terrain-lines (trails, roads, ledges) 04-vegetation
+  05-props 06-stairs 07-structures (floors, walls) 08-terrain-tools 09-ground-cpu 10-cliffs 11-shadows-ink
+  12-ground-gpu 13-render 14-input 15-prop-edit 16-tools-ui 17-placement 18-woods 19-camp-bones 20-buildings
+  21-furniture-roofs 22-scene-toolkit 23-obstacles 24-scenes 25-scene-runner 26-app (tabs, storage, exports, init).
+- Testing: in the repo, npm test renders every scene, checks for errors and rule breaks and compares screenshots
+  with tests/ref (see README). By hand: runScene(name), then inval=2;paint() (errors only show when painted). The
+  seed field is #gsd. Set #tod to Day before judging colours. dump() and undump() are async. bDel() deletes the
+  selected building (BSEL), not an argument.
 
 Storage: autosave uses this browser's IndexedDB (localStorage as fallback), so maps stay in the browser that
 made them. Save map writes a .json file through the downloads prompt; Load map reads one back.
 
-Changelog (artifact edits not yet copied back to the PC)
-- Stairs: flights that join up (shared tread lines, stone cheeks, one arrow per run), landings, turns (landing,
-  winders or curved), Stairs > Flight tool (drag a path; heights blend to the ground past the end or to the Elevation
-  slider, which adds a landing platform at that height), Steps tool Landing option. Town stairways climb at most
-  7.5 ft a square with a landing halfway where there is room, or run along the terrace foot and turn up onto it.
-  Market stalls keep clear of stairs.
-- Style pass: stair ends you walk on or off fade into the ground (sides, turns and drops keep a hard edge); retaining
-  walls and raised-floor faces shaded by which way they face the sun, darkening lip to foot, with the shadow band only on
-  the side away from the sun and outside corners filled; cast shadows shorter and fading with distance from the caster;
-  crisp drop shadow under roofs and eave-to-ridge shading on roof planes; ground above the map's usual height a little
-  lighter, below it darker.
-- Layered cliffs: natural cliff faces are wider and built of stacked strata (an inked layer edge with a pale ledge above and
-  a dark overhang below; one more layer per ~5 ft of drop). Retaining walls laid in separate stones; coping cut into blocks.
-- Stone stairs: four rough steps per square, each a row of blocks in running bond keyed to map position, a strong inked step
-  edge, lit nosings and dark creases; boulders along hard sides and the outside of turns.
-- Verdant theme (deep greens); with it, ground painted as Meadow uses Verdant's paints. The elevation tint now works from the
-  map's median height (lighter above, darker below, both capped), so high towns and plateaus no longer wash out.
-- Turn squares in stone blocks to match straight stairs; landings fade only along the way the flight travels.
-- Organic ground borders: terrPick (CPU and GPU, kept in step) votes over the 3x3 squares with a round falloff, the border
-  band is three squares wide (nwAt) and the warp has a slow ~0.8-square meander, so patches lose their rounded-step outline.
-- Retaining walls are chained and smoothed with the natural cliffs (cliffGeo, flag MW) and faced in stone courses with a
-  coping; they stop at stairs. drawBuilt now draws raised floors only.
+Changelog: CHANGELOG.md in the repo. Edits made to this page outside the repo (note them here until unbuilt):
+- (none)
 -->
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
