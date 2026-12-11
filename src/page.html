@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<!--
+PROJECT NOTES (for whoever edits this artifact, including Claude in a cloud or mobile session)
+
+What this is: a single-file tactical battle-map painter and generator for PF2e homebrew encounters.
+This artifact is a copy of PF2e_-_Tactical_Map_Painter_v34.html. The master copies are numbered files on the
+owner's PC. There is no git: each change set there goes into a new vNN+1 file. Changes made here must be copied
+back to the PC by hand, so keep a short changelog at the bottom of these notes.
+
+Design goals
+- Big maps on purpose: range, kiting, retreats and mobility should matter. The main feature sits in the centre;
+  the outer map has long sightlines, islands of cover, fallback positions, and climbs or swims that pay off.
+- Generation quality and variety come before rules logic (no cover, DC or movement calculators).
+- Props are drawn in code and lit by the scene; no embedded image assets.
+- Scene guide: several approaches, each with a cost; obstacles on the easy path, opportunities on the hard
+  ones; feature density scales with area; cause and effect (mud near water, scree under cliffs); Low,
+  Standard and Set piece tiers; heights scale with party level; no empty "white room" centre lanes.
+
+Code map
+- State S holds typed arrays: e height (2.5 ft units, a cliff is a step of CLF=3 or more), t terrain
+  (3 water, 4 rock wall, 5 chasm), r ground cover, l lock, g/k/b biome, f floor (1 wood, 2 stone, 3 flagstone),
+  c clutter bits (1/2 litter, 16 trail, 32 road, 64 retaining wall), hw/vw wall edges.
+- PR props, ST stairs {x,y,d,bid} (+ k 'l' landing / 'c' turn with pivot px,py, radii r0,r1, sweep a0,a1, cv curved;
+  f flight id; see stPlan, stApply, drawStairs), BL buildings (each keeps what was under it in b.u), GEN generated walls
+  and stairs, LAY scene layout. Tools: TG, CT, FILLT tables; cell(), applyPt.
+- Scenes: SC2 lists the steps, SCF holds the scene functions, runScene(name) builds one. Towns and villages
+  are bSettle (bTerrace, bStairs, bMasonry, bLots, bTrees).
+- Testing: call runScene(name), then inval=2;paint() (errors only show when painted). The seed field is #gsd.
+  Set #tod to Day before judging colours. dump() and undump() are async. bDel() deletes the selected building
+  (BSEL), not an argument.
+
+Storage: autosave uses this browser's IndexedDB (localStorage as fallback), so maps stay in the browser that
+made them. Save map writes a .json file through the downloads prompt; Load map reads one back.
+
+Changelog (artifact edits not yet copied back to the PC)
+- Stairs: flights that join up (shared tread lines, stone cheeks, one arrow per run), landings, turns (landing,
+  winders or curved), Stairs > Flight tool (drag a path; heights blend to the ground past the end or to the Elevation
+  slider, which adds a landing platform at that height), Steps tool Landing option. Town stairways climb at most
+  7.5 ft a square with a landing halfway where there is room, or run along the terrace foot and turn up onto it.
+  Market stalls keep clear of stairs.
+- Style pass: stair ends you walk on or off fade into the ground (sides, turns and drops keep a hard edge); retaining
+  walls and raised-floor faces shaded by which way they face the sun, darkening lip to foot, with the shadow band only on
+  the side away from the sun and outside corners filled; cast shadows shorter and fading with distance from the caster;
+  crisp drop shadow under roofs and eave-to-ridge shading on roof planes; ground above the map's usual height a little
+  lighter, below it darker.
+- Layered cliffs: natural cliff faces are wider and built of stacked strata (an inked layer edge with a pale ledge above and
+  a dark overhang below; one more layer per ~5 ft of drop). Retaining walls laid in separate stones; coping cut into blocks.
+- Stone stairs: four rough steps per square, each a row of blocks in running bond keyed to map position, a strong inked step
+  edge, lit nosings and dark creases; boulders along hard sides and the outside of turns.
+- Verdant theme (deep greens); with it, ground painted as Meadow uses Verdant's paints. The elevation tint now works from the
+  map's median height (lighter above, darker below, both capped), so high towns and plateaus no longer wash out.
+- Turn squares in stone blocks to match straight stairs; landings fade only along the way the flight travels.
+- Organic ground borders: terrPick (CPU and GPU, kept in step) votes over the 3x3 squares with a round falloff, the border
+  band is three squares wide (nwAt) and the warp has a slow ~0.8-square meander, so patches lose their rounded-step outline.
+- Retaining walls are chained and smoothed with the natural cliffs (cliffGeo, flag MW) and faced in stone courses with a
+  coping; they stop at stairs. drawBuilt now draws raised floors only.
+-->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tactical Map Painter</title>
+<meta name="claude:search" content="Browser tool for painting and generating tactical grid battle maps: terrain, height, cliffs, water, buildings, roofs, stairs, props; like a battlemap editor">
+<style>
+@@STYLES@@
+</style></head><body>
+<div id="app">
+<header id="topbar"><b id="logo">Map painter</b><div id="tabs"></div><span id="svi" class="svi ok" title="Autosave status">Saved</span><button id="un" title="Undo (Ctrl+Z)">↶<span class="lbl"> Undo</span></button><button id="re" title="Redo (Ctrl+Shift+Z)">↷<span class="lbl"> Redo</span></button><button id="kbb" title="Keyboard shortcuts (?)">?</button></header>
+<nav id="tools" aria-label="Tools"></nav>
+<main id="wrap"><canvas id="cv"></canvas>
+<div id="regc" class="fl" hidden><span></span><button id="rgx" title="Stop limiting generators to the region">Remove limit</button></div>
+<div id="nav" class="fl"><div class="zc"><button id="panb" data-t="pan" title="Pan (V)">✥ Pan</button><button id="pkb" data-t="pick" title="Pick height, terrain and biome from the map (I)">⌖ Pick</button></div><button id="remb" title="Remove instead of add (or hold Alt while painting)">⌫ Remove</button><div class="zc"><button id="zo" title="Zoom out">−</button><button id="zi" title="Zoom in">+</button><button id="fit" title="Fit map to screen">Fit</button></div></div>
+<div id="pvb" class="fl" hidden><span>Previewing</span><button class="pri" id="pvk">Keep</button><button id="pvr">Re-roll</button><button id="pvc">Cancel</button></div>
+<div id="toast" aria-live="polite"><span id="msg"></span></div></main>
+<aside id="insp"><nav id="ptabs"><button class="ptab on" data-p="tool">Tool</button><button class="ptab" data-p="gen">Generate</button><button class="ptab" data-p="look">Look</button><button class="ptab" data-p="map">Map</button><button id="pcol" title="Show or hide panel">▾</button></nav>
+<div id="pbody">
+<section class="pane" id="p-tool"><h2 id="tname">Height</h2><div class="seg" id="modes" role="group" aria-label="Tool mode"></div><div class="opts">
+<label title="Height to set. Steps of 5 ft between squares show as slope marks; 7.5 ft or more becomes a cliff.">Elevation <input type="range" id="elv" min="-8" max="24" step="2" value="2"><output id="elo"></output></label>
+<label class="chk"><input type="checkbox" id="hst"> Allow half steps (2.5 ft)</label>
+<label>Step <select id="est"><option value="1">2.5 ft<option value="2" selected>5 ft<option value="4">10 ft</select></label>
+<label>Terrain <select id="trr"><option value="0">Grass<option value="1">Dirt<option value="2">Stone<option value="3">Water<option value="4">Rock wall<option value="5">Chasm<option value="6">Wood floor<option value="7">Stone floor<option value="8">Loose flagstones</select></label>
+<label title="Paints a different palette onto part of the map, for example snowfields on peaks">Biome <select id="bsel"><option value="0">Meadow<option value="1">Badlands<option value="2">Mountain<option value="4">Snowfield<option value="5">Desert<option value="6">Swamp</select></label>
+<label>Prop <select id="pty"><optgroup label="Nature"><option value="t">Tree<option value="b">Bush<option value="r">Boulder<option value="l">Fallen log (drag)<option value="k">Dead tree<option value="h">Dry shrub<option value="s">Stump</optgroup><optgroup label="Camp"><option value="T">Tent<option value="C">Cart<option value="X">Crate<option value="B">Barrel<option value="F">Fire pit<option value="V">Barricade<option value="Y">Haystack<option value="E">Well</optgroup><optgroup label="Bones"><option value="R">Giant ribcage<option value="K">Monster skull<option value="O">Scattered bones</optgroup><optgroup label="Sites"><option value="G">Gravestone<option value="W">Shipwreck</optgroup><optgroup label="Furniture"><option value="Fb">Bed<option value="Ft">Table<option value="Fc">Chair<option value="Fn">Bench<option value="Fs">Shelf<option value="Fh">Hearth<option value="Fk">Counter<option value="Fr">Rug<option value="Fx">Chest<option value="Fw">Wardrobe<option value="Fd">Desk<option value="Fa">Altar<option value="Fg">Forge<option value="Fo">Anvil<option value="Fq">Sacks<option value="Fm">Weapon rack</optgroup></select></label>
+<label>Size <select id="psz"><option value="0.7">S<option value="1" selected>M<option value="1.5">L<option value="2.2">XL</select></label>
+<label>Cover <select id="rty"><optgroup label="Difficult terrain"><option value="1">Loose rocks<option value="2">Tall grass<option value="3">Mud<option value="4">Undergrowth<option value="5">Brambles<option value="6">Ice<option value="7">Reeds<option value="8">Rubble<option value="9">Snowdrift<option value="10">Loose sand<option value="11">Crops (wheat)</optgroup><optgroup label="Decoration only"><option value="c1">Litter, light<option value="c2">Litter, medium<option value="c3">Litter, heavy</optgroup></select></label>
+<label>Scatter <select id="sct"><option value="m">Forest mix<option value="t">Trees<option value="b">Bushes<option value="r">Boulders</select></label><label>Density <input type="range" id="sdn" min="0.1" max="1" step="0.05" value="0.4"></label>
+<label>Path <select id="pth"><option value="w">Stream<option value="d">Dirt road<option value="s">Stone road<option value="t">Trench<option value="r">Trail (worn footpath)</select></label>
+<label>Direction <select id="sdr"><option value="a">Auto<option value="0">↑<option value="1">→<option value="2">↓<option value="3">←<option value="l">Landing (flat)</select></label>
+<label title="What the flight does where your drag turns a corner">Turns <select id="strn"><option value="l">Landing<option value="w" selected>Winders<option value="c">Curved</select></label>
+<label title="Flat landings that break up a long climb">Landings <select id="slnd"><option value="0">None<option value="3">Every 3 squares<option value="4" selected>Every 4 squares<option value="6">Every 6 squares</select></label>
+<label title="Where the top of the flight ends up">Climb to <select id="stop"><option value="g">Ground past the end<option value="s">Elevation slider (+ landing)</select></label>
+<label>Water max height <input type="range" id="wmx" min="0" max="24" value="4"><output id="wmo"></output></label>
+<label>Material <select id="wmt"><option value="1">Plain<option value="2">Wood<option value="3">Stone</select></label>
+<label title="Window: an opening with a sill, blocks movement but not sight. Broken: a crumbled stub with rubble you can climb over. Fence: low, blocks movement but not sight; Plain is white pickets, Wood post-and-rail, Stone a dry-stone wall.">Kind <select id="wkd"><option value="0">Wall<option value="32">Window<option value="64">Broken<option value="128">Fence</select></label>
+<label><span id="bszl">Brush size</span> <select id="bsz"><option>1<option>2<option>3<option>5</select></label>
+<label>Draw as <select id="shp"><option value="b">Brush<option value="r">Rectangle<option value="o">Ellipse<option value="l">Line<option value="f">Fill (F)</select></label>
+<label class="chk"><input type="checkbox" id="rem"> Remove instead of add</label>
+<label class="chk" title="Moved props land on whole or half squares"><input type="checkbox" id="psnap"> Snap to half squares</label>
+<label title="What Draw raises and what Street lines the road with. Auto picks by size when drawing, and mixes a village (dirt street) or a town (cobbled street) along a street.">Building <select id="bkind"><option value="auto">Auto</select></label>
+<label title="How much furniture new buildings get. Fewer pieces leave more room to fight in.">Furnishing <select id="bfur"><option value="0">None (empty rooms)<option value="1" selected>Normal<option value="2">Cluttered</select></label>
+<label>Street width <select id="swd"><option value="2">2 squares<option value="3" selected>3 squares<option value="4">4 squares</select></label>
+<label>Street surface <select id="srd"><option value="d">Dirt (village)<option value="s">Cobbles (town)</select></label>
+<label class="chk"><input type="checkbox" id="slot" checked> Line the street with buildings</label>
+</div><div id="beb" hidden><p class="note" id="bdsel"></p><div id="bdo">
+<div class="row"><button id="bdl" title="A new floor plan on the same footprint">↻ Layout</button><button id="bdf2" title="New furniture, same rooms">↻ Furniture</button><button id="bdx" title="Remove the building and put back what was under it (Del)">Delete</button></div>
+<label>Type <select id="bdk"></select></label>
+<label title="How many times the floor plan is split into rooms">Rooms <select id="bdr"><option value="">Auto<option value="0">1 (open)<option value="1">2–3<option value="2">3–5<option value="3">4–8<option value="4">Many</select></label>
+<label>Front door <select id="bdd"><option value="-1">Auto (faces the road)<option value="0">Top<option value="1">Right<option value="2">Bottom<option value="3">Left</select></label>
+<label>Walls <select id="bdm"><option value="">Auto<option value="1">Plain<option value="2">Wood<option value="3">Stone</select></label>
+<label>Floor <select id="bdfl"><option value="">Auto<option value="1">Wood<option value="2">Stone<option value="3">Flagstones<option value="0">Earth</select></label>
+<label>Furnishing <select id="bdfu"><option value="0">None<option value="1">Normal<option value="2">Cluttered</select></label>
+<label>Roof <select id="bdrt"><option value="">Auto<option value="t">Thatch<option value="s">Shingles<option value="l">Slate<option value="c">Clay tiles</select></label>
+<label class="chk" title="Shown when Look ▸ Buildings ▸ Roofs is Per building"><input type="checkbox" id="bdro"> Roof on</label>
+<label class="chk" title="Broken walls, rubble and loose flagstones"><input type="checkbox" id="bdrn"> Ruined</label></div>
+<div class="row"><button id="brA" title="Put the roof on every building">All roofs on</button><button id="brN" title="Lift the roof off every building">All roofs off</button></div></div><div id="peb" hidden><p class="note" id="pesel">Nothing selected.</p>
+<label>Turn <input type="range" id="prot" min="-180" max="180" step="1" value="0"><output id="proto">0°</output></label>
+<label>Size <input type="range" id="pscl" min="0.3" max="4" step="0.05" value="1"><output id="psclo">1×</output></label>
+<div class="row"><button id="prl" title="Turn 90° left">⟲ 90°</button><button id="prr" title="Turn 90° right">⟳ 90°</button><button id="pdup" title="Duplicate (Ctrl+D)">Duplicate</button><button id="pdel" title="Delete (Del)">Delete</button></div></div><p class="note" id="nopt" hidden></p><div class="row" id="rgb" hidden><button id="cpy">Copy region</button><button id="cut">Cut</button></div><div class="row" id="psb" hidden><button id="prt">Rotate</button><button id="pfh">Flip ↔</button><button id="pfv">Flip ↕</button><button id="pdn">Done</button></div></section>
+<section class="pane" id="p-gen" hidden>
+<div class="sec"><h3>Scenes</h3><p class="note">A complete map in one click. You can re-roll it or cancel before keeping it.</p><div class="act"><select id="gsn"><optgroup label="Wilderness"><option value="forest">Forest<option value="ford">River ford<option value="gorge">River gorge<option value="swamp">Swamp<option value="mount">Mountains<option value="pass">Frozen pass<option value="canyon">Canyon<option value="ambush">Ambush road<option value="cove">Smugglers’ cove</optgroup><optgroup label="Sites"><option value="camp">Bandit camp<option value="castle">Castle<option value="fort">Palisade fort<option value="hill">Hilltop ruin<option value="grave">Graveyard<option value="farm">Farmstead<option value="bones">Monster boneyard<option value="ruins">Ruins<option value="quarry">Quarry<option value="cross">Crossroads village</optgroup><optgroup label="Settlements"><option value="village">Village<option value="hvillage">Hillside village<option value="town">Town quarter<option value="htown">Terraced hill town</optgroup><optgroup label="Underground"><option value="cave">Cave</optgroup></select><button class="pri" id="gs">Generate</button></div>
+<label title="Centre focus keeps the main feature in the middle and opens the rest of a big map for range, kiting and retreats: cover thins into islands, open lanes run to the edges, and fallback positions sit in the outer band. Even spreads features over the whole map.">Layout <select id="glay"><option value="c" selected>Centre focus (big maps)<option value="e">Even</select></label>
+<label title="How busy the map is. Low: quick filler fights with a few features. Standard: obstacles on the easy routes in, cover and high ground on the harder ones. Set piece: dense, with more fallback positions and more features per area.">Complexity <select id="gtier"><option value="1">Low (filler)<option value="2" selected>Standard<option value="3">Set piece</select></label>
+<label title="Scales cliffs, terraces and raised ground so climbing and flying keep mattering: 10 ft steps at levels 1–4, 20 ft at 5–10, 40 ft at 11–20.">Party level <select id="glvl"><option value="1" selected>1–4 (10 ft cliffs)<option value="2">5–10 (20 ft cliffs)<option value="3">11–20 (40 ft cliffs)</select></label>
+<label title="How much the ground rises and falls: hills, ledges, terraces, knolls and cliffs. 0% leaves the scene nearly flat; 200% doubles it.">Height variation <input type="range" id="gsh" min="0" max="2" step="0.25" value="1"><output id="gsho"></output></label>
+<label title="How much open water: lakes, rivers and ponds. 0% leaves only the water a scene is built round (a ford's river, a cove's sea).">Water <input type="range" id="gsw" min="0" max="2" step="0.25" value="1"><output id="gswo"></output></label>
+<label title="How much difficult terrain: mud, undergrowth, tall grass, reeds, loose rocks, brambles.">Difficult terrain <input type="range" id="gsf" min="0" max="2" step="0.25" value="1"><output id="gsfo"></output></label>
+<p class="note" id="snote"></p>
+<label>Seed <input type="number" id="gsd"><button id="rnd" title="New seed, then redo the last generator">Re-roll</button></label>
+<label class="chk"><input type="checkbox" id="scl" checked> Scene also sets the theme and style</label></div>
+<details><summary>Build manually</summary>
+<div class="sec"><h3>Shape</h3><label>Scale <input type="range" id="gsc" min="4" max="30" value="12"></label><label>Amount <input type="range" id="gam" min="1" max="8" value="4"></label><label id="rampL">Plateau ramps <input type="range" id="gr" min="0" max="1" step="0.1" value="0.4"></label></div>
+<div class="sec"><h3>Base terrain</h3><p class="note">Each base replaces the previous one.</p><div class="act"><select id="gbase"><option value="hills">Rolling hills<option value="ledge">Ledges<option value="plat">Plateaus<option value="mount">Mountains<option value="flat">Flat</select><button class="pri" id="gb">Generate</button><button id="cfb">Clear</button></div></div>
+<div class="sec"><h3>Add-ons</h3><p class="note">Layer on top of the base.</p><div class="act"><select id="gadd"><option value="rav">Ravine<option value="rivr">River<option value="lake">Lakes<option value="chasm">Chasms<option value="cave">Cave system<option value="scat">Rough scatter<option value="prp">Trees &amp; boulders</select><button class="pri" id="ga">Add</button><button id="cft" title="Remove only the selected add-on">Clear</button></div></div>
+</details>
+<div class="sec"><h3>Clean up</h3><div class="row"><button id="smb" title="Blend nearby heights. Drops of 7.5 ft or more stay cliffs.">Smooth ground</button><button id="clr" title="Remove everything generated, keeping hand-painted squares">Clear all generated</button></div>
+<p class="note">Generators only fill squares you haven’t painted by hand. To limit them to part of the map, outline it with the Region tool.</p></div>
+</section>
+<section class="pane" id="p-look" hidden>
+<div class="sec"><h3>Terrain</h3><input type="range" id="sty" min="0" max="1" step="0.05" value="0" aria-label="Terrain style, from terraced to smooth slopes"><div class="ends"><span>Terraced</span><span>Smooth slopes</span></div>
+<label class="chk" title="5 ft steps between squares are drawn as low ledges with an ink lip; 7.5 ft or more becomes a cliff"><input type="checkbox" id="ssk" checked> Draw 5 ft steps as ledges</label><label class="chk" title="Hide the leaves of trees to see what is under them: trunks, roots and the shade they cast stay"><input type="checkbox" id="ncn"> Hide tree canopies</label></div>
+<div class="sec"><h3>Theme</h3><label>Theme <select id="thm"><option value="meadow">Meadow<option value="verdant">Verdant (deep greens)<option value="badlands">Badlands<option value="mountain">Mountain<option value="desert">Desert<option value="swamp">Swamp</select></label>
+<label title="Autumn colours broadleaf trees; winter covers open ground and trees in snow">Season <select id="ssn"><option value="s">Summer<option value="f">Autumn<option value="w">Winter</select></label>
+<label>Time of day <select id="tod"><option value="d">Day<option value="k">Dusk<option value="n">Night</select></label></div>
+<div class="sec"><h3>Buildings</h3><label title="Roofs hide what is inside. Per building: set each one in Buildings ▸ Edit, so you can lift a roof off as the party goes in.">Roofs <select id="rfm"><option value="p" selected>Per building<option value="a">All on<option value="n">All off</select></label></div>
+<div class="sec"><h3>Light</h3><label>Sun direction <input type="range" id="la" min="0" max="360" step="5" value="225"></label><label>Sun strength <input type="range" id="lk" min="0" max="1" step="0.1" value="0.6"></label>
+<label title="Soft shadows cast by higher ground, cliffs and rock walls">Cast shadows <input type="range" id="csh" min="0" max="1" step="0.05" value="0.7"></label><label title="Lower sun, longer shadows">Shadow length <input type="range" id="csl" min="0" max="1" step="0.05" value="0.5"></label><label title="Soft darkening in hollows, at cliff feet and around rocks, walls and trees">Ambient occlusion <input type="range" id="aos" min="0" max="1" step="0.05" value="0.6"></label></div>
+<div class="sec"><h3>Painterly</h3><label title="Hand-drawn outlines on terrain borders, slope strokes and cliff hatching">Ink lines <input type="range" id="ink" min="0" max="1" step="0.05" value="0.7"></label><label title="Outline weight on logs, stumps, boulders, dead trees and dry shrubs">Prop outlines <input type="range" id="pol" min="0" max="1" step="0.05" value="0.5"></label><label title="Colour pooling at borders, broad colour washes and paper grain">Watercolour <input type="range" id="pnt" min="0" max="1" step="0.05" value="0.6"></label><label title="Grass strokes, flowers and leaf texture">Detail <input type="range" id="ptx" min="0" max="1" step="0.05" value="0.4"></label></div>
+<div class="sec"><h3>Atmosphere</h3><label title="Darkens the map edges">Vignette <input type="range" id="vig" min="0" max="1" step="0.05" value="0.35"></label>
+<label>Weather <select id="wx"><option value="none">None<option value="snow">Snow<option value="rain">Rain<option value="fog">Fog</select></label><label id="wxaL">Amount <input type="range" id="wxa" min="0.1" max="1" step="0.05" value="0.5"></label></div>
+<div class="sec"><h3>Grid</h3><label class="chk"><input type="checkbox" id="gon" checked> Show grid</label>
+<label>Opacity <input type="range" id="gop" min="0.05" max="1" step="0.05" value="0.35"></label>
+<label>Colour <input type="color" id="gcol" value="#000000"></label>
+<label>Line width <input type="range" id="gth" min="0.5" max="4" step="0.5" value="1"></label><label title="How grid lines are drawn">Style <select id="gst"><option value="s">Solid<option value="d">Dashed<option value="o">Dotted<option value="c">Corner marks<option value="h">Hand-drawn</select></label><label title="Under shadows: shadows darken the grid too. Over everything: stays visible through tree canopies.">Layer <select id="gly"><option value="u">Under shadows<option value="a" selected>Over shadows<option value="t">Over everything</select></label></div>
+<div class="sec"><h3>GM overlay</h3><p class="note">Drawn on top of the art. Exports can leave it out.</p><label title="Heights shows the height of each level and cliff; Contours draws lines of equal height">Show <select id="gmo"><option value="off">Nothing<option value="h">Heights<option value="c">Contours</select></label>
+<label id="ctiL">Contour interval <select id="cti"><option value="1">2.5 ft<option value="2" selected>5 ft<option value="4">10 ft</select></label>
+<label class="chk"><input type="checkbox" id="dif"> Mark difficult terrain</label></div>
+</section>
+<section class="pane" id="p-map" hidden>
+<div class="sec"><h3>Size</h3><label>Width <input type="number" id="gw" value="80" min="5" max="200"></label><label>Height <input type="number" id="gh" value="60" min="5" max="200"></label><div class="row"><button id="rsz">Resize</button></div><p class="note">Shrinking crops the map. You can undo it.</p></div>
+<div class="sec"><h3>Export image</h3><p class="note">WebP, or PNG on browsers that can’t make WebP (Safari).</p><label>Pixels per square <select id="xpx"><option>35<option selected>50<option>70<option>100</select></label>
+<label class="chk"><input type="checkbox" id="xg" checked> Grid lines</label><label class="chk"><input type="checkbox" id="xo"> GM overlay (as set in Look)</label>
+<div class="row"><button class="pri" id="xp">Export image</button><button id="xl" title="Separate ground, shadow, tree canopy, grid and GM overlay images for a VTT">Export layers</button></div></div>
+<div class="sec"><h3>Print</h3><p class="note">Tiles the map (or the Region, if one is set) onto pages at a true square size, with page labels.</p><label>Square size <select id="prs"><option value="1" selected>1 inch<option value="0.75">¾ inch<option value="0.5">½ inch</select></label><label>Paper <select id="ppg"><option value="l" selected>Letter<option value="a">A4</select></label><div class="row"><button id="xpr">Export print PDF</button></div></div>
+<div class="sec"><h3>Performance</h3><label class="chk" title="Draws the painted ground on the graphics card. Turn off if the ground looks wrong on this device."><input type="checkbox" id="gpu" checked> Draw ground on the GPU</label><p class="note" id="gpun"></p></div>
+<div class="sec"><h3>Save and load</h3><div class="row"><button id="sv">Save map</button><button id="ld" type="button">Load map</button><input type="file" id="lf" accept=".json" hidden></div><p class="note">Loading opens the file in a new tab.</p></div>
+<p class="note">Press ? for keyboard shortcuts. On touch screens, pinch with two fingers to zoom with any tool.</p>
+</section></div></aside>
+<div id="kbo" hidden><div><h2>Keyboard shortcuts</h2><dl id="kbl"></dl><p class="note">Press ? or Esc to close.</p></div></div></div>
+<script>
+@@SCRIPTS@@
+</script></body></html>

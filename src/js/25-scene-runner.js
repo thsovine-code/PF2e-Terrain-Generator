@@ -1,0 +1,45 @@
+// Generated walls never sit on or run across a cliff. A wall along a drop of 7.5 ft or more is removed (the cliff already
+// does its job), and where a wall line meets a cliff it stops a square short on the high side rather than running down the
+// face. Walls beside floors (watchtowers, buildings) are left alone, and hand-painted walls are never touched.
+function wallFix(){const {e}=S,cliff=(a,b)=>!S.f[a]&&!S.f[b]&&Math.abs(e[a]-e[b])>=CLF,hi=(a,b)=>cliff(a,b)&&e[a]>e[b],kill=[];
+ for(const k of new Set(GEN.hw)){if(!S.hw[k])continue;const x=k%W,y=k/W|0;if(y<1||y>=H)continue;const A=(y-1)*W+x,B=y*W+x;
+  if(cliff(A,B)){kill.push(['h',k]);continue}
+  for(const dx of [-1,1]){const X=x+dx;if(X<0||X>=W)continue;if(hi(A,(y-1)*W+X)||hi(B,y*W+X)){kill.push(['h',k]);break}}}
+ for(const k of new Set(GEN.vw)){if(!S.vw[k])continue;const x=k%(W+1),y=k/(W+1)|0;if(x<1||x>=W)continue;const A=y*W+x-1,B=y*W+x;
+  if(cliff(A,B)){kill.push(['v',k]);continue}
+  for(const dy of [-1,1]){const Y=y+dy;if(Y<0||Y>=H)continue;if(hi(A,Y*W+x-1)||hi(B,Y*W+x)){kill.push(['v',k]);break}}}
+ for(const [d,k] of kill)(d==='h'?S.hw:S.vw)[k]=0;return kill.length}
+function clearStruct(){GEN.hw.forEach(i=>{if(i<S.hw.length)S.hw[i]=0});GEN.vw.forEach(i=>{if(i<S.vw.length)S.vw[i]=0});ST=ST.filter(q=>!GEN.st.some(g=>g.x===q.x&&g.y===q.y));GEN={hw:[],vw:[],st:[]}}
+// A scene that brings its own season (Frozen pass: winter) hands it back to summer when the next scene has none.
+let lookSsn=false,lookWx=false;
+function applyLook(nm){const L=SLOOK[nm];if(!L||!$('#scl').checked)return;$('#thm').value=L[0];$('#tod').value=L[2]||'d';if(L[3]){$('#ssn').value=L[3];lookSsn=true}else if(lookSsn){$('#ssn').value='s';lookSsn=false}
+ if(L[4]){$('#wx').value=L[4];lookWx=true}else if(lookWx){$('#wx').value='none';lookWx=false}wxUI();setTheme();$('#sty').value=L[1]}
+// Biomes a generator painted carry flag 1024 in S.g, so the next scene can take them away again.
+// Buildings a scene made go with it; ones drawn by hand are taken down first and put up again on the new ground afterwards.
+function runScene(nm){push();const sd=(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1],list=SC2[nm],keepB=BL.filter(b=>!b.g&&inReg(b.x0,b.y0));keepB.forEach(bRestore);
+ BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));clearStruct();
+ for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=S.c[i]=0}
+ layInit(RG,sd);LAY.nm=nm;SCN=true;
+ try{list.forEach(([ty,sc,am,opt],k)=>{if(LAY.ev&&ZS.has(ty))return;if(SCF[ty])SCF[ty](RG,sd+k*101,am,opt);else gen(ty,sc||12,am,sd+k*101,true)});wallFix()}finally{LAY=null;SCN=false}
+ if(nm==='swamp')for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){S.b[i]=7;S.g[i]|=1024}keepB.forEach(b=>bBuild(b));applyLook(nm);render();autosave()}
+let lastGen=null;
+const G1=ty=>{lastGen=()=>gen(ty,+$('#gsc').value,+$('#gam').value,(+$('#gsd').value)|0);pvRun(lastGen)};
+$('#gb').onclick=()=>G1($('#gbase').value);$('#ga').onclick=()=>G1($('#gadd').value);
+$('#gs').onclick=()=>{snoteUI();lastGen=()=>runScene($('#gsn').value);pvRun(lastGen)};
+$('#gsn').onchange=snoteUI;snoteUI();
+$('#rnd').onclick=()=>{$('#gsd').value=Math.random()*9999|0;if(lastGen)pvRun(lastGen)};
+$('#clr').onclick=()=>{push();BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));clearStruct();for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=0}render();autosave()};
+$('#rgx').onclick=()=>{reg=null;rmask=null;render()};
+$('#cfb').onclick=()=>{push();for(let i=0;i<W*H;i++){if(S.l[i]||!(S.g[i]&67)||!inReg(i%W,i/W|0))continue;S.e[i]=0;S.g[i]&=~67}render();autosave()};
+$('#cft').onclick=()=>{push();clearAdd($('#gadd').value);render();autosave()};
+$('#smb').onclick=()=>{push();const n=S.e.slice();for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inReg(x,y))continue;const i=y*W+x,v=S.e[i];let s=0,c=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const u=S.e[ny*W+nx];if(Math.abs(u-v)<=3){const w=dx||dy?1:2;s+=u*w;c+=w}}n[i]=Math.round(s/c)}
+ S.e=n;for(let i=0;i<W*H;i++)if(S.t[i]===3&&S.e[i]>wmax())S.t[i]=0;render();autosave()};
+const gtc=()=>{$('#rampL').style.display=$('#gbase').value==='plat'?'':'none'};$('#gbase').onchange=gtc;gtc();
+$('#rsz').onclick=()=>{const nw=cl(+$('#gw').value|0,5,200),nh=cl(+$('#gh').value|0,5,200);push();const n=mk(nw,nh),mw=Math.min(W,nw),mh=Math.min(H,nh);
+ for(let y=0;y<mh;y++)for(let x=0;x<mw;x++)for(const k of['e','t','r','l','g','k','b','f','c'])n[k][y*nw+x]=S[k][y*W+x];
+ for(let y=0;y<=mh;y++)for(let x=0;x<mw;x++)n.hw[y*nw+x]=S.hw[y*W+x];
+ for(let y=0;y<mh;y++)for(let x=0;x<=mw;x++)n.vw[y*(nw+1)+x]=S.vw[y*(W+1)+x];
+ GEN={hw:GEN.hw.map(i=>{const y=i/W|0,x=i%W;return x<nw&&y<=nh?y*nw+x:-1}).filter(i=>i>=0),vw:GEN.vw.map(i=>{const y=i/(W+1)|0,x=i%(W+1);return x<=nw&&y<nh?y*(nw+1)+x:-1}).filter(i=>i>=0),st:GEN.st.filter(q=>q.x<nw&&q.y<nh)};
+ W=nw;H=nh;S=n;reg=null;rmask=null;BL=BL.filter(b=>b.x1<nw&&b.y1<nh);PR=PR.filter(p=>p.x<nw&&p.y<nh);ST=ST.filter(s=>s.x<nw&&s.y<nh);fit();autosave()};
+
+const say=t=>{$('#msg').textContent=t;$('#msg').parentNode.style.display=t?'':'none'};

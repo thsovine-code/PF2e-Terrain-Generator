@@ -1,0 +1,193 @@
+// ===== Painterly pass =====
+// Cast shadows: for points on a 3-per-square grid, look toward the sun across the height map; ground that rises above the sun line casts shadow. Blurred for soft edges.
+// ===== One shadow map for everything =====
+// Occluders on a 3-per-square grid: solid ground (with rock walls, boulders, bushes, logs, stumps and walls raised) plus floating
+// canopies (trees, dead trees, shrubs). Rays toward the sun give one soft, consistent shadow, drawn as a single multiply overlay.
+const TRF=.8,SG=4;// SG: shadow samples per square// tree canopy radius in squares per unit of prop size
+function occluders(){const G=SG,GW=W*G,GH=H*G,hs=new Float32Array(GW*GH),cb=new Float32Array(GW*GH),ct=new Float32Array(GW*GH),cd=new Float32Array(GW*GH),{e,t,r}=S;
+ // Terrain height follows gentle slopes smoothly (bilinear over a lightly blurred field) but stays sharp at cliffs and rock walls.
+ const f=epBlur(2),fx=(x,y,i)=>{const j=cl(y,0,H-1)*W+cl(x,0,W-1);return Math.abs(e[j]-e[i])<CLF&&t[j]!==4?f[j]:f[i]};
+ // cave walls cast from their curved outline (wallPx), not from whole squares
+ const wn=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(t[y*W+x]===4)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H)wn[Y*W+X]=1}
+ for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const x=gx/G|0,y=gy/G|0,i=y*W+x;
+  if(wn[i]){const su=(gx+.5)/G,sv=(gy+.5)/G;if(wallPx(su,sv)){const j=t[i]===4?i:wallPick(su,sv,true);hs[gy*GW+gx]=e[j>=0?j:i]+6;continue}if(t[i]===4){const j=wallPick(su,sv,false);hs[gy*GW+gx]=e[j>=0?j:i];continue}}
+  else if(t[i]===4){hs[gy*GW+gx]=e[i]+6;continue}const u=(gx+.5)/G-.5,v=(gy+.5)/G-.5,x0=Math.floor(u),y0=Math.floor(v),a=u-x0,b=v-y0;
+  hs[gy*GW+gx]=(fx(x0,y0,i)*(1-a)+fx(x0+1,y0,i)*a)*(1-b)+(fx(x0,y0+1,i)*(1-a)+fx(x0+1,y0+1,i)*a)*b}
+ const hsT=hs.slice();for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const i=(gy/G|0)*W+(gx/G|0);if(r[i]===4)hs[gy*GW+gx]+=.6}
+ const disc=(x,y,R,f)=>{for(let gy=Math.max(0,Math.floor((y-R)*G));gy<=Math.min(GH-1,Math.floor((y+R)*G));gy++)for(let gx=Math.max(0,Math.floor((x-R)*G));gx<=Math.min(GW-1,Math.floor((x+R)*G));gx++){const dx=(gx+.5)/G-x,dy=(gy+.5)/G-y;if(dx*dx+dy*dy<=R*R)f(gy*GW+gx)}},
+  ground=(x,y)=>e[cl(y|0,0,H-1)*W+cl(x|0,0,W-1)],
+  solid=(x,y,R,add)=>{const g0=ground(x,y);disc(x,y,R,k=>{hs[k]=Math.max(hs[k],g0+add)})},
+  canopy=(x,y,R,lo,hi,dn)=>{const g0=ground(x,y);disc(x,y,R,k=>{if(cd[k]===0){cb[k]=g0+lo;ct[k]=g0+hi}else{cb[k]=Math.min(cb[k],g0+lo);ct[k]=Math.max(ct[k],g0+hi)}cd[k]=Math.max(cd[k],dn)})};
+ for(const p of PR){if(isCamp(p))campOcc(p,solid);else if(p.t==='t')canopy(p.x,p.y,p.s*TRF*.95,.45,1.35,1);else if(p.t==='k')canopy(p.x,p.y,p.s*.5,.6,2.4,.45);else if(p.t==='h')canopy(p.x,p.y,p.s*.36,0,.7,.5);
+  else if(p.t==='r')solid(p.x,p.y,p.s*.22,1.3);else if(p.t==='b')solid(p.x,p.y,p.s*.33,.7);else if(p.t==='s')solid(p.x,p.y,p.s*.24,.4);
+  else if(p.t==='l'){const x1=p.x1===undefined?p.x+1.5:p.x1,y1=p.y1===undefined?p.y:p.y1,L=Math.hypot(x1-p.x,y1-p.y),n=Math.max(2,Math.ceil(L*3));for(let k=0;k<=n;k++)solid(p.x+(x1-p.x)*k/n,p.y+(y1-p.y)*k/n,.17*p.s,.9)}}
+ const wall=(gx0,gy0,gx1,gy1,add)=>{for(let gy=Math.max(0,gy0);gy<=Math.min(GH-1,gy1);gy++)for(let gx=Math.max(0,gx0);gx<=Math.min(GW-1,gx1);gx++){const k=gy*GW+gx,i=(gy/G|0)*W+(gx/G|0);hs[k]=Math.max(hs[k],e[i]+add)}};
+ for(let y=0;y<=H;y++)for(let x=0;x<W;x++){const v=S.hw[y*W+x];if(v&&!(v&196))wall(x*G,y*G-1,x*G+G-1,y*G,4)}
+ for(let y=0;y<H;y++)for(let x=0;x<=W;x++){const v=S.vw[y*(W+1)+x];if(v&&!(v&196))wall(x*G-1,y*G,x*G,y*G+G-1,4)}
+ roofOcc(G,GW,GH,hs,e);
+ return{G,GW,GH,hs,hsT,cb,ct,cd}}
+function propHash(){let h=0;for(const p of PR)h=(h*31+Math.round(p.x*97)+Math.round(p.y*89)*7+Math.round(p.s*50)+p.t.charCodeAt(0)*13+(p.x1!==undefined?Math.round(p.x1*7+p.y1*11):0)+(p.a?Math.round(p.a*100)*3:0))|0;return h}
+function castShadow(lx,ly,csh,csl){const F=castShadow,{e,t}=S;let h=propHash()^roofHash();for(let i=0;i<e.length;i++)h=(h*31+e[i]*3+t[i]+S.r[i]*5+9)|0;for(let i=0;i<S.hw.length;i++)if(S.hw[i])h=(h*31+i+S.hw[i])|0;for(let i=0;i<S.vw.length;i++)if(S.vw[i])h=(h*37+i+S.vw[i])|0;
+ const sty=Math.round(+$('#sty').value*4),key=[h,W,H,lx.toFixed(3),ly.toFixed(3),csl,csh>0,sty].join();if(F.k===key)return F.v;if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<250)return F.v;
+ const O=occluders(),{G,GW,GH,hs,hsT,cb,ct,cd}=O,CS=new Float32Array(GW*GH),CO=new Float32Array(GW*GH),DT=new Float32Array(GW*GH),DO=new Float32Array(GW*GH);
+ const blur=(A,n)=>{const T=new Float32Array(GW*GH);for(let it=0;it<n;it++){for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const k=y*GW+x;T[k]=(A[y*GW+Math.max(0,x-1)]+2*A[k]+A[y*GW+Math.min(GW-1,x+1)])/4}
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const k=y*GW+x;A[k]=(T[Math.max(0,y-1)*GW+x]+2*T[k]+T[Math.min(GH-1,y+1)*GW+x])/4}}},
+  box=(A,r,n)=>{const T=new Float32Array(GW*GH),q=1/(2*r+1);for(let it=0;it<n;it++){for(let y=0;y<GH;y++){const o=y*GW;let a=0;for(let x=-r;x<=r;x++)a+=A[o+cl(x,0,GW-1)];for(let x=0;x<GW;x++){T[o+x]=a*q;a+=A[o+Math.min(GW-1,x+r+1)]-A[o+Math.max(0,x-r)]}}
+   for(let x=0;x<GW;x++){let a=0;for(let y=-r;y<=r;y++)a+=T[cl(y,0,GH-1)*GW+x];for(let y=0;y<GH;y++){A[y*GW+x]=a*q;a+=T[Math.min(GH-1,y+r+1)*GW+x]-T[Math.max(0,y-r)*GW+x]}}}},
+  sm=(a,b,v)=>{const u=cl((v-a)/(b-a),0,1);return u*u*(3-2*u)};
+ // Ambient occlusion: how far each spot sits below the average height of its surroundings (hollows, cliff feet, around rocks, walls and tree crowns). Independent of the sun.
+ {const Ha=new Float32Array(GW*GH);for(let k=0;k<GW*GH;k++){let v=hs[k];if(cd[k]>0){const m=hsT[k]+cd[k]*((cb[k]+ct[k])/2-hsT[k]);if(m>v)v=m}Ha[k]=v}
+  const B=Ha.slice();box(B,G,2);const AO=new Float32Array(GW*GH);for(let k=0;k<GW*GH;k++)AO[k]=Math.min(.55,Math.max(0,(B[k]-Ha[k])*.24));blur(AO,2);F.ao=AO}
+ if(csh>0){let mx=-99;for(let k=0;k<GW*GH;k++){if(hs[k]>mx)mx=hs[k];if(cd[k]>0&&ct[k]>mx)mx=ct[k]}
+  const rise=(1-csl)*2.6+.6;
+  for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const k0=gy*GW+gx,px=(gx+.5)/G,py=(gy+.5)/G,h0=hs[k0];if(h0>=mx)continue;const maxD=Math.min(14,(mx-h0)/rise+.5);let ex=0,eo=0,dt=0,dO=0;
+   // ex: shadow from the ground itself (softened below); eo: shadow from trees, rocks, logs and walls (kept crisp)
+   for(let d=.15;d<maxD;d+=.12+d*.08){const qx=px+lx*d,qy=py+ly*d;if(qx<0||qy<0||qx>=W||qy>=H)break;const k=(qy*G|0)*GW+(qx*G|0),hr=h0+rise*d,v=hsT[k]-hr;if(v>ex){ex=v;dt=d}
+    if(hs[k]>hsT[k]){const vo=hs[k]-hr;if(vo>eo){eo=vo;dO=d}}if(cd[k]>0&&hr>=cb[k]&&hr<=ct[k]){const q=1.2*cd[k];if(q>eo){eo=q;dO=d}}if(ex>=1.2)break}
+   // skylight fills a shadow back in with distance from what casts it: darkest at the foot of a wall or cliff, fading out across the ground below
+   CS[k0]=Math.min(1,ex/1.2)*(1-.62*sm(.4,5,dt));CO[k0]=Math.min(1,eo/1.2)*(1-.4*sm(.3,3.5,dO));DT[k0]=dt;DO[k0]=dO}
+  // Penumbra widens with distance from the caster: a crisp and a soft version are mixed by the (shadow-weighted) occluder distance.
+  const pen=(A,D,n0,n1,d0,d1)=>{const sh=A.slice(),so=A.slice(),wd=new Float32Array(GW*GH),ww=A.slice();for(let k=0;k<GW*GH;k++)wd[k]=A[k]*D[k];blur(sh,n0);blur(so,n1);box(wd,3,2);box(ww,3,2);
+   for(let k=0;k<GW*GH;k++){const w=sm(d0,d1,wd[k]/Math.max(ww[k],1e-3));A[k]=sh[k]+(so[k]-sh[k])*w}};
+  pen(CS,DT,2+sty,6+2*sty,.6,4.5);pen(CO,DO,1,5,.3,2.4);for(let k=0;k<GW*GH;k++)if(CO[k]>CS[k])CS[k]=CO[k]}
+ F.k=key;F.v=CS;F.w=W;F.h=H;F.t=performance.now();return CS}
+// Multiply image (white = no shadow); the blue-grey tint matches the old baked ground shadows.
+function shadowImg(){const F=shadowImg,csh=+$('#csh').value,LA=+$('#la').value*Math.PI/180,CS=castShadow(Math.cos(LA),Math.sin(LA),csh,+$('#csl').value),AO=castShadow.ao,aos=+$('#aos').value,tod=$('#tod').value,key=csh+'|'+th.k+'|'+aos+'|'+tod;if(F.cs===CS&&F.key===key)return F.c;
+ const GW=W*SG,GH=H*SG;if(!F.c)F.c=document.createElement('canvas');F.c.width=GW;F.c.height=GH;const x=F.c.getContext('2d'),im=x.createImageData(GW,GH),d=im.data,
+  // Shadow tint: warm-neutral blue-grey by day, cooler and bluer at dusk and night.
+  // By day the tint comes from the theme's shade paint (meadow keeps the original blue-grey), so shadows match the shading on props.
+  tw=(th.snow?{d:[.27,.24,.16],k:[.34,.27,.07],n:[.29,.22,.04]}:{d:th.shd?[1,3,5].map(j=>.62*(1-parseInt(th.shd.slice(j,j+2),16)/255)):[.46,.39,.26],k:[.54,.43,.08],n:[.46,.35,.04]})[tod]||[.46,.39,.26],aw=[.5,.46,.36];
+ for(let k=0;k<GW*GH;k++){const sv=Math.min(1,CS[k]*csh*1.15),a=AO?AO[k]*aos:0,o=k*4;d[o]=255*(1-tw[0]*sv)*(1-aw[0]*a);d[o+1]=255*(1-tw[1]*sv)*(1-aw[1]*a);d[o+2]=255*(1-tw[2]*sv)*(1-aw[2]*a);d[o+3]=255}x.putImageData(im,0,0);F.cs=CS;F.key=key;return F.c}
+function drawShadows(c,z,ox,oy,x0,y0,x1,y1){if(+$('#csh').value<=0&&+$('#aos').value<=0)return;const im=shadowImg();c.save();c.globalCompositeOperation='multiply';c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,x0*SG,y0*SG,(x1-x0)*SG,(y1-y0)*SG,ox+x0*z,oy+y0*z,(x1-x0)*z,(y1-y0)*z);c.restore()}
+function chamfer(D,w,h){for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=y*w+x;let v=D[k];if(x>0)v=Math.min(v,D[k-1]+1);if(y>0){v=Math.min(v,D[k-w]+1);if(x>0)v=Math.min(v,D[k-w-1]+1.414);if(x<w-1)v=Math.min(v,D[k-w+1]+1.414)}D[k]=v}
+ for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const k=y*w+x;let v=D[k];if(x<w-1)v=Math.min(v,D[k+1]+1);if(y<h-1){v=Math.min(v,D[k+w]+1);if(x<w-1)v=Math.min(v,D[k+w+1]+1.414);if(x>0)v=Math.min(v,D[k+w-1]+1.414)}D[k]=v}}
+// Ink and pooling: every ground pixel records its terrain/biome class and shown level; a distance transform from class borders gives ink lines (fixed width in map units) and watercolour pooling.
+function groundInk(o,X0,Y0,X1,Y1){const ink=o.ink,pn=o.pnt;if(ink<=0&&pn<=0)return;const P=o.P,w=W*P,h=H*P,wI=Math.max(.8,P*.05),pd=P*.3,M=Math.ceil(Math.max(wI,pd))+2,
+  ax=Math.max(0,X0-M),ay=Math.max(0,Y0-M),bx=Math.min(w,X1+M),by=Math.min(h,Y1+M),ww=bx-ax,hh=by-ay,D1=new Float32Array(ww*hh),D2=new Float32Array(ww*hh),cls=o.cls,lv=o.lv,BIG=1e9;let D3=null,D4=null;
+ for(let y=0;y<hh;y++)for(let x=0;x<ww;x++){const gi=(ay+y)*w+ax+x,c0=cls[gi],l0=lv[gi];let b1=false,b2=false;
+  // b4: the edge of a cave wall (class 4x) or chasm (5x) gets a heavier ink line, following its curved outline
+  let b3=false,b4=false;const KD=c=>{const q=c&56;return q===32?1:q===40?2:0},w0=KD(c0),ck=g2=>{const c2=cls[g2];if(c2!==c0){if(KD(c2)!==w0)b4=true;if((c2&63)===(c0&63))return;if((c2|c0)&64)b3=true;else b1=true}else if(lv[g2]!==l0)b2=true};if(x+1<ww)ck(gi+1);if(y+1<hh)ck(gi+w);if(x>0)ck(gi-1);if(y>0)ck(gi-w);
+  D1[y*ww+x]=b1?0:BIG;D2[y*ww+x]=b2?0:BIG;if(b3){if(!D3){D3=new Float32Array(ww*hh).fill(BIG)}D3[y*ww+x]=0}if(b4){if(!D4){D4=new Float32Array(ww*hh).fill(BIG)}D4[y*ww+x]=0}}
+ chamfer(D1,ww,hh);chamfer(D2,ww,hh);if(D3)chamfer(D3,ww,hh);if(D4)chamfer(D4,ww,hh);const d=o.img.data,IC=o.inkC;
+ for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){const k=(y-ay)*ww+(x-ax),d1=D1[k],d2=D2[k],d3=D3?D3[k]:BIG,d4=D4?D4[k]:BIG;if(d1>pd&&d2>wI&&d3>pd&&d4>wI*1.7)continue;
+  const i1=Math.max(ink*(1-sm(wI*.5,wI,d1)),ink*.2*(1-sm(wI*.3,wI*.8,d3)),ink*(1-sm(wI*.9,wI*1.7,d4))),i2=ink*.32*(1-sm(wI*.4,wI*.8,d2)),po=pn*.14*Math.max(Math.pow(Math.max(0,1-d1/pd),2),.5*Math.pow(Math.max(0,1-d3/pd),2)),k2=Math.max(i1,i2)*.85,o4=(y*w+x)*4,m=1-po;
+  let r=d[o4]*m,g=d[o4+1]*m,b=d[o4+2]*m;r+=(IC[0]-r)*k2;g+=(IC[1]-g)*k2;b+=(IC[2]-b)*k2;d[o4]=r;d[o4+1]=g;d[o4+2]=b}}
+// Slope strokes: short downhill ink strokes on sloping ground (not next to cliffs), cached per tile in map units.
+function formGeo(){const F=formGeo,{e,t}=S;let h=0;for(let i=0;i<e.length;i++)h=(h*31+e[i]*3+t[i]+S.f[i]*7+9)|0;const key=h+':'+W+'x'+H;if(F.k===key)return F.v;
+ if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<300)return F.v;
+ const f=epBlur(4),TS=16,TW=Math.ceil(W/TS),tiles=new Map(),fv=(x,y)=>f[cl(y,0,H-1)*W+cl(x,0,W-1)];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(t[i]>2||S.f[i])continue;const gx=(fv(x+1,y)-fv(x-1,y))/2,gy=(fv(x,y+1)-fv(x,y-1))/2,m=Math.hypot(gx,gy);if(m<.22)continue;
+  let cf=false;for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H&&Math.abs(e[ny*W+nx]-e[i])>=CLF){cf=true;break}}if(cf)continue;
+  const n=Math.min(4,Math.round(m*3.2)),ux=-gx/m,uy=-gy/m,k=Math.floor(y/TS)*TW+Math.floor(x/TS);let P=tiles.get(k);if(!P){P=new Path2D();tiles.set(k,P)}
+  for(let j=0;j<n;j++){const px=x+.15+.7*hash(x,y,880+j),py=y+.15+.7*hash(x,y,890+j),L=.18+.22*hash(x,y,900+j),cu=(hash(x,y,910+j)-.5)*.12;P.moveTo(px,py);P.quadraticCurveTo(px+ux*L*.5-uy*cu,py+uy*L*.5+ux*cu,px+ux*L,py+uy*L)}}
+ F.k=key;F.v={tiles,TW,TS};F.w=W;F.h=H;F.t=performance.now();return F.v}
+function drawForm(c,z,ox,oy,x0,y0,x1,y1){const ink=+$('#ink').value;if(ink<=0||z<8)return;const {tiles,TW,TS}=formGeo();c.save();c.translate(ox,oy);c.scale(z,z);c.lineCap='round';c.strokeStyle=th.ink;c.globalAlpha=.3*ink;c.lineWidth=Math.max(.7,z*.014)/z;
+ for(let ty=Math.max(0,Math.floor((y0-1)/TS));ty<=Math.floor(y1/TS);ty++)for(let tx=Math.max(0,Math.floor((x0-1)/TS));tx<=Math.min(TW-1,Math.floor(x1/TS));tx++){const P=tiles.get(ty*TW+tx);if(P)c.stroke(P)}c.restore()}
+// Paper grain over the finished map, anchored to the map, made once from the ground detail tile.
+function paperPat(){const F=paperPat;if(F.v!==undefined)return F.v;try{const DT=detailTile(),N=512,c0=document.createElement('canvas');c0.width=c0.height=N;const x=c0.getContext('2d'),im=x.createImageData(N,N),d=im.data;
+ for(let i=0;i<N*N;i++){const v=128+(DT.b[i]-.5)*46+(DT.a[i]-.5)*24+(hash(i%N,(i/N)|0,991)-.5)*22,o=i*4;d[o]=d[o+1]=d[o+2]=v;d[o+3]=255}x.putImageData(im,0,0);
+ const P=x.createPattern(c0,'repeat');P.setTransform(new DOMMatrix().rotate(-17).scale(1/32));return F.v=P}catch(_){return F.v=null}}
+// Pigment granulation: fine dark grains that settle into the paper, clumped densely in some patches and sparse in others.
+// Multiplied over ground and props alike, so both read as paint on the same sheet. Tiles seamlessly (noise lattice wraps at the tile edge).
+function granPat(){const F=granPat;if(F.v!==undefined)return F.v;try{const N=512,c0=document.createElement('canvas');c0.width=c0.height=N;const x=c0.getContext('2d'),im=x.createImageData(N,N),d=im.data,
+  vw=(u,v,s,P)=>{const xi=Math.floor(u),yi=Math.floor(v),fx=u-xi,fy=v-yi,a_=fx*fx*(3-2*fx),b_=fy*fy*(3-2*fy),m=q=>((q%P)+P)%P,a=hash(m(xi),m(yi),s),b=hash(m(xi+1),m(yi),s),c=hash(m(xi),m(yi+1),s),e=hash(m(xi+1),m(yi+1),s);return a+(b-a)*a_+(c-a)*b_+(a-b-c+e)*a_*b_};
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const dn=sm(.38,.82,vw(i/64,j/64,1201,8)*.6+vw(i/16,j/16,1203,32)*.4),gr=Math.max(0,hash(i,j,1207)-.5)/.5,v=255*(1-dn*(.6*gr*gr+.1)),o=(j*N+i)*4;d[o]=v;d[o+1]=v*.99;d[o+2]=v*.97;d[o+3]=255}
+ x.putImageData(im,0,0);const c1=document.createElement('canvas');c1.width=c1.height=N;const x1=c1.getContext('2d');x1.filter='blur(0.45px)';for(const dx of [-N,0,N])for(const dy of [-N,0,N])x1.drawImage(c0,dx,dy);
+ const P=x1.createPattern(c1,'repeat');P.setTransform(new DOMMatrix().rotate(23).scale(1/32));return F.v=P}catch(_){return F.v=null}}
+function drawPaper(c,z,ox,oy,x0,y0,x1,y1){const pn=+$('#pnt').value;if(pn<=0)return;const pat=paperPat(),gp=granPat();c.save();c.translate(ox,oy);c.scale(z,z);
+ if(pat){c.globalCompositeOperation='overlay';c.globalAlpha=.45*pn;c.fillStyle=pat;c.fillRect(x0,y0,x1-x0,y1-y0)}
+ if(gp){c.globalCompositeOperation='multiply';c.globalAlpha=.6*pn;c.fillStyle=gp;c.fillRect(x0,y0,x1-x0,y1-y0)}c.restore()}
+// Cave walls bend organically instead of following the squares: a smoothed wall mask (bilinear over square centres) plus slow noise decides wall or floor
+// at any point. In a wall square the edge sits mostly inside the wall (floor squares stay clear) and wall corners round off; a floor square only takes
+// wall in tight corners. The ground passes (CPU and GPU), ink, cast shadows and wall hatching all use this same test. Keep the GLSL wallF in step.
+const WALL_IN=.63,WALL_OUT=.86;// noise spans ±.36, so a square with wall all round (mask 1) never opens a hole
+// K is the terrain: 4 rock wall, 5 chasm (chasms use their own noise, so a wall beside a chasm doesn't wiggle in step with it).
+function wallF(u,v,K){K=K||4;const gx=u-.5,gy=v-.5,cx=Math.floor(gx),cy=Math.floor(gy),tx=gx-cx,ty=gy-cy,t=S.t,s=K===5?2411:2401;let f=0;
+ for(let k=0;k<4;k++){const X=cl(cx+(k&1),0,W-1),Y=cl(cy+(k>>1),0,H-1);if(t[Y*W+X]===K)f+=((k&1)?tx:1-tx)*((k>>1)?ty:1-ty)}
+ wallF.f0=f;// the mask before noise: 1 means all four surrounding squares are K, so no edge is within half a square
+ return f+(vn(u*1.1,v*1.1,s)-.5)*.5+(vn(u*2.9,v*2.9,s+1)-.5)*.22}
+// the nearest (largest-weight) square of terrain K, or floor/water square, among the four whose centres surround the point
+function wallPick(u,v,wall,K){K=K||4;const gx=u-.5,gy=v-.5,cx=Math.floor(gx),cy=Math.floor(gy),tx=gx-cx,ty=gy-cy,t=S.t;let bw=-1,bj=-1;
+ for(let k=0;k<4;k++){const X=cl(cx+(k&1),0,W-1),Y=cl(cy+(k>>1),0,H-1),j=Y*W+X,wk=((k&1)?tx:1-tx)*((k>>1)?ty:1-ty);if((wall?t[j]===K:t[j]<=3||(K===5&&t[j]===4))&&wk>bw){bw=wk;bj=j}}return bj}// a chasm may give its edge to a wall beside it
+// the plain mask (no noise) blurred over about a third of a square: its contours are round, not square, so a fade measured with it shows no blocks
+function wallB(u,v,K){const t=S.t;let s=0;for(const [ox,oy] of [[-.35,-.35],[.35,-.35],[-.35,.35],[.35,.35]]){const gx=u+ox-.5,gy=v+oy-.5,cx=Math.floor(gx),cy=Math.floor(gy),tx=gx-cx,ty=gy-cy;
+  for(let k=0;k<4;k++){const X=cl(cx+(k&1),0,W-1),Y=cl(cy+(k>>1),0,H-1);if(t[Y*W+X]===K)s+=((k&1)?tx:1-tx)*((k>>1)?ty:1-ty)}}return s/4}
+function wallPx(u,v,K){K=K||4;const i=cl(Math.floor(v),0,H-1)*W+cl(Math.floor(u),0,W-1),f=wallF(u,v,K);return S.t[i]===K?f>WALL_IN:f>WALL_OUT}
+function groundFill(o,x0,y0,x1,y1){const {P,SH,AO,L,L2,WD,FB,nw,ww,cf}=o,r9=new Float32Array(9),j9=new Int32Array(9),d=o.img.data,w=W*P,CW=W+1,{e,t,b}=S,RT=new Float32Array(192),BKC=new Float32Array(24),TK=new Float32Array(8),HI=[],TKK=[],n9=new Float32Array(9),inv=1/P,
+  DT=detailTile(),DM=511,STYv=o.sty,TR=STYv<.999,fineA=sm(9,22,P),cw=Math.max(.05,2.4/P),cwA=.05/cw,dcs=Math.cos(.41)*32,dsn=Math.sin(.41)*32,LXg=o.lx,LYg=o.ly,LKg=(.3+o.LK)/.9,TW=Math.pow(1-STYv,.6),wd=.05+.25*Math.pow(STYv,1.5),PNg=o.pnt,cls=o.cls,lv=o.lv,WS=o.WS;
+ for(let q=0;q<8;q++){const T=TB(q);if(!T)continue;TK[q]=T.tk||.05;HI[q]=T.hi||WHT;TKK[q]=T.snow?'s':T.kind;BKC.set([1,3,5].map(j=>parseInt(T.bank.slice(j,j+2),16)),q*3);for(let a=0;a<8;a++)RT.set(rgbT(T,a),(q*8+a)*3)}
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x,oa=t[i],ob=b[i],ei=e[i],k00=y*CW+x,k10=k00+1,k01=k00+CW,k11=k01+1,NW=nw[i],WW=ww[i],CF=cf[i];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const jj=cl(y+dy,0,H-1)*W+cl(x+dx,0,W-1),v=e[jj],q=(dy+1)*3+dx+1;n9[q]=Math.abs(v-ei)<CLF?v:ei;r9[q]=v;j9[q]=jj}
+  let FLAT=true,gFx=0,gFy=0;for(let q=0;q<9;q++)if(n9[q]!==ei){FLAT=false;break}
+  const isRd=j=>(S.c[j]&32)&&(t[j]===1||t[j]===2)?1:0,rdI=isRd(i);let RE=false;if(oa<=2)for(let q=0;q<9;q++){const j=j9[q];if(t[j]<=2&&Math.abs(e[j]-ei)<CLF&&isRd(j)!==rdI){RE=true;break}}
+  let WN=false,CN=false;for(let q=0;q<9;q++){const tq=t[j9[q]];if(tq===4)WN=true;else if(tq===5)CN=true}
+  const fieldAt=(uu,vv)=>{const rx=cl(uu-x-.5,-.999,.999),ry_=cl(vv-y-.5,-.999,.999),cx_=Math.floor(rx),cy_=Math.floor(ry_),ttx=rx-cx_,tty=ry_-cy_,p0=(cy_+1)*3+cx_+1,p1=p0+3,hl=(n9[p0]*(1-ttx)+n9[p0+1]*ttx)*(1-tty)+(n9[p1]*(1-ttx)+n9[p1+1]*ttx)*tty,
+   gu=cl(uu,0,W-1e-3),gv=cl(vv,0,H-1e-3),ci=Math.floor(gu),cj=Math.floor(gv),fu=gu-ci,fv=gv-cj,k0=cj*CW+ci,fs=(FB[k0]*(1-fu)+FB[k0+1]*fu)*(1-fv)+(FB[k0+CW]*(1-fu)+FB[k0+CW+1]*fu)*fv;
+   if(Math.abs(fs-hl)<.3){gFx=(FB[k0+1]-FB[k0])*(1-fv)+(FB[k0+CW+1]-FB[k0+CW])*fv;gFy=(FB[k0+CW]-FB[k0])*(1-fu)+(FB[k0+CW+1]-FB[k0+1])*fu}else{gFx=(n9[p0+1]-n9[p0])*(1-tty)+(n9[p1+1]-n9[p1])*tty;gFy=(n9[p1]-n9[p0])*(1-ttx)+(n9[p1+1]-n9[p0+1])*ttx}
+   return hl+cl(fs-hl,-.3,.3)};
+  for(let py=0;py<P;py++){const fy=(py+.5)*inv,v=y+fy,gyy=fy-.5,ry=gyy<0?0:1,ty=gyy<0?gyy+1:gyy,
+    sL=SH[k00]+(SH[k01]-SH[k00])*fy,sR=SH[k10]+(SH[k11]-SH[k10])*fy,aL=AO[k00]+(AO[k01]-AO[k00])*fy,aR=AO[k10]+(AO[k11]-AO[k10])*fy,
+    lL=L[k00]+(L[k01]-L[k00])*fy,lR=L[k10]+(L[k11]-L[k10])*fy,mL=L2[k00]+(L2[k01]-L2[k00])*fy,mR=L2[k10]+(L2[k11]-L2[k10])*fy,dL=WD[k00]+(WD[k01]-WD[k00])*fy,dR=WD[k10]+(WD[k11]-WD[k10])*fy,wsL=WS[k00]+(WS[k01]-WS[k00])*fy,wsR=WS[k10]+(WS[k11]-WS[k10])*fy,
+    Y=y*P+py,row=Y*w;
+   for(let px=0;px<P;px++){const fx=(px+.5)*inv,u=x+fx;let a=oa,bb=ob,src=i;
+    if(NW){const s=terrPick(u+vs(u*.22,v*.22,401)*1.1+(vn(u*1.3,v*1.3,406)-.5)*.32+(vn(u*2.8,v*2.8,402)-.5)*.12,v+vs(u*.22,v*.22,403)*1.1+(vn(u*1.3,v*1.3,407)-.5)*.32+(vn(u*2.8,v*2.8,404)-.5)*.12,i,ei);
+     if(s!==i){a=t[s];bb=b[s];src=s}}
+    // road edges: a smoothed, noisy road mask (rounded like the water edge) decides road or verge, so roads don't follow the squares
+    if(RE){const gx=u-.5,gy=v-.5,cx=Math.floor(gx),cy=Math.floor(gy);let tx=gx-cx,ty=gy-cy;let rv=0,bR=-1,bN=-1,wR=-1,wN=-1;
+     for(let k=0;k<4;k++){const X=cl(cx+(k&1),0,W-1),Y=cl(cy+(k>>1),0,H-1),j=Y*W+X,wk=((k&1)?tx:1-tx)*((k>>1)?ty:1-ty),ok=t[j]<=2&&Math.abs(e[j]-ei)<CLF,r=ok?isRd(j):rdI;rv+=r*wk;
+      if(ok){if(r){if(wk>wR){wR=wk;bR=j}}else if(wk>wN){wN=wk;bN=j}}}
+     rv+=(vn(u*.9,v*.9,2301)-.5)*.75+(vn(u*2.6,v*2.6,2302)-.5)*.3;const pick=rv>.5?bR:bN;if(pick>=0){a=t[pick];bb=b[pick];src=pick}}
+    let sw=-1,wvv=0;
+    if(CF&&oa<=2){const gx2=fx-.5,gy2=fy-.5,cx2=gx2<0?0:1,ry2=gy2<0?0:1;let tx2=gx2<0?gx2+1:gx2,ty2=gy2<0?gy2+1:gy2;tx2=tx2*tx2*(3-2*tx2);ty2=ty2*ty2*(3-2*ty2);
+     const q0=ry2*3+cx2,q1=q0+3,Hh=(r9[q0]*(1-tx2)+r9[q0+1]*tx2)*(1-ty2)+(r9[q1]*(1-tx2)+r9[q1+1]*tx2)*ty2;let best=4,bd=Math.abs(ei-Hh);
+     for(const q of [q0,q0+1,q1,q1+1]){const dd=Math.abs(r9[q]-Hh);if(dd<bd-1e-6){bd=dd;best=q}}
+     if(best!==4){const j=j9[best];if(t[j]<=2&&Math.abs(e[j]-ei)>=CLF){a=t[j];bb=b[j];sw=j;src=j}}}
+    if(WW){wvv=waterF(u,v);if(wvv>.5)a=3;else if(oa===3){let bd=9;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X2=x+dx,Y2=y+dy;if(X2<0||Y2<0||X2>=W||Y2>=H)continue;const j=Y2*W+X2;if(t[j]>2||Math.abs(e[j]-ei)>=CLF)continue;const ddx=Math.max(X2-u,0,u-X2-1),ddy=Math.max(Y2-v,0,v-Y2-1),dd=ddx*ddx+ddy*ddy;if(dd<bd){bd=dd;sw=j}}if(sw>=0){a=t[sw];bb=b[sw];src=sw}}}
+    // cave walls bend organically (see wallF): wall squares give up their rim to the nearest floor square, tight floor corners take a little wall,
+    // and the floor darkens toward the wall foot along the same curved edge
+    let wsh=0;
+    if(WN){const wf=wallF(u,v);
+     if(oa===4){if(wf<WALL_IN){const p=wallPick(u,v,false);if(p>=0){a=t[p];bb=b[p];src=p;sw=p}wsh=sm(.32,WALL_IN,wf)}}
+     else if(wf>WALL_OUT){const p=wallPick(u,v,true);if(p>=0){a=4;bb=b[p];src=p}}else wsh=sm(.32,WALL_IN,wf)}
+    // chasms bend the same way (their own noise); crf is how far inside the chasm edge this point is, for the lit rim
+    let crf=9;
+    if(CN&&a===oa){const cf=wallF(u,v,5);
+     // rim depth: the noisy mask near the edge, easing to the plain mask deeper in (where noise alone would leave rim blotches)
+     if(oa===5){if(cf<WALL_IN){const p=wallPick(u,v,false,5);if(p>=0){a=t[p];bb=b[p];src=p;sw=p}}else{const n=cf-wallF.f0,fs=wallB(u,v,5);crf=fs-WALL_IN+n*(1-sm(.7,1,fs))}}
+     else if(oa!==4&&cf>WALL_OUT){const p=wallPick(u,v,true,5);if(p>=0){a=5;bb=b[p];src=p;crf=cf-WALL_IN}}}
+    const ri=(bb*8+a)*3;let r=RT[ri],g=RT[ri+1],c=RT[ri+2],ec=ei,tsh=0;
+    if(a<=2){const Lv=lL+(lR-lL)*fx;
+     if(a===0){const dry=sm(.6,.85,Lv)*.38,di=(bb*8+1)*3,lu=1-.08*sm(.5,.15,Lv);r+=(RT[di]-r)*dry;g+=(RT[di+1]-g)*dry;c+=(RT[di+2]-c)*dry;r*=lu;g*=lu;c*=lu}
+     else if(a===1){const sv=sm(.62,.88,Lv)*.22,si=(bb*8+2)*3;r+=(RT[si]-r)*sv;g+=(RT[si+1]-g)*sv;c+=(RT[si+2]-c)*sv}
+     const vv=1+(mL+(mR-mL)*fx-.5)*.18;r*=vv;g*=vv;c*=vv;
+     const tu=u*dcs-v*dsn+137.5,tw=u*dsn+v*dcs+291.3,X0=Math.floor(tu),Y0=Math.floor(tw),ax=tu-X0,ay=tw-Y0,i00=(Y0&DM)*512+(X0&DM),i10=(Y0&DM)*512+((X0+1)&DM),i01=((Y0+1)&DM)*512+(X0&DM),i11=((Y0+1)&DM)*512+((X0+1)&DM);
+     var nA=bil4(DT.a,i00,i10,i01,i11,ax,ay),nB=bil4(DT.b,i00,i10,i01,i11,ax,ay);
+     {let dv=1+(nA-.5)*.12+(nB-.5)*.1*fineA;const tkk=TKK[bb];
+      if(a===0){if(tkk==='d')dv*=1+.06*Math.sin((u*.6-v*.8)*7+nA*8);else if(tkk==='s')dv*=1+.04*Math.sin((u*.8+v*.3)*9+nA*6);else dv*=1+.07*(.5-bil4(DT.f,i00,i10,i01,i11,ax,ay))}
+      else{const wE=bil4(DT.e,i00,i10,i01,i11,ax,ay),seam=1-sm(0,cw,wE);
+       if(a===1){dv*=1-.22*cwA*seam*sm(.42,.55,nA);if(nB>.8)dv*=1+.12*fineA*sm(.8,.9,nB)}
+       else{const ni=ay<.5?(ax<.5?i00:i10):(ax<.5?i01:i11);dv*=(1+(DT.i[ni]-.5)*.18)*(1+(1-bil4(DT.f,i00,i10,i01,i11,ax,ay))*.05)*(1-.3*cwA*seam)}}
+      r*=dv;g*=dv;c*=dv}
+     if(sw>=0)ec=e[sw];else{const gxx=fx-.5,cx=gxx<0?0:1,tx=gxx<0?gxx+1:gxx,q0=ry*3+cx,q1=q0+3;
+     ec=(n9[q0]*(1-tx)+n9[q0+1]*tx)*(1-ty)+(n9[q1]*(1-tx)+n9[q1+1]*tx)*ty;if(ec>ei+1)ec=ei+1;else if(ec<ei-1)ec=ei-1;
+      if(TR){if(FLAT)ec=ec*(1-TW)+ei*TW;else{const nz=(nA-.5)*.3+(nB-.5)*.05,_m=mzAt(u,v,o.MZ),mdx=MDX,mdy=MDY,h=fieldAt(u+mdx,v+mdy)+nz,hq=terr(h,wd),fr=h-Math.floor(h);let liq=0;
+        {const dq=terrD(h,wd);if(dq)liq=-dq*(gFx*LXg+gFy*LYg)}
+        const hq2=terr(fieldAt(u+mdx+LXg*.22,v+mdy+LYg*.22)+nz,wd);tsh=(cl(liq*.035,-.3,.22)-cl(hq2-hq,0,1)*.24)*LKg*TW;ec=ec*(1-TW)+hq*TW}}}}
+    // walls: height tint blended across squares, so a curved wall on uneven ground doesn't show square blocks; chasms are holes and take no height tint
+    if(a===5)ec=0;else if(a>=4){const gxx=fx-.5,cx=gxx<0?0:1,tx=gxx<0?gxx+1:gxx,q0=ry*3+cx,q1=q0+3;ec=(n9[q0]*(1-tx)+n9[q0+1]*tx)*(1-ty)+(n9[q1]*(1-tx)+n9[q1+1]*tx)*ty}
+    const ed=ec-(o.eMd||0),tk=ed>0?Math.min(.32,ed*TK[bb]*.6):Math.min(.3,-ed*.05),tg=ed>0?HI[bb]:BLK;r+=(tg[0]-r)*tk;g+=(tg[1]-g)*tk;c+=(tg[2]-c)*tk;
+    const X=x*P+px;
+    if(a<=2){if(WW&&wvv>.2){const kb=sm(.22,.44,wvv)*.62,q3=bb*3;r+=(BKC[q3]-r)*kb;g+=(BKC[q3+1]-g)*kb;c+=(BKC[q3+2]-c)*kb}const sh=cl((sL+(sR-sL)*fx)*(1-.6*TW)+tsh,-.6,.45);if(sh>0){r+=(255-r)*sh;g+=(255-g)*sh;c+=(255-c)*sh}else{r*=1+sh;g*=1+sh;c*=1+sh}
+     const gn=(1-(aL+(aR-aL)*fx))*(WW?1-.1*sm(.42,.5,wvv):1)*(1+((((Math.imul(X,73856093)^Math.imul(Y,19349663))>>>0)%997)/997-.5)*.06);r*=gn;g*=gn;c*=gn}
+    else if(a===3){// water: shallow-to-deep colour ramp, mottling and pale flecks from the detail tile
+     const WDv=dL+(dR-dL)*fx,shv=WW?sm(.5,.9,wvv):1,t2=cl(sm(.2,3,WDv)*.85+.15*shv,0,1),
+      tu=u*dcs-v*dsn+137.5,tw=u*dsn+v*dcs+291.3,X0=Math.floor(tu),Y0=Math.floor(tw),ax=tu-X0,ay=tw-Y0,i00=(Y0&DM)*512+(X0&DM),i10=(Y0&DM)*512+((X0+1)&DM),i01=((Y0+1)&DM)*512+(X0&DM),i11=((Y0+1)&DM)*512+((X0+1)&DM),
+      wA=bil4(DT.a,i00,i10,i01,i11,ax,ay),wB=bil4(DT.b,i00,i10,i01,i11,ax,ay),sr=r+(225-r)*.42,sg=g+(245-g)*.42,sb=c+(240-c)*.38,dr2=r*.55,dg2=g*.72,db2=c*.86;
+     r=sr+(dr2-sr)*t2;g=sg+(dg2-sg)*t2;c=sb+(db2-sb)*t2;const mv=1+(wA-.5)*.14;r*=mv;g*=mv;c*=mv;
+     if(wB>.84&&t2<.85){const k=sm(.84,.95,wB)*.45*(1-t2*.5)*fineA;r+=(255-r)*k;g+=(255-g)*k;c+=(255-c)*k}
+     if(WW){const s2=(1-sm(.5,.7,wvv))*.4,q3=bb*3;r+=(BKC[q3]-r)*s2;g+=(BKC[q3+1]-g)*s2;c+=(BKC[q3+2]-c)*s2}}
+    if(wsh>0&&a<=3){const k=1-.26*wsh;r*=k;g*=k;c*=k}
+    // chasm rim: lit rock just inside the edge, fading into the dark over about half a square
+    if(a===5&&crf<.45){const k=.55*(1-sm(0,.45,crf));r+=(120-r)*k;g+=(105-g)*k;c+=(95-c)*k}
+    if(PNg>0){const wv=(wsL+(wsR-wsL)*fx-.5)*PNg;r*=1+wv*.14;g*=1+wv*.04;c*=1-wv*.14}
+    const pi=row+X,o4=pi*4;cls[pi]=a*8+bb+((a===1||a===2)&&(S.c[src]&32)?64:0);lv[pi]=(TR&&TW>.7&&a<=2)?Math.round(ec):0;d[o4]=r;d[o4+1]=g;d[o4+2]=c;d[o4+3]=255}}}}
