@@ -1,0 +1,93 @@
+# Tactical Map Painter
+
+A PF2e tactical battle-map painter and generator that ships as **one HTML file** (`dist/index.html`). This repository
+holds its source, split into files you can read and change, plus a build that joins them and tests that guard every
+scene.
+
+## Layout
+
+```
+src/page.html        project notes, markup and controls; @@STYLES@@ and @@SCRIPTS@@ mark where CSS and JS go
+src/styles.css       all styles
+src/js/ORDER         the order the script files are joined in
+src/js/NN-name.js    the script, in 26 files that share one global scope (see below)
+tools/build.mjs      src/ → dist/index.html
+tools/unbuild.mjs    a built (or hand-edited) page → src/
+tests/run.mjs        scene tests; tests/ref holds the reference screenshots
+CHANGELOG.md         what changed in each numbered version
+```
+
+| File | What's in it |
+|---|---|
+| 01-core | state (`S`, `PR`, `ST`, `BL`), undo snapshots, noise, themes and palettes |
+| 02-ground-cover | cover patches: rocks, tall grass, mud, brambles, ice |
+| 03-terrain-lines | cliff tags and joints, trails, roads, 5 ft ledge lines |
+| 04-vegetation | trees, trunks, underbrush, watercolour sprite finish |
+| 05-props | logs, prop art, clutter, boulders, `drawProps`, placing props and steps |
+| 06-stairs | stair flights: drawing, planning (`stPlan`), laying (`stApply`), the Flight tool |
+| 07-structures | floors, raised-floor faces, walls, doors, windows, fences |
+| 08-terrain-tools | caves, ramps, contours, rivers, region masks |
+| 09-ground-cpu | the ground pass on the processor: shorelines, terrain borders (`terrPick`) |
+| 10-cliffs | cliff and retaining-wall geometry and drawing |
+| 11-shadows-ink | cast shadows, ambient occlusion, ground ink, slope strokes |
+| 12-ground-gpu | the same ground pass as WebGL2 shaders; ground fields and caching |
+| 13-render | the draw order, grid, weather, GM overlay, painting the view |
+| 14-input | pointer and keyboard input, painting squares, fills |
+| 15-prop-edit | Props > Edit |
+| 16-tools-ui | tool groups, the context panel, shortcuts |
+| 17-placement … 19-camp-bones | natural placement, woods, camp and bone props |
+| 20-buildings, 21-furniture-roofs | buildings, settlements, furniture, roofs, the building tools |
+| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, the scenes, `runScene` |
+| 26-app | tabs, saved UI state, generator preview, copy/paste, exports, storage, start-up |
+
+The script files are **not** ES modules: they're joined into one `<script>` and share its global scope, just as the
+single file always has. A file may only use something at load time if an earlier file declared it. Calls made later,
+from inside functions, can reach anything.
+
+## Everyday use
+
+Requires Node 18 or later.
+
+```
+npm install                      # once: Playwright and pngjs, for the tests
+npx playwright install chromium  # once, unless you point CHROME_PATH at an installed Chrome
+npm run build                    # src/ → dist/index.html
+npm test                         # build, then test every scene
+```
+
+To change the app, edit `src/`, then run `npm test`. Open `tests/out/report.html` for the results. If a screenshot
+changed because you meant it to (a style change, say), look at the before / after / difference images in the report,
+then accept them with `npm run test:update`. Commit the change and the new references together.
+
+**Editing the built file directly:** a copy edited on the PC, or in the artifact, can come back into the repo with:
+
+```
+node tools/unbuild.mjs path/to/edited.html --check   # list what would change
+node tools/unbuild.mjs path/to/edited.html           # write it into src/
+```
+
+Keep the `// @file js/NN-name.js` lines when you edit a built page; they're how unbuild knows where each file starts.
+
+**Numbered copies:** to keep the `PF2e_-_Tactical_Map_Painter_vNN.html` habit, copy `dist/index.html` to the next
+number. Then add a heading for it in `CHANGELOG.md` and bump `version` in `package.json`.
+
+## What the tests check
+
+For every scene, on seeds 3 and 11, `tests/run.mjs` checks four things:
+
+- **Errors.** The scene generates and paints without page errors. It also records how long each scene takes.
+- **Map rules.** Heights stay in range, no props stand on stairs, buildings don't overlap, and each stair square
+  leads from ground about level with its foot onto higher ground.
+- **Screenshots.** On the first seed, a screenshot is compared with `tests/ref/<scene>.png`. The test fails if more
+  than 0.5% of pixels change noticeably, or if the whole picture shifts in colour or tone.
+- **The Flight tool.** A drag with the mouse lays a turning flight, and undo and redo work.
+
+Options: `--only castle,htown` runs just those scenes, and `--seeds 3,7,11` changes the seeds.
+
+The screenshots come from the processor ground pass in headless Chromium, so they're stable from run to run on one
+machine. Different machines or Chrome versions may draw a few pixels differently. If the first run on a new machine
+fails everywhere by a small amount, regenerate the references there with `npm run test:update` before relying on
+them.
+
+The WebGL ground pass refuses software renderers. To test it headless, set `localStorage['tmp-gl-force']='1'` before
+the page loads. The ground should look the same as the processor pass.

@@ -1,0 +1,17 @@
+{
+  "name": "tactical-map-painter",
+  "version": "39.0.0",
+  "description": "PF2e tactical battle-map painter and generator, built into one HTML file",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs && node tests/run.mjs",
+    "test:update": "node tools/build.mjs && node tests/run.mjs --update",
+    "unbuild": "node tools/unbuild.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "pngjs": "^7.0.0"
+  },
+  "private": true,
+  "type": "module"
+}
