@@ -28,6 +28,8 @@ Code map
 - PR props, ST stairs {x,y,d,bid} (+ k 'l' landing / 'c' turn with pivot px,py, radii r0,r1, sweep a0,a1, cv curved;
   f flight id; see stPlan, stApply, drawStairs), BL buildings (each keeps what was under it in b.u), GEN generated walls
   and stairs, LAY scene layout. Tools: TG, CT, FILLT tables; cell(), applyPt.
+- Generated roads and trails (markRoute in a scene, bSettle's roads and lanes, the Street tool) are recorded as
+  road objects with obTrack/obAttr and frozen (o.fz) when the scene ends; editing one in the Shapes tool thaws it.
 - Scenes: SC2 lists the steps, SCF holds the scene functions, runScene(name) builds one. Towns and villages
   are bSettle (bTerrace, bStairs, bMasonry, bLots, bTrees).
 - Random numbers: each scene step gets seedOf(seed, stepName#n), so its place in the list doesn't matter. Inside a
@@ -80,7 +82,7 @@ Changelog: CHANGELOG.md in the repo. Edits made to this page outside the repo (n
 <label>Direction <select id="sdr"><option value="a">Auto<option value="0">↑<option value="1">→<option value="2">↓<option value="3">←<option value="l">Landing (flat)</select></label>
 <label title="What the flight does where your drag turns a corner">Turns <select id="strn"><option value="l">Landing<option value="w" selected>Winders<option value="c">Curved</select></label>
 <label title="Flat landings that break up a long climb">Landings <select id="slnd"><option value="0">None<option value="3">Every 3 squares<option value="4" selected>Every 4 squares<option value="6">Every 6 squares</select></label>
-<label>Surface <select id="rds"><option value="d">Dirt road<option value="s">Stone road</select></label>
+<label>Surface <select id="rds"><option value="d">Dirt road<option value="s">Stone road<option value="t">Trail</select></label>
 <label class="chk" title="Face the terrace edge with a built stone retaining wall"><input type="checkbox" id="twl"> Stone edge</label>
 <label title="Where the top of the flight ends up">Climb to <select id="stop"><option value="g">Ground past the end<option value="s">Elevation slider (+ landing)</select></label>
 <label>Water max height <input type="range" id="wmx" min="0" max="24" value="4"><output id="wmo"></output></label>
@@ -115,7 +117,7 @@ Changelog: CHANGELOG.md in the repo. Edits made to this page outside the repo (n
 <label data-k="flight">Landings <select id="obl"><option value="0">None<option value="3">Every 3 squares<option value="4">Every 4 squares<option value="6">Every 6 squares</select></label>
 <label data-k="flight">Climb to <select id="obtop"><option value="g">Ground past the end<option value="s">A set height (+ landing)</select></label>
 <label data-k="flight terrace">Height (ft) <input type="number" id="obe" step="2.5" min="-20" max="60"></label>
-<label data-k="road">Surface <select id="obm"><option value="d">Dirt<option value="s">Stone</select></label>
+<label data-k="road">Surface <select id="obm"><option value="d">Dirt<option value="s">Stone<option value="t">Trail</select></label>
 <label class="chk" data-k="terrace"><input type="checkbox" id="obed"> Stone edge</label>
 <div class="row"><button id="obx" title="Remove it and put back what was there (Del)">Delete</button></div></div></div><p class="note" id="nopt" hidden></p><div class="row" id="rgb" hidden><button id="cpy">Copy region</button><button id="cut">Cut</button></div><div class="row" id="psb" hidden><button id="prt">Rotate</button><button id="pfh">Flip ↔</button><button id="pfv">Flip ↕</button><button id="pdn">Done</button></div></section>
 <section class="pane" id="p-gen" hidden>
