@@ -58,6 +58,29 @@ function setTheme(){VSUB=$('#thm').value==='verdant';th=eff(TH[$('#thm').value])
 function applyThemeName(nm){if(nm==='snow'){$('#thm').value='meadow';$('#ssn').value='w'}else if(nm==='night'){$('#thm').value='meadow';$('#tod').value='n'}else $('#thm').value=TH[nm]?nm:'meadow';setTheme()}
 const names=()=>[...$('#trr').options].forEach((o,i)=>o.textContent=th.n[i]);
 const mixH=(a,b,k)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),x=p(a),y=p(b);return `rgb(${x.map((v,i)=>Math.round(v+(y[i]-v)*k)).join(',')})`};
+// ===== One sun =====
+// Every surface takes its light from the same sun: its direction (Sun direction), its height above the horizon (set by
+// Shadow length, which also sets how far cast shadows reach) and its strength (Sun strength; at 0 the day is overcast).
+// sunShade gives a surface's brightness relative to flat open ground (0 = as bright as the ground, below 0 darker) for a
+// unit normal (x, y on the map, z up): soft Lambert light from the sun (wrapped, so faces turned away still get a little)
+// plus sky light that falls off on standing faces. Cliffs, retaining walls, raised floors, ledges, stair risers, roofs and
+// the ground's slopes all use it, so the same facing reads the same everywhere.
+const SUNW=.8;let SUNK='',SUNV=null;
+function sun(){const la=+$('#la').value,csl=+$('#csl').value,lk=+$('#lk').value,k=la+'|'+csl+'|'+lk;if(k===SUNK)return SUNV;
+ const LA=la*Math.PI/180,lx=Math.cos(LA),ly=Math.sin(LA),rise=(1-csl)*2.6+.6,el=Math.atan(rise/2),ce=Math.cos(el),se=Math.sin(el),amb=1-.6*lk,dir=lk;
+ SUNK=k;SUNV={lx,ly,LA,lk,csl,rise,el,sx:lx*ce,sy:ly*ce,sz:se,amb,dir,key:k};SUNV.I0=1;SUNV.I0=sunI(0,0,1);
+ // how strongly a gentle slope reads (1 at the default settings): scales the ground's slope and terrace shading
+ SUNV.sc=(slopeLight(-lx,-ly)-slopeLight(lx,ly))/.19;
+ // how much of open ground's light is sunlight (1 at the default settings): a cast shadow takes that away, so it is as deep
+ SUNV.cf=SUNV.dir*Math.max(0,(se+SUNW)/(1+SUNW))/SUNV.I0/.437;return SUNV}
+function sunI(nx,ny,nz){const s=SUNV,d=nx*s.sx+ny*s.sy+nz*s.sz;return s.amb*(.85+.15*nz)+s.dir*Math.max(0,(d+SUNW)/(1+SUNW))}
+function sunShade(nx,ny,nz){sun();return sunI(nx,ny,nz)/SUNV.I0-1}
+// a standing face whose outward side points along (nx, ny)
+const faceLight=(nx,ny)=>{const l=Math.hypot(nx,ny)||1;return sunShade(nx/l,ny/l,0)};
+// ground (or a roof) rising along (gx, gy): 2.5 ft steps per 5 ft square
+const slopeLight=(gx,gy)=>{const a=-.5*gx,b=-.5*gy,l=Math.hypot(a,b,1);return sunShade(a/l,b/l,1/l)};
+// a colour as lit: toward black in shade, toward warm white in sun (kd, kl scale the two)
+const sunTone=(col,s,kd,kl)=>s<0?mixH(col,'#000000',cl(-s*(kd??1),0,.7)):mixH(col,'#fff8e6',cl(s*(kl??1),0,.5));
 const PC={m:{tr:['#2f5f31','#58934d'],bu:['#4a7a3c','#72a35a'],rk:['#77777a','#a9a9a6']},b:{tr:['#6d7a3a','#9aa355'],bu:['#8a8a45','#b3a35e'],rk:['#7a5e50','#a98a75']},o:{tr:['#2a4d38','#4a7a5c'],bu:['#5a7050','#7e9a6c'],rk:['#5c6066','#9298a0']},n:{tr:['#14281f','#27493a'],bu:['#1d3a2c','#315a47'],rk:['#2f3547','#566080']},s:{tr:['#274c3a','#3f7058'],bu:['#4f7f66','#7aa890'],rk:['#7d8aa0','#bcc8d8']}};
 PC.d={tr:['#6b7a3a','#8fa04f'],bu:['#7c8a42','#a3b25c'],rk:['#9a7b5a','#c4a47c']};
 PC.v={tr:['#1d4a22','#3f7c36'],bu:['#2c5a26','#58893f'],rk:['#62665f','#a0a39a']};

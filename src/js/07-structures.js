@@ -63,7 +63,7 @@ function drawBuilt(c,z,ox,oy,x0,y0,x1,y1){const {e,f}=S,iz=1/z,ink=th.ink,mk=()=
  if(!any)return;c.save();c.translate(ox,oy);c.scale(z,z);c.lineJoin='miter';
  if(z>=8)c.filter=`blur(${Math.max(.8,z*.05)}px)`;c.fillStyle=`rgba(${th.sh},.5)`;c.fill(sh);c.fillStyle=`rgba(${th.sh},.38)`;c.fill(ao);c.filter='none';
  const rs=mixX(th.t[2],'#9a948a',.55),M=[[stone,mixH(mixX(th.t[2],'#77736c',.45),'#000000',.16)],[wood,mixH('#8a6a48','#000000',.16)],[ret,rs]];
- for(const [A,col] of M)for(let k=0;k<4;k++){c.fillStyle=mixH(col,'#000000',cl(.26-.22*lt(k)*(.5+lk),.06,.55));c.fill(A[k])}// a standing face takes less light than open ground: even the sunlit side stays a shade darker
+ for(const [A,col] of M)for(let k=0;k<4;k++){c.fillStyle=mixH(col,'#000000',cl(-faceLight(SDX[k],SDY[k]),.04,.6));c.fill(A[k])}// a standing face takes less light than open ground: even the sunlit side stays a shade darker
  // every face darkens from its lip to its foot, whichever way it faces, so it reads as standing up out of the lower ground
  for(const [ax,ay,bx,by,dx,dy,fw] of FC){const g=c.createLinearGradient(ax,ay,ax+dx*fw,ay+dy*fw);g.addColorStop(0,'rgba(255,250,235,.16)');g.addColorStop(.45,'rgba(255,250,235,0)');g.addColorStop(1,'rgba(28,20,14,.36)');
   c.fillStyle=g;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.lineTo(bx+dx*fw,by+dy*fw);c.lineTo(ax+dx*fw,ay+dy*fw);c.closePath();c.fill()}

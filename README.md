@@ -79,7 +79,7 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
 
 ## What the tests check
 
-For every scene, on seeds 3 and 11, `tests/run.mjs` checks four things:
+`tests/run.mjs` checks every scene on seeds 3 and 11, then drives the tools:
 
 - **Errors.** The scene generates and paints without page errors. It also records how long each scene takes.
 - **Map rules.** Heights stay in range, no props stand on stairs, buildings don't overlap, and each stair square
@@ -90,6 +90,10 @@ For every scene, on seeds 3 and 11, `tests/run.mjs` checks four things:
 - **The Shape brush.** Painted strokes change the squares they mostly cover, survive a save and load, and undo.
 - **Shapes.** A road, a terrace and a flight are drawn, picked, reshaped by their handles, changed in the panel,
   deleted, undone, saved and loaded.
+- **Generated roads.** A hill town's roads are shapes, laying them again changes nothing, dragging a street's handle
+  re-lays it (with stairs that meet the ground) and undo brings the generated street back exactly.
+- **One sun.** Flat ground is the reference, sunny faces are lighter than shaded ones, a lower sun widens the gap, and
+  an overcast day has no sunny sides and no cast shadows.
 
 Options: `--only castle,htown` runs just those scenes, and `--seeds 3,7,11` changes the seeds.
 

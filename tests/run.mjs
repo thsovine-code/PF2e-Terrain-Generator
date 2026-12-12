@@ -3,7 +3,8 @@
 //  1. generates every scene on each seed in SEEDS, paints it, and records page errors and timings;
 //  2. checks rules every generated map must keep (RULES below);
 //  3. screenshots each scene on the first seed and compares it with tests/ref/<scene>.png;
-//  4. drives the Flight tool, the Shape brush and the Shapes tool with the mouse (undo/redo, save and load).
+//  4. drives the Flight tool, the Shape brush and the Shapes tool with the mouse (undo/redo, save and load), edits a
+//     generated street, and checks the sun's shading rules.
 // Results: tests/out/report.html (failures first, with reference / new / difference images) and the exit code.
 // Usage: node tests/run.mjs [--update] [--only name,name] [--seeds 3,11]
 //   --update  write new reference images (after a change you meant to make; look at the report first)
@@ -174,6 +175,55 @@ for (const nm of scenes) for (const [si, sd] of SEEDS.entries()) {
     if (await roads() < 50) r.problems.push('road squares missing after undo and load');
   } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
   if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
+// Generated roads (a hill town): each road the scene laid is a shape; laying them again changes nothing; dragging a handle
+// of a street with the mouse re-lays it from its points (stairs where it crosses a terrace edge) and puts back the ground
+// it left; undo brings the generated street back exactly.
+{ errs.length = 0; const r = {scene: 'Generated roads (mouse)', seed: 3, problems: [], ms: 0};
+  try {
+    const q = (f, a) => page.evaluate(f, a);
+    const sig = () => q(() => { let h = 0; for (const k of ['e', 't', 'c', 'l', 'r', 'f', 'b']) for (let i = 0; i < W * H; i++) h = (h * 31 + S[k][i]) | 0;
+      return h + '/' + PR.length + '/' + JSON.stringify(ST.map(s => [s.x, s.y, s.d, s.k || '']).sort()); });
+    const info = await q(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 3; runScene('htown'); fit(); inval = 2; paint(); und = []; red = [];
+      const roads = OB.filter(o => o.k === 'road' && o.g && o.fz), o = roads.filter(o => o.w === 3).sort((a, b) => b.cells.length - a.cells.length)[0];
+      return {n: roads.length, all: OB.length, id: o && o.id, pt: o && o.pts[o.pts.length >> 1], z: view.z, vx: view.x, vy: view.y}; });
+    if (info.n < 6 || info.n !== info.all) r.problems.push(`hill town recorded ${info.n} generated roads of ${info.all} shapes`);
+    const s0 = await sig(); await q(() => { obRebuild(OB[0]); });
+    if (await sig() !== s0) r.problems.push('laying the generated roads again changed the map');
+    const b = await page.locator('#cv').boundingBox(), C = (x, y) => [b.x + info.vx + x * info.z, b.y + info.vy + y * info.z];
+    await q(() => setTool('oedit')); await page.mouse.click(...C(...info.pt));
+    if (await q(() => OSEL) !== info.id) r.problems.push('clicking the street did not select it');
+    const old = await q(id => obById(id).cells.filter(i => S.c[i] & 32), info.id);
+    await page.mouse.move(...C(...info.pt)); await page.mouse.down();
+    for (let t = 1; t <= 8; t++) await page.mouse.move(...C(info.pt[0] + t * .6, info.pt[1] + t * .5)); await page.mouse.up(); await page.waitForTimeout(80);
+    const e = await q(([id, old]) => { const o = obById(id), K = new Set(o.cells), M = new Map(ST.map(s => [s.y * W + s.x, s])); let bad = 0;
+      for (const s of ST) { if (s.k) continue; const X = s.x - SDX[s.d], Y = s.y - SDY[s.d]; if (X < 0 || Y < 0 || X >= W || Y >= H || M.has(Y * W + X)) continue; const d = S.e[s.y * W + s.x] - S.e[Y * W + X]; if (d < -1 || d > 2) bad++; }
+      return {fz: !!o.fz, g: o.g, road: o.cells.filter(i => S.c[i] & 32).length, left: old.filter(i => !K.has(i) && !(S.c[i] & 32)).length, bad}; }, [info.id, old]);
+    if (e.fz || e.g) r.problems.push('the edited street is still a generated one');
+    if (e.road < 40) r.problems.push(`the edited street covers ${e.road} road squares`);
+    if (e.left < 5) r.problems.push(`only ${e.left} squares of the street's old line went back to ground`);
+    if (e.bad) r.problems.push(`${e.bad} stair squares with a foot off the ground after the edit`);
+    await q(() => $('#un').click()); if (await sig() !== s0) r.problems.push('undo did not bring back the generated street exactly');
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
+// One sun: flat ground is the reference, a face turned to the sun is lighter than one turned away, a lower sun widens
+// that gap, and an overcast day (Sun strength 0) has no sunny sides and no cast shadows.
+{ errs.length = 0; const r = {scene: 'One sun', seed: '', problems: [], ms: 0};
+  try {
+    const o = await page.evaluate(() => { const set = (lk, csl) => { $('#lk').value = lk; $('#csl').value = csl; },
+        gap = () => { const s = sun(); return faceLight(s.lx, s.ly) - faceLight(-s.lx, -s.ly); };
+      set(.6, .5); const s = sun(), flat = sunShade(0, 0, 1), g1 = gap(), up = slopeLight(-s.lx, -s.ly), dn = slopeLight(s.lx, s.ly);
+      set(.6, 1); const g2 = gap(); set(0, .5); const g0 = gap(), cf0 = sun().cf; set(.6, .5);
+      return {flat, g1, g2, g0, cf0, up, dn}; });
+    if (Math.abs(o.flat) > 1e-9) r.problems.push(`flat ground shade ${o.flat}, expected 0`);
+    if (!(o.g1 > .3)) r.problems.push(`sunny and shaded faces differ by ${o.g1.toFixed(3)}`);
+    if (!(o.g2 > o.g1)) r.problems.push(`a lower sun did not widen the gap (${o.g1.toFixed(3)} → ${o.g2.toFixed(3)})`);
+    if (Math.abs(o.g0) > 1e-9 || o.cf0 !== 0) r.problems.push(`overcast: faces differ by ${o.g0}, shadow factor ${o.cf0}`);
+    if (!(o.up > 0 && o.dn < 0)) r.problems.push(`slopes toward / away from the sun: ${o.up.toFixed(3)} / ${o.dn.toFixed(3)}`);
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
 
 await browser.close();

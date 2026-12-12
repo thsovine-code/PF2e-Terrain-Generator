@@ -80,7 +80,8 @@ function roofRect(c,X0,Y0,X1,Y1,hz,hip,base,rt,lx,ly,lk,z,sd,win){const ink=th.i
  if(hd>.01)P.push({pts:[[X0,Y0],[X0+hd,ym],[X0,Y1]],f:[-1,0],e0:[X0,Y0],e:[0,1],d:[1,0],dp:hd},{pts:[[X1,Y0],[X1-hd,ym],[X1,Y1]],f:[1,0],e0:[X1,Y0],e:[0,1],d:[-1,0],dp:hd});
  const sp={t:.2,s:.2,l:.16,c:.19}[rt]||.2,tw={s:.3,l:.24,c:.17}[rt]||.28,big=Math.max(X1-X0,Y1-Y0)+1;
  for(const pl of P){const path=new Path2D();pl.pts.forEach(([x,y],k)=>k?path.lineTo(x,y):path.moveTo(x,y));path.closePath();
-  const col=litC(base,(pl.f[0]*lx+pl.f[1]*ly)*1.05-.05,lk);c.fillStyle=col;c.fill(path);c.save();c.clip(path);
+  // a roof plane pitched about 40° toward pl.f, lit like any other surface
+   const fl=Math.hypot(pl.f[0],pl.f[1]),rs_=fl>.01?sunShade(pl.f[0]/fl*.64,pl.f[1]/fl*.64,.77):0,col=sunTone(base,rs_,1.3,3);c.fillStyle=col;c.fill(path);c.save();c.clip(path);
   const lc=mixX(col,'#000000',win?.15:.4),hc=mixX(col,'#ffffff',.25),[ex,ey]=pl.e,[dx,dy]=pl.d,[e0x,e0y]=pl.e0,rows=Math.ceil(pl.dp/sp);c.lineCap='butt';
   if(rt==='t'){// thatch: short strokes down the slope, banded
    const n=Math.round(big*pl.dp*26);c.lineWidth=.025;for(let k=0;k<n;k++){const u=hash(sd,k,4811)*big*1.2-.1*big,v=hash(sd,k,4812)*pl.dp,j=(hash(sd,k,4813)-.5)*.06,x=e0x+ex*u+dx*v,y=e0y+ey*u+dy*v;

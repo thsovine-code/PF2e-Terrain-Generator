@@ -2,6 +2,23 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v43 — editable generated paths, one sun
+- Roads and trails a scene lays (town and village streets and side lanes, tracks, trails), and streets from the Street
+  tool, are now shapes: pick one with the Shapes tool and drag, add or remove handles, or change its width and surface.
+  Until you touch one it puts back exactly what was generated (its squares are frozen when the scene ends); once
+  edited it is laid from its points, and the old line goes back to the ground that was under it. A new scene drops the
+  generated ones it replaces and keeps edited and hand-drawn ones, which take the new ground as what lies under them.
+- A road (drawn or edited) that crosses a terrace edge now gets stairs there, with stone cheeks, as town streets do;
+  smoothing under a road no longer softens terrace edges. Roads can also be trails (Surface ▸ Trail).
+- One sun lights everything: direction (Sun direction), height (Shadow length) and strength (Sun strength). A single
+  shading rule (01-core: sunShade, faceLight, slopeLight) now lights cliff faces, retaining walls, raised floors,
+  5 ft ledges, stair risers and nosings, roof slopes and the ground's slopes and terrace steps, on the CPU and GPU
+  passes alike. At the default settings maps look as before; a lower sun now also brightens faces turned to it and
+  deepens the rest, and Sun strength 0 is an overcast day (no sunny sides, no cast shadows, sky light only). Cast
+  shadows are as deep as the sunlight they take away.
+- Known edge case: a street edited, kept through a new scene and then edited again can leave a stair from a
+  neighbouring generated street landing on a step; Undo, or reshaping either street, clears it.
+
 ## v42 — steadier seeds
 - **Old seed numbers give different maps.** Each scene step now takes its seed from the map seed and the step's name
   (seedOf, in 01-core), not from its place in the list. Inside generators, separate parts draw from their own named

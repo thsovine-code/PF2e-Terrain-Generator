@@ -39,7 +39,7 @@ function castShadow(lx,ly,csh,csl){const F=castShadow,{e,t}=S;let h=propHash()^r
  {const Ha=new Float32Array(GW*GH);for(let k=0;k<GW*GH;k++){let v=hs[k];if(cd[k]>0){const m=hsT[k]+cd[k]*((cb[k]+ct[k])/2-hsT[k]);if(m>v)v=m}Ha[k]=v}
   const B=Ha.slice();box(B,G,2);const AO=new Float32Array(GW*GH);for(let k=0;k<GW*GH;k++)AO[k]=Math.min(.55,Math.max(0,(B[k]-Ha[k])*.24));blur(AO,2);F.ao=AO}
  if(csh>0){let mx=-99;for(let k=0;k<GW*GH;k++){if(hs[k]>mx)mx=hs[k];if(cd[k]>0&&ct[k]>mx)mx=ct[k]}
-  const rise=(1-csl)*2.6+.6;
+  const rise=sun().rise;
   for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const k0=gy*GW+gx,px=(gx+.5)/G,py=(gy+.5)/G,h0=hs[k0];if(h0>=mx)continue;const maxD=Math.min(14,(mx-h0)/rise+.5);let ex=0,eo=0,dt=0,dO=0;
    // ex: shadow from the ground itself (softened below); eo: shadow from trees, rocks, logs and walls (kept crisp)
    for(let d=.15;d<maxD;d+=.12+d*.08){const qx=px+lx*d,qy=py+ly*d;if(qx<0||qy<0||qx>=W||qy>=H)break;const k=(qy*G|0)*GW+(qx*G|0),hr=h0+rise*d,v=hsT[k]-hr;if(v>ex){ex=v;dt=d}
@@ -52,7 +52,7 @@ function castShadow(lx,ly,csh,csl){const F=castShadow,{e,t}=S;let h=propHash()^r
   pen(CS,DT,2+sty,6+2*sty,.6,4.5);pen(CO,DO,1,5,.3,2.4);for(let k=0;k<GW*GH;k++)if(CO[k]>CS[k])CS[k]=CO[k]}
  F.k=key;F.v=CS;F.w=W;F.h=H;F.t=performance.now();return CS}
 // Multiply image (white = no shadow); the blue-grey tint matches the old baked ground shadows.
-function shadowImg(){const F=shadowImg,csh=+$('#csh').value,LA=+$('#la').value*Math.PI/180,CS=castShadow(Math.cos(LA),Math.sin(LA),csh,+$('#csl').value),AO=castShadow.ao,aos=+$('#aos').value,tod=$('#tod').value,key=csh+'|'+th.k+'|'+aos+'|'+tod;if(F.cs===CS&&F.key===key)return F.c;
+function shadowImg(){const F=shadowImg,csh=+$('#csh').value*sun().cf,LA=+$('#la').value*Math.PI/180,CS=castShadow(Math.cos(LA),Math.sin(LA),csh,+$('#csl').value),AO=castShadow.ao,aos=+$('#aos').value,tod=$('#tod').value,key=csh+'|'+th.k+'|'+aos+'|'+tod;if(F.cs===CS&&F.key===key)return F.c;
  const GW=W*SG,GH=H*SG;if(!F.c)F.c=document.createElement('canvas');F.c.width=GW;F.c.height=GH;const x=F.c.getContext('2d'),im=x.createImageData(GW,GH),d=im.data,
   // Shadow tint: warm-neutral blue-grey by day, cooler and bluer at dusk and night.
   // By day the tint comes from the theme's shade paint (meadow keeps the original blue-grey), so shadows match the shading on props.
@@ -114,7 +114,7 @@ function wallB(u,v,K){const t=S.t;let s=0;for(const [ox,oy] of [[-.35,-.35],[.35
   for(let k=0;k<4;k++){const X=cl(cx+(k&1),0,W-1),Y=cl(cy+(k>>1),0,H-1);if(t[Y*W+X]===K)s+=((k&1)?tx:1-tx)*((k>>1)?ty:1-ty)}}return s/4}
 function wallPx(u,v,K){K=K||4;const i=cl(Math.floor(v),0,H-1)*W+cl(Math.floor(u),0,W-1),f=wallF(u,v,K);return S.t[i]===K?f>WALL_IN:f>WALL_OUT}
 function groundFill(o,x0,y0,x1,y1){const {P,SH,AO,L,L2,WD,FB,nw,ww,cf}=o,r9=new Float32Array(9),j9=new Int32Array(9),d=o.img.data,w=W*P,CW=W+1,{e,t,b}=S,RT=new Float32Array(192),BKC=new Float32Array(24),TK=new Float32Array(8),HI=[],TKK=[],n9=new Float32Array(9),inv=1/P,
-  DT=detailTile(),DM=511,STYv=o.sty,TR=STYv<.999,fineA=sm(9,22,P),cw=Math.max(.05,2.4/P),cwA=.05/cw,dcs=Math.cos(.41)*32,dsn=Math.sin(.41)*32,LXg=o.lx,LYg=o.ly,LKg=(.3+o.LK)/.9,TW=Math.pow(1-STYv,.6),wd=.05+.25*Math.pow(STYv,1.5),PNg=o.pnt,cls=o.cls,lv=o.lv,WS=o.WS;
+  DT=detailTile(),DM=511,STYv=o.sty,TR=STYv<.999,fineA=sm(9,22,P),cw=Math.max(.05,2.4/P),cwA=.05/cw,dcs=Math.cos(.41)*32,dsn=Math.sin(.41)*32,LXg=o.lx,LYg=o.ly,LKg=o.SC,TW=Math.pow(1-STYv,.6),wd=.05+.25*Math.pow(STYv,1.5),PNg=o.pnt,cls=o.cls,lv=o.lv,WS=o.WS;
  for(let q=0;q<8;q++){const T=TB(q);if(!T)continue;TK[q]=T.tk||.05;HI[q]=T.hi||WHT;TKK[q]=T.snow?'s':T.kind;BKC.set([1,3,5].map(j=>parseInt(T.bank.slice(j,j+2),16)),q*3);for(let a=0;a<8;a++)RT.set(rgbT(T,a),(q*8+a)*3)}
  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x,oa=t[i],ob=b[i],ei=e[i],k00=y*CW+x,k10=k00+1,k01=k00+CW,k11=k01+1,NW=nw[i],WW=ww[i],CF=cf[i];
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const jj=cl(y+dy,0,H-1)*W+cl(x+dx,0,W-1),v=e[jj],q=(dy+1)*3+dx+1;n9[q]=Math.abs(v-ei)<CLF?v:ei;r9[q]=v;j9[q]=jj}

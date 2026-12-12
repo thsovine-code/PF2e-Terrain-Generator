@@ -77,7 +77,7 @@ async function give(name,data){let d=null;try{d=window.claude&&await window.clau
 const fnameD=(x,ex)=>(TABS[ct].name.replace(/[^a-zA-Z0-9 _-]+/g,'').trim()||'map').replace(/ +/g,'_')+'_'+W+'x'+H+(ex||'')+'.'+x;
 const exOpts=px=>({...gridOpts(),gp:px?gpFor(px):0,on:$('#xg').checked,...($('#xo').checked?{}:{gm:'off',dif:false})});
 // VTT layers: cast shadows on their own (the ground layer is built without them) and the tree canopy tinted for time of day.
-function shadowLayer(c,px){const csh=+$('#csh').value,aos=+$('#aos').value;if(csh<=0&&aos<=0)return;const LA=+$('#la').value*Math.PI/180,CS=castShadow(Math.cos(LA),Math.sin(LA),csh,+$('#csl').value),GW=W*SG,GH=H*SG,cv2=document.createElement('canvas');cv2.width=GW;cv2.height=GH;
+function shadowLayer(c,px){const csh=+$('#csh').value*sun().cf,aos=+$('#aos').value;if(csh<=0&&aos<=0)return;const LA=+$('#la').value*Math.PI/180,CS=castShadow(Math.cos(LA),Math.sin(LA),csh,+$('#csl').value),GW=W*SG,GH=H*SG,cv2=document.createElement('canvas');cv2.width=GW;cv2.height=GH;
  const x=cv2.getContext('2d'),im=x.createImageData(GW,GH),d=im.data;for(let k=0;k<GW*GH;k++){const AO=castShadow.ao,a=Math.min(1,Math.min(1,CS[k]*csh*1.25)*.5+(AO?AO[k]*aos*.45:0)),o=k*4;d[o]=0;d[o+1]=25;d[o+2]=70;d[o+3]=Math.round(a*255)}x.putImageData(im,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(cv2,0,0,W*px,H*px)}
 function layerGrade(c){const t=$('#tod').value;if(t==='d')return;c.save();c.globalCompositeOperation='source-atop';c.fillStyle=t==='n'?'rgba(20,32,80,.55)':'rgba(255,140,80,.22)';c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore()}
 const encImg=async c=>{let b=await toBlob(c,'image/webp',.92);if(b&&b.type==='image/webp')return[b,'webp'];b=await toBlob(c,'image/png');return[b,'png']};

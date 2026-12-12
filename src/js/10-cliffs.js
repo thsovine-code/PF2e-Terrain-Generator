@@ -48,7 +48,7 @@ function cliffGeo(J,nit,LX,LY,LK,RDn){const F=cliffGeo,{e,t}=S;let h=0;for(let i
   const sgs=ch.closed?nn:nn-1,PF=(k,f)=>[top[k][0]+(btm[k][0]-top[k][0])*f,top[k][1]+(btm[k][1]-top[k][1])*f],NRm=Math.max(...dkA)>=6?4:3,nj=[0,1,2,3].map(r=>.08+hash(ch.k0,r,1800)*.3);let mAcc=0,ncj=.15;
   for(let k=0;k<sgs;k++){const k2=(k+1)%nn,A=top[k],B_=top[k2],C=btm[k2],Dd=btm[k];let mx=A[2]+B_[2],my=A[3]+B_[3];const ml=Math.hypot(mx,my)||1;mx/=ml;my/=ml;
    // a retaining wall: a stone face along the smoothed line, shaded by the way it faces, laid in courses with staggered joints, a coping on top
-   if(ch.MW){const o=tile(A[0],A[1]),lt=mx*LX+my*LY,rs=mixX(th.t[2],'#9a948a',.55),col=mixH(rs,'#000000',Math.round(cl(.26-.22*lt*(.5+LK),.06,.55)*12)/12),P_=mp(o.q,col),
+   if(ch.MW){const o=tile(A[0],A[1]),rs=mixX(th.t[2],'#9a948a',.55),col=mixH(rs,'#000000',Math.round(cl(-faceLight(mx,my),.04,.6)*12)/12),P_=mp(o.q,col),
      Q=(P,a,b,c2,d2)=>{P.moveTo(a[0],a[1]);P.lineTo(b[0],b[1]);P.lineTo(c2[0],c2[1]);P.lineTo(d2[0],d2[1]);P.closePath()},cw=.09,sl=Math.hypot(B_[0]-A[0],B_[1]-A[1]);
     Q(P_,A,B_,C,Dd);Q(o.fa,A,B_,C,Dd);{const ko=((ch.T*8+ch.B)*8+4);let Po=o.out.get(ko);if(!Po){Po=new Path2D();o.out.set(ko,Po)}Po.moveTo(A[0],A[1]);Po.lineTo(B_[0],B_[1])}
     o.bot.moveTo(Dd[0],Dd[1]);o.bot.lineTo(C[0],C[1]);Q(o.dk,[A[0]*.4+Dd[0]*.6,A[1]*.4+Dd[1]*.6],[B_[0]*.4+C[0]*.6,B_[1]*.4+C[1]*.6],C,Dd);
@@ -60,7 +60,8 @@ function cliffGeo(J,nit,LX,LY,LK,RDn){const F=cliffGeo,{e,t}=S;let h=0;for(let i
     mAcc+=sl;continue}
    const o=tile(A[0],A[1]),[T,tt]=mt[k],dk=(dkA[k]+dkA[k2])/2,sandy=T.kind==='d'||T.kind==='b',soil=(tt<=1&&!sandy&&!T.snow)?Math.round(cl(1-(dk-3)/6,0,1)*3)/3:0,
     base0=sandy?mx3(hx(T.t[2]),hx(T.t[1]),.45):mx3(mx3(hx(T.t[2]),hx(T.t[1]),.4),hx(T.cl),.25),base=soil?mx3(base0,mx3(hx(T.t[1]),BK3,.3),soil*.75):base0,
-    lq=Math.round(cl(.5+.5*(mx*LX+my*LY)*(.5+LK*.8),0,1)*6)/6,col=rgbS(lq>.5?mx3(base,WH3,(lq-.5)*.45):mx3(base,BK3,(.5-lq)*.9)),P_=mp(o.q,col);
+    // rock is paler than built stone, so its face starts lighter before the sun shades it
+    sq=Math.round(faceLight(mx,my)*12)/12,b1=mx3(base,WH3,.22),col=rgbS(sq<0?mx3(b1,BK3,Math.min(.7,-sq*.95)):mx3(b1,WH3,Math.min(.5,sq*.6))),P_=mp(o.q,col);
    P_.moveTo(A[0],A[1]);P_.lineTo(B_[0],B_[1]);P_.lineTo(C[0],C[1]);P_.lineTo(Dd[0],Dd[1]);P_.closePath();
    o.fa.moveTo(A[0],A[1]);o.fa.lineTo(B_[0],B_[1]);o.fa.lineTo(C[0],C[1]);o.fa.lineTo(Dd[0],Dd[1]);o.fa.closePath();
    {const wm=(wA[k]+wA[k2])/2,lv=Math.min(4,Math.ceil(wm*4-.001));

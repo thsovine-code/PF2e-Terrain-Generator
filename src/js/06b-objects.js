@@ -97,6 +97,16 @@ function obFreeze(o){const c=o.u?o.u.c.slice():[],K2=new Set(c),F={c,e:[],t:[],c
  F.pr=PR.filter(p=>!p.bid&&K2.has((p.y|0)*W+(p.x|0))).map(p=>({...p}));F.st=ST.filter(s=>K2.has(s.y*W+s.x)).map(s=>({...s}));o.fz=F;o.cells=c}
 // a new scene (or Clear) takes away the roads the last scene in this region laid
 const obDropGen=()=>{OB=OB.filter(o=>!(o.g&&(o.cells||[]).some(i=>inReg(i%W,i/W|0))));if(!obById(OSEL))OSEL=null};
+// After a scene, shapes that outlived it (hand-drawn or edited ones, whose own squares are locked) take the new ground as
+// what was under them, so lifting or reshaping one later doesn't bring back ground from the old scene: squares the scene
+// regenerated as they are now, and the shape's own (locked) squares as plain ground at the height of the new ground nearest.
+function obRebase(){for(const o of OB){const u=o.u;if(o.g||!u)continue;const nw=new Set();
+  u.c.forEach((i,k)=>{const x=i%W,y=i/W|0;if(!inReg(x,y))return;nw.add(i);
+   if(S.l[i]){const hs=[];let src=-1;for(let r=1;r<=6&&!hs.length;r++)for(let Y=y-r;Y<=y+r;Y++)for(let X=x-r;X<=x+r;X++){if(X<0||Y<0||X>=W||Y>=H||(Math.abs(X-x)<r&&Math.abs(Y-y)<r))continue;const j=Y*W+X;if(S.l[j])continue;hs.push(S.e[j]);if(src<0)src=j}
+    if(src<0)return;hs.sort((a,b)=>a-b);u.e[k]=hs[hs.length>>1];u.t[k]=S.t[src]>=3?0:S.t[src];u.cc[k]=S.c[src]&~(16|32|64);u.l[k]=0;u.r[k]=0;u.f[k]=0;u.b[k]=S.b[src];return}
+   u.e[k]=S.e[i];u.t[k]=S.t[i];u.cc[k]=S.c[i];u.l[k]=S.l[i];u.r[k]=S.r[i];u.f[k]=S.f[i];u.b[k]=S.b[i]});
+  if(!nw.size)continue;const cOf=p=>(p.y|0)*W+(p.x|0);
+  u.pr=u.pr.filter(p=>!nw.has(cOf(p))).concat(PR.filter(p=>!p.bid&&nw.has(cOf(p))).map(p=>({...p})));u.st=u.st.filter(s=>!nw.has(s.y*W+s.x)).concat(ST.filter(s=>nw.has(s.y*W+s.x)).map(s=>({...s})))}}
 // an edit turns a recorded object into an ordinary one, laid from its points
 const obThaw=o=>{if(o.fz){o.fz=null;o.g=0}};
 function obAdd(o){o.id=OB.reduce((m,q)=>Math.max(m,q.id),0)+1;OB.push(o);obApply(o);return o}

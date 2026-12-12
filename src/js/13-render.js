@@ -32,22 +32,23 @@ function waterCliffs(c,z,ox,oy,sg){if(!sg.some(s=>s[7]))return;const J=.5,P=(vx,
 // rocks at its foot and grass (or snow) hanging over its lip. Each point carries that "cliffness" (pts[k][5]).
 // Geometry is built once per terrain or light change in map units, as long strips in 16x16 tiles; drawing only scales it.
 const LWm=z=>Math.max(1.2,z*.055),LWn=z=>Math.max(.7,z*.02);
-function ledgeGeo(LX,LY){const F=ledgeGeo,PL=natSlopeLines(),key=LX.toFixed(2)+'|'+LY.toFixed(2)+'|'+W+'x'+H;if(F.src===PL&&F.key===key)return F.v;
+function ledgeGeo(LX,LY){const F=ledgeGeo,PL=natSlopeLines(),key=sun().key+'|'+W+'x'+H;if(F.src===PL&&F.key===key)return F.v;
  const FW=.17,TS=16,TW=Math.ceil(W/TS),TH_=Math.ceil(H/TS),tiles=new Map(),
-  mkT=()=>({f:[new Path2D(),new Path2D(),new Path2D()],rf:new Map(),hat:new Path2D(),hc:new Path2D(),lip:new Path2D(),lipL:[0,1,2,3].map(()=>new Path2D()),lipC:new Path2D(),rs:new Path2D(),rp:new Path2D(),rh:new Path2D(),tf:new Path2D()});
+  mkT=()=>({f:[0,1,2,3,4,5].map(()=>new Path2D()),rf:new Map(),hat:new Path2D(),hc:new Path2D(),lip:new Path2D(),lipL:[0,1,2,3].map(()=>new Path2D()),lipC:new Path2D(),rs:new Path2D(),rp:new Path2D(),rh:new Path2D(),tf:new Path2D()});
  // each line keeps its own per-tile geometry (lines that survive an edit are reused as they are); tiles are then merged for drawing
  let LT=null;const tile=(x,y)=>{const k=cl(Math.floor(y/TS),0,TH_-1)*TW+cl(Math.floor(x/TS),0,TW-1);let o=LT.get(k);if(!o){o=mkT();LT.set(k,o)}return o},
   merge=M=>{for(const [k,o] of M){let d=tiles.get(k);if(!d){d=mkT();tiles.set(k,d)}for(const q in o){const v=o[q];if(v instanceof Path2D)d[q].addPath(v);else if(Array.isArray(v))v.forEach((P,j)=>d[q][j].addPath(P));else for(const [kk,P] of v){let D_=d[q].get(kk);if(!D_){D_=new Path2D();d[q].set(kk,D_)}D_.addPath(P)}}}};
  for(const l of PL){if(l.geo&&l.gk===key){merge(l.geo);continue}LT=new Map();const pts=l.pts;let cur=-1,curT=null,top=[],bot=[],acc=0,accC=0,accR=0,accT=0,lipT=null,lipB=-1,lipCT=null,ri=0;
   const flush=()=>{if(top.length>1&&curT){const P=curT.f[cur];P.moveTo(top[0][0],top[0][1]);for(let i=1;i<top.length;i++)P.lineTo(top[i][0],top[i][1]);for(let i=bot.length-1;i>=0;i--)P.lineTo(bot[i][0],bot[i][1]);P.closePath()}top=[];bot=[]};
   for(let i=0;i<pts.length;i++){const a=pts[i],ta=a[4],ck=a[5]||0;if(ta<.05){flush();cur=-1;curT=null;lipT=null;lipCT=null;continue}
-   const nd=a[2]*LX+a[3]*LY,bk=nd>.3?0:nd>-.3?1:2,T=tile(a[0],a[1]),w=FW*ta*(1+1.1*ck),tp=[a[0],a[1]],bp=[a[0]+a[2]*w,a[1]+a[3]*w];
+   // the face drops away along (a[2], a[3]): its shade from the sun picks one of six fills
+   const fs=faceLight(a[2],a[3]),bk=cl(Math.round(-fs*10),0,5),T=tile(a[0],a[1]),w=FW*ta*(1+1.1*ck),tp=[a[0],a[1]],bp=[a[0]+a[2]*w,a[1]+a[3]*w];
    if(bk!==cur||T!==curT){const lt=top[top.length-1],lb=bot[bot.length-1];flush();cur=bk;curT=T;if(lt){top.push(lt);bot.push(lb)}}
    top.push(tp);bot.push(bp);
    {const lb=Math.min(3,Math.floor(ta*4)),pv=pts[i-1];if(lipT!==T||lipB!==lb){const LP=T.lipL[lb];if(lipT&&pv){LP.moveTo(pv[0],pv[1]);LP.lineTo(a[0],a[1])}else LP.moveTo(a[0],a[1]);lipT=T;lipB=lb}else T.lipL[lb].lineTo(a[0],a[1])}
    if(i>0){const b=pts[i-1],sl=Math.hypot(a[0]-b[0],a[1]-b[1]),hk=(k)=>hash(Math.round(a[0]*40),Math.round(a[1]*40),k);acc+=sl;accC+=sl;accR+=sl;accT+=sl;
     if(acc>=.09){acc=0;const L=w*(.55+.45*hk(951));T.hat.moveTo(a[0],a[1]);T.hat.lineTo(a[0]+a[2]*L,a[1]+a[3]*L)}
-    if(ck>.04){const wb=FW*(b[4]||0)*(1+1.1*(b[5]||0)),lv=Math.min(7,Math.floor(((b[5]||0)+ck)*4)),bq=cl(Math.round((1-nd)*2),0,4),rq=bq*8+lv;let R=T.rf.get(rq);if(!R){R=new Path2D();T.rf.set(rq,R)}// rocky face quad
+    if(ck>.04){const wb=FW*(b[4]||0)*(1+1.1*(b[5]||0)),lv=Math.min(7,Math.floor(((b[5]||0)+ck)*4)),bq=cl(Math.round(-fs*8),0,4),rq=bq*8+lv;let R=T.rf.get(rq);if(!R){R=new Path2D();T.rf.set(rq,R)}// rocky face quad
      R.moveTo(b[0],b[1]);R.lineTo(a[0],a[1]);R.lineTo(bp[0],bp[1]);R.lineTo(b[0]+b[2]*wb,b[1]+b[3]*wb);R.closePath();
      if(accC>=.045){accC=0;if(hk(952)<ck){const L=w*(.75+.3*hk(953)),cu=(hk(954)-.5)*.03,mx=a[0]+a[2]*L*.5-a[3]*cu,my=a[1]+a[3]*L*.5+a[2]*cu;T.hc.moveTo(a[0],a[1]);T.hc.quadraticCurveTo(mx,my,a[0]+a[2]*L,a[1]+a[3]*L)}}
      if(accR>=.13){accR=0;if(hk(955)<ck*.65){const R2=(.03+.05*hk(956))*(.6+.6*ck),of=w*(1+.25*hk(957))+R2*.6,X=a[0]+a[2]*of,Y=a[1]+a[3]*of,sd2=Math.round(X*97)*31+Math.round(Y*89)+ri++;
@@ -62,7 +63,7 @@ function slopeMarks(c,z,ox,oy,x0,y0,x1,y1){const LA=+$('#la').value*Math.PI/180,
  for(let ty=Math.max(0,Math.floor((y0-1)/TS));ty<=Math.floor(y1/TS);ty++)for(let tx=Math.max(0,Math.floor((x0-1)/TS));tx<=Math.min(TW-1,Math.floor(x1/TS));tx++){const o=tiles.get(ty*TW+tx);if(o)tl.push(o)}
  if(!tl.length)return;const lk=+$('#lk').value,ink=+$('#ink').value,iz=1/z,rock=mixX(mixX(th.t[2],th.t[1],.4),th.cl,.25),rk=(PC[th.kind]||PC.m).rk,
   faceC=[0,.11,.22,.33,.44].map(q=>mixH(rock,'#000000',q));c.save();c.translate(ox,oy);c.scale(z,z);c.lineCap='round';c.lineJoin='round';
- [.1,.2,.32].forEach((a,k)=>{c.fillStyle=`rgba(${th.sh},${a*(.6+.6*lk)})`;for(const o of tl)c.fill(o.f[k])});
+ for(let k=0;k<6;k++){c.fillStyle=`rgba(${th.sh},${cl(k/10*.75+.02,0,.45)})`;for(const o of tl)c.fill(o.f[k])}
  for(const o of tl)for(const [k,P] of o.rf){c.globalAlpha=.06+.82*Math.pow(((k&7)+.5)/8,1.3);c.fillStyle=faceC[k>>3];c.fill(P)}
  c.strokeStyle=th.ink;c.globalAlpha=.25+.3*ink;c.lineWidth=LWn(z)*iz;for(const o of tl)c.stroke(o.hat);c.globalAlpha=.3+.35*ink;c.lineWidth=Math.max(.6,z*.012)*iz;for(const o of tl)c.stroke(o.hc);
  c.globalAlpha=1;c.strokeStyle=th.snow?'#f4f8fb':mixH(th.t[0],'#000000',.22);c.lineWidth=Math.max(.9,z*.024)*iz;for(const o of tl)c.stroke(o.tf);
@@ -122,7 +123,7 @@ function draw(c,z,ox,oy,x0,y0,x1,y1,G){
  // cliffs (fixed jaggedness 0.5, smoothing 3, light top rocks, height tint 0.6)
  const sg=cliffSegs(x0,y0,x1,y1),cbc=bd=>mixH(th.cl,th.cl2,.36*(3-bd)/3);
  if($('#ssk').checked)slopeMarks(c,z,ox,oy,x0,y0,x1,y1);// ledges first: cliffs drawn over them win wherever they meet
- drawCliffGeo(c,z,ox,oy,x0,y0,x1,y1,cliffGeo(.5,3,LX,LY,LK,.15),cbc);drawBuilt(c,z,ox,oy,x0,y0,x1,y1);
+ drawCliffGeo(c,z,ox,oy,x0,y0,x1,y1,cliffGeo(.5,3,LX,LY,sun().key,.15),cbc);drawBuilt(c,z,ox,oy,x0,y0,x1,y1);
  waterCliffs(c,z,ox,oy,sg);
  if(G.on&&G.ly==='u')drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);
  if(!G.noshadow)drawShadows(c,z,ox,oy,x0,y0,x1,y1);

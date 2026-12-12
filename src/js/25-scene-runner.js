@@ -27,7 +27,7 @@ function runScene(nm){push();const sd=(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1]
   {const K=new Set(ST.map(s=>s.y*W+s.x));PR=PR.filter(p=>p.bid||!K.has((p.y|0)*W+(p.x|0)))}}finally{LAY=null;SCN=false}
  if(nm==='swamp')for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){S.b[i]=7;S.g[i]|=1024}keepB.forEach(b=>bBuild(b));
  // the roads and trails the scene laid can be edited from here on: each keeps its squares as the scene left them
- for(const o of OB)if(o.g&&!o.fz)obFreeze(o);applyLook(nm);render();autosave()}
+ obRebase();for(const o of OB)if(o.g&&!o.fz)obFreeze(o);applyLook(nm);render();autosave()}
 let lastGen=null;
 const G1=ty=>{lastGen=()=>gen(ty,+$('#gsc').value,+$('#gam').value,(+$('#gsd').value)|0);pvRun(lastGen)};
 $('#gb').onclick=()=>G1($('#gbase').value);$('#ga').onclick=()=>G1($('#gadd').value);

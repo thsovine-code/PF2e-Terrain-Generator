@@ -43,7 +43,9 @@ function stScr(N){const F=stScr;if(!F.c)F.c=document.createElement('canvas');if(
 function stRun(c,z,s,X,Y,at,nb){const d=s.d,ca=[1,0,-1,0][d],sa=[0,1,0,-1][d],cx=X+.5*z,cy=Y+.5*z,gx=s.x+.5,gy=s.y+.5,NT=4,
   ga=c.globalAlpha,P=(u,v)=>[cx+(u*ca-v*sa)*z,cy+(u*sa+v*ca)*z],J=(u,v)=>stJ(gx+u*ca-v*sa,gy+u*sa+v*ca,0)*.03,
   al=d===0?-s.y:d===2?s.y:d===1?s.x:-s.x,Lc=d%2?s.y:s.x,sg=d<2?1:-1,st=th.t[2],
-  vb=k=>k<=0?.5:k>=NT?-.5:.5-k/NT+(hash(al*NT+k,7,1501)-.5)*.07;
+  vb=k=>k<=0?.5:k>=NT?-.5:.5-k/NT+(hash(al*NT+k,7,1501)-.5)*.07,
+  // each riser faces down the flight: the sun lights its nosing and darkens the crease at its foot by that facing
+  rs=faceLight(-SDX[d],-SDY[d]),noseC=`rgba(255,252,240,${cl(.38+rs*.5,.08,.45).toFixed(3)})`,creaseC=`rgba(20,14,8,${cl(.12-rs*.6,.08,.5).toFixed(3)})`;
  for(let k=0;k<NT;k++){const R=al*NT+k,yb=vb(k),ya=vb(k+1),lo=.5+k*.045;
   // joints in map units across this square, always one at each square edge so blocks never straddle squares
   const G=[Lc];for(let g=Lc+.18+hash(Lc,R,1502)*.3;g<Lc+.86;g+=.3+hash(Math.round(g*20),R,1503)*.28)G.push(g);G.push(Lc+1);
@@ -53,8 +55,8 @@ function stRun(c,z,s,X,Y,at,nb){const d=s.d,ca=[1,0,-1,0][d],sa=[0,1,0,-1][d],cx
    c.fillStyle=mixH(st,'#ffffff',cl(.06+k*.045+(h1-.5)*.09,0,.5));c.fill();c.fillStyle=`rgba(40,32,24,${hash(Math.round(G[b]*40),R,1505)*.2})`;c.fill();
    c.strokeStyle=th.ink;c.globalAlpha=ga*.32;c.lineWidth=LWn(z)*.8;c.stroke();c.globalAlpha=ga;
    // the worn front edge of each block catches the light; the crease against the next step up stays dark
-   const n0=P(u0+.03,yb+J(u0,yb)-.03),n1=P(u1-.03,yb+J(u1,yb)-.03);c.strokeStyle='rgba(255,252,240,.3)';c.lineWidth=Math.max(1,z*.022);c.beginPath();c.moveTo(...n0);c.lineTo(...n1);c.stroke();
-   const r0=P(u0+.02,ya+J(u0,ya)+.04),r1=P(u1-.02,ya+J(u1,ya)+.04);c.strokeStyle='rgba(20,14,8,.3)';c.lineWidth=Math.max(1.5,z*.055);c.beginPath();c.moveTo(...r0);c.lineTo(...r1);c.stroke()}
+   const n0=P(u0+.03,yb+J(u0,yb)-.03),n1=P(u1-.03,yb+J(u1,yb)-.03);c.strokeStyle=noseC;c.lineWidth=Math.max(1,z*.022);c.beginPath();c.moveTo(...n0);c.lineTo(...n1);c.stroke();
+   const r0=P(u0+.02,ya+J(u0,ya)+.04),r1=P(u1-.02,ya+J(u1,ya)+.04);c.strokeStyle=creaseC;c.lineWidth=Math.max(1.5,z*.055);c.beginPath();c.moveTo(...r0);c.lineTo(...r1);c.stroke()}
   // each step's front edge is one strong inked line across the whole square, so steps read before joints
   if(k<NT){const a0=P(-.5,yb+J(-.5,yb)),a1=P(.5,yb+J(.5,yb));c.strokeStyle=th.ink;c.globalAlpha=ga*.75;c.lineWidth=LWn(z)*1.3;c.beginPath();c.moveTo(...a0);c.lineTo(...a1);c.stroke();c.globalAlpha=ga}}
  // one arrow per run, on the bottom row, in the middle of its width
@@ -74,8 +76,10 @@ function stTurn(c,z,s,X,Y){const px=X+s.px*z,py=Y+s.py*z,R0=s.r0||0,R1=s.r1||1,r
   const RJ=[r0];for(let r=r0+z*(.15+hash(gk,j,1701)*.3);r<R-z*.12;r+=z*(.3+hash(gk,j*9+Math.round(r),1702)*.25))RJ.push(r);RJ.push(R);
   for(let b=0;b<RJ.length-1;b++){arcP(RJ[b],RJ[b+1],u0,u1);const h1=hash(gk,j*17+b,1703);c.fillStyle=mixH(st,'#ffffff',cl(.06+k*.045+(h1-.5)*.09,0,.5));c.fill();
    c.fillStyle=`rgba(40,32,24,${hash(gk,j*17+b,1704)*.2})`;c.fill();c.strokeStyle=th.ink;c.globalAlpha=ga*.32;c.lineWidth=LWn(z)*.8;c.stroke();c.globalAlpha=ga}
-  c.strokeStyle='rgba(255,252,240,.3)';c.lineWidth=Math.max(1,z*.022);c.beginPath();c.moveTo(...A(u0+dl*.6/Math.max(.5,R1),Math.max(r0,z*.08)));c.lineTo(...A(u0+dl*.6/Math.max(.5,R1),R));c.stroke();
-  c.strokeStyle='rgba(20,14,8,.3)';c.lineWidth=Math.max(1.5,z*.055);c.beginPath();c.moveTo(...A(u1-dl/Math.max(.5,R1),Math.max(r0,z*.08)));c.lineTo(...A(u1-dl/Math.max(.5,R1),R));c.stroke();
+  // the riser at the top of this step faces back down the turn
+  const sg_=Math.sign(dl),rsA=faceLight(sg_*Math.sin(u1),-sg_*Math.cos(u1)),rsB=faceLight(sg_*Math.sin(u0),-sg_*Math.cos(u0));
+  c.strokeStyle=`rgba(255,252,240,${cl(.38+rsB*.5,.08,.45).toFixed(3)})`;c.lineWidth=Math.max(1,z*.022);c.beginPath();c.moveTo(...A(u0+dl*.6/Math.max(.5,R1),Math.max(r0,z*.08)));c.lineTo(...A(u0+dl*.6/Math.max(.5,R1),R));c.stroke();
+  c.strokeStyle=`rgba(20,14,8,${cl(.12-rsA*.6,.08,.5).toFixed(3)})`;c.lineWidth=Math.max(1.5,z*.055);c.beginPath();c.moveTo(...A(u1-dl/Math.max(.5,R1),Math.max(r0,z*.08)));c.lineTo(...A(u1-dl/Math.max(.5,R1),R));c.stroke();
   if(j>0){c.strokeStyle=th.ink;c.globalAlpha=ga*.75;c.lineWidth=LWn(z)*1.3;c.beginPath();c.moveTo(...A(u0,r0));c.lineTo(...A(u0,R));c.stroke();c.globalAlpha=ga}}
  if(s.cv){c.beginPath();c.rect(X,Y,z,z);c.moveTo(px+r1,py);c.arc(px,py,r1,0,Math.PI*2);c.fillStyle=mixH(th.t[2],'#000000',.38);c.fill('evenodd');
   c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=Math.max(1,z*.02);c.beginPath();c.arc(px,py,r1+z*.05,0,Math.PI*2);c.stroke();
