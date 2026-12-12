@@ -30,6 +30,9 @@ Code map
   and stairs, LAY scene layout. Tools: TG, CT, FILLT tables; cell(), applyPt.
 - Scenes: SC2 lists the steps, SCF holds the scene functions, runScene(name) builds one. Towns and villages
   are bSettle (bTerrace, bStairs, bMasonry, bLots, bTrees).
+- Random numbers: each scene step gets seedOf(seed, stepName#n), so its place in the list doesn't matter. Inside a
+  generator, give each independent part its own stream with rngOf(sd,'label') or seedOf(sd,'label') rather than
+  drawing from one shared stream, so changing one part leaves the rest of the map alone.
 - Files: 01-core (state, noise, themes) 02-ground-cover 03-terrain-lines (trails, roads, ledges) 04-vegetation
   05-props 06-stairs 06b-objects (editable flights, roads, terraces) 07-structures (floors, walls) 08-terrain-tools 09-ground-cpu 09b-ground-art (the class map both
   ground passes read for borders, and hand-painted ground) 10-cliffs 11-shadows-ink

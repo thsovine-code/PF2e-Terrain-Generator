@@ -20,7 +20,11 @@ function runScene(nm){push();const sd=(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1]
  BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));clearStruct();
  for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=S.c[i]=0}
  layInit(RG,sd);LAY.nm=nm;SCN=true;
- try{list.forEach(([ty,sc,am,opt],k)=>{if(LAY.ev&&ZS.has(ty))return;if(SCF[ty])SCF[ty](RG,sd+k*101,am,opt);else gen(ty,sc||12,am,sd+k*101,true)});wallFix()}finally{LAY=null;SCN=false}
+ // each step's seed comes from the map seed and the step's name (and which use of that name it is), so adding, removing
+ // or skipping a step leaves the others as they were
+ const used={};try{list.forEach(([ty,sc,am,opt])=>{const n=used[ty]=(used[ty]||0)+1,s=seedOf(sd,ty+'#'+n);if(LAY.ev&&ZS.has(ty))return;if(SCF[ty])SCF[ty](RG,s,am,opt);else gen(ty,sc||12,am,s,true)});wallFix();
+  // props scattered by a later step can land on stairs placed earlier
+  {const K=new Set(ST.map(s=>s.y*W+s.x));PR=PR.filter(p=>p.bid||!K.has((p.y|0)*W+(p.x|0)))}}finally{LAY=null;SCN=false}
  if(nm==='swamp')for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){S.b[i]=7;S.g[i]|=1024}keepB.forEach(b=>bBuild(b));applyLook(nm);render();autosave()}
 let lastGen=null;
 const G1=ty=>{lastGen=()=>gen(ty,+$('#gsc').value,+$('#gam').value,(+$('#gsd').value)|0);pvRun(lastGen)};

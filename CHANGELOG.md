@@ -2,6 +2,16 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v42 — steadier seeds
+- **Old seed numbers give different maps.** Each scene step now takes its seed from the map seed and the step's name
+  (seedOf, in 01-core), not from its place in the list. Inside generators, separate parts draw from their own named
+  streams (rngOf), starting with towns and villages: roads, market stalls, square props, terraces, lots and trees.
+  Changing or adding one part of a generator no longer reshuffles everything after it.
+- Market stalls skipped for a stair no longer use up random numbers to keep the others in place.
+- Fixes found by the new seeds: props scattered after stairs were placed could stand on them (they're now cleared
+  at the end of every scene); a door below a terrace edge got steps on top of the terrace, behind a 10 ft wall
+  (the steps are now cut into the terrace at door level, with retaining walls beside them).
+
 ## v41 — shapes you can edit
 - Flights of stairs, roads and terraces are kept as objects (06b-objects): the few points they were drawn from, with
   the squares worked out from them. The new Shapes tool (W) picks one and shows its handles: drag a handle to

@@ -77,7 +77,13 @@ function bDoorDrops(b,hs,e0){const M=hs.M,inR=(X,Y)=>X>=b.x0&&X<=b.x1&&Y>=b.y0&&
  for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++){if(!M(x,y))continue;
   for(let s=0;s<4;s++){const X=x+BDX[s],Y=y+BDY[s];if(inR(X,Y)&&M(X,Y))continue;const E=eRef(x,y,s),v=eGet(E);if(!(v&4))continue;
    const io=X>=0&&Y>=0&&X<W&&Y<H,j=io?Y*W+X:-1,dh=io?S.e[j]-e0:99;if(io&&Math.abs(dh)<CLF)continue;
-   if(io&&Math.abs(dh)<=9&&S.t[j]<3&&!S.f[j]&&!bldAtXY(X,Y,b.id)&&!ST.some(q=>q.x===X&&q.y===Y)){const st={x:X,y:Y,d:dh<0?(s+2)%4:s,bid:b.id};ST.push(st);if(b.g&&LAY&&GEN.st)GEN.st.push(st)}
+   // the square beyond the steps must carry on from them: about level with them when they lead down to it, and no more
+   // than 22.5 ft up when they climb onto it (steps climbing out of a door are cut into the higher ground at door level)
+   const X2=X+BDX[s],Y2=Y+BDY[s],k2=X2>=0&&Y2>=0&&X2<W&&Y2<H?Y2*W+X2:-1,d2=k2<0||!io?0:S.e[k2]-(dh<0?S.e[j]:e0),
+    ok=k2<0||(!bldAtXY(X2,Y2)&&(dh<0?d2>=-2&&d2<=1:d2>=-1&&d2<=9));
+   if(io&&ok&&Math.abs(dh)<=9&&S.t[j]<3&&!S.f[j]&&!bldAtXY(X,Y,b.id)&&!ST.some(q=>q.x===X&&q.y===Y)){const st={x:X,y:Y,d:dh<0?(s+2)%4:s,bid:b.id};
+    if(dh>0){S.e[j]=e0;for(let k=0;k<4;k++){const X3=X+BDX[k],Y3=Y+BDY[k];if(X3<0||Y3<0||X3>=W||Y3>=H)continue;const n=Y3*W+X3;if(S.e[n]-e0>=CLF&&S.t[n]<3&&!ST.some(q=>q.x===X3&&q.y===Y3))S.c[n]|=64}}
+    ST.push(st);if(b.g&&LAY&&GEN.st)GEN.st.push(st)}
    else eSet(E,v&~(4|8|16))}}
  if(hs.out){const [ox,oy,os]=hs.out;if(!(eGet(eRef(ox-BDX[os],oy-BDY[os],os))&4))b.out=null}}
 // Stairs wherever a road climbs a terrace edge, one flight per square of road width. A big drop gets a longer flight (at most
@@ -235,8 +241,8 @@ function bStreet(A,B){const wd=+$('#swd').value,stone=$('#srd').value==='s',sd=M
  return bLots(road,{n:999,kinds:k==='auto'?(stone?BMIX.town:BMIX.village):[k],once:k==='auto'?BONCE:[],gap:stone?1:2,setback:stone?0:1,sd,fu:+$('#bfur').value,garden:!stone}).length}
 const bAddG=o=>{const b=bNew({g:1,fs:(hash(o.sd,77,4602)*1e6)|0,...o});BL.push(b);return bBuild(b)};
 // Village and town scenes: roads out from a green (or a cobbled market square), lots along them, gardens behind cottages.
-function bSettle(RG,sd,am,town,hill){const L=LAY;let q=0;const r=()=>hash(sd,q++,4701),{e,t}=S;GEN.keep=GEN.keep||[];
- hill=hill&&hK()>=.13;if(hill)bTerrace(RG,sd+5,town);
+function bSettle(RG,sd,am,town,hill){const L=LAY,r=rngOf(sd,'roads'),rp=rngOf(sd,'square props'),{e,t}=S;GEN.keep=GEN.keep||[];
+ hill=hill&&hK()>=.13;if(hill)bTerrace(RG,seedOf(sd,'terraces'),town);
  const cx=Math.round(L.cx),cy=Math.round(L.cy),base=e[cl(cy,0,H-1)*W+cl(cx,0,W-1)];
  for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y))continue;const z=zd(x+.5,y+.5);if(z>1.05)continue;if(!hill)e[i]=Math.round(base+(e[i]-base)*(.2+.8*sm(town?.7:.55,1.05,z)));if(t[i]===3&&z<(town?.95:.75))t[i]=0}
  // roads: dirt in a village, cobbles in a town, never spilling sideways over a terrace edge
@@ -248,7 +254,7 @@ function bSettle(RG,sd,am,town,hill){const L=LAY;let q=0;const r=()=>hash(sd,q++
  for(let y=cy-gr-1;y<=cy+gr+1;y++)for(let x=cx-gr-1;x<=cx+gr+1;x++){if(x<0||y<0||x>=W||y>=H||!inReg(x,y))continue;const i=y*W+x,d=town?Math.max(Math.abs(x+.5-cx),Math.abs(y+.5-cy)):Math.hypot(x+.5-cx,y+.5-cy);if(d>gr+.3)continue;e[i]=base;S.r[i]=0;if(town){t[i]=2;S.c[i]|=32}else t[i]=0;GEN.keep.push(i)}
  const nR=town?4:2+(r()<.55?1:0)+(am>3?1:0),a0=L.a0;
  for(let k=0;k<nR;k++){const ang=a0+k*6.283/nR+(r()-.5)*(town?.25:.7),tg=rimCell(RG,ang),tx=tg%W,ty=tg/W|0,sx=Math.round(cx+Math.cos(ang)*(gr-1)),sy=Math.round(cy+Math.sin(ang)*(gr-1));
-  const path=route(cl(sy,0,H-1)*W+cl(sx,0,W-1),i=>Math.abs(i%W-tx)+Math.abs((i/W|0)-ty)<=2,sd+k*31,null,hill?(town?14:7):0);paint(path);
+  const path=route(cl(sy,0,H-1)*W+cl(sx,0,W-1),i=>Math.abs(i%W-tx)+Math.abs((i/W|0)-ty)<=2,seedOf(sd,'road '+k),null,hill?(town?14:7):0);paint(path);
   // side lanes off the main road, so the blocks behind the frontage fill in too
   if(town&&path&&path.length>12)for(let p=6+Math.floor(r()*4);p<path.length-4;p+=8+Math.floor(r()*5)){const i=path[p],x=i%W,y=i/W|0;if(zd(x+.5,y+.5)>.8||Math.max(Math.abs(x-cx),Math.abs(y-cy))<=gr+2)continue;
    const a=path[p-3],c2=path[Math.min(path.length-1,p+3)],dx=c2%W-a%W,dy=(c2/W|0)-(a/W|0),hz=Math.abs(dx)>=Math.abs(dy);
@@ -256,16 +262,17 @@ function bSettle(RG,sd,am,town,hill){const L=LAY;let q=0;const r=()=>hash(sd,q++
      if(Math.abs(e[j]-e[(hz?Y-sg:Y)*W+(hz?X:X-sg)])>12)break;
      for(const w of [0,1]){const X2=hz?X+w:X,Y2=hz?Y:Y+w,j2=Y2*W+X2;if(t[j2]>=3||S.f[j2]||(w&&Math.abs(e[j2]-e[j])>=CLF))continue;S.c[j2]=(S.c[j2]|32)&~16;t[j2]=2;S.r[j2]=0}}}}}
  // the town's built-up core: trodden earth between the houses, kept clear of trees and brush
- if(town)for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y)||t[i]>=3)continue;const z=zd(x+.5,y+.5);if(z>.85)continue;S.r[i]=0;if(!(S.c[i]&32)&&vn(x*.35,y*.35,sd+3)<.35+.5*(1-z))t[i]=1;GEN.keep.push(i)}
+ if(town)for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y)||t[i]>=3)continue;const z=zd(x+.5,y+.5);if(z>.85)continue;S.r[i]=0;if(!(S.c[i]&32)&&vn(x*.35,y*.35,seedOf(sd,'core earth'))<.35+.5*(1-z))t[i]=1;GEN.keep.push(i)}
  const allR=[];for(let i=0;i<W*H;i++)if(S.c[i]&32&&inReg(i%W,i/W|0))allR.push(i);bStairs(allR,1);if(hill&&town)bMasonry(RG,1);
  const road=allR.filter(i=>zd(i%W+.5,(i/W|0)+.5)<(town?.95:.82));
  const area=(RG[2]-RG[0]+1)*(RG[3]-RG[1]+1),n=Math.round((town?30:10)*cl(Math.sqrt(area/4800),.6,2.2)*[0,.7,1,1.3][tierN()]);
- bLots(road,{n,kinds:town?BMIX.town:BMIX.village,once:BONCE,gap:town?1:2,setback:town?0:1,sd:sd+7,g:1,fu:1,garden:!town,RG:[RG[0]+1,RG[1]+1,RG[2]-1,RG[3]-1],cw:(x,y)=>zd(x+.5,y+.5)*(town?2.5:3.5)});
- const put=o=>{o.sd=(r()*1e6)|0;o.g=1;o.o=1;PR.push(o);return o};put({x:cx+.5,y:cy+.5,t:'E',s:1,a:0});
- if(town){const ns=3+Math.floor(r()*3);for(let k=0;k<ns;k++){const ang=k/ns*6.283+r()*.4,R_=gr-1.4,x=cx+.5+Math.cos(ang)*R_,y=cy+.5+Math.sin(ang)*R_;if(ST.some(s=>Math.abs(s.x+.5-x)<1.6&&Math.abs(s.y+.5-y)<1.6)){for(let j=0;j<6;j++)r();continue}put({x,y,t:'T',s:.55,a:Math.round((ang+Math.PI/2)/(Math.PI/2))*Math.PI/2});put({x:x+(r()-.5)*1.4,y:y+(r()-.5)*1.4,t:r()<.5?'X':'B',s:.7,a:r()*6.283})}}
- else if(r()<.7){const a0=r()*6.283;for(let k=0;k<8;k++){const ang=a0+k*.785,x=cx+.5+Math.cos(ang)*(gr+1.5),y=cy+.5+Math.sin(ang)*(gr+1.5);// a cart parked by the green, clear of the houses
+ bLots(road,{n,kinds:town?BMIX.town:BMIX.village,once:BONCE,gap:town?1:2,setback:town?0:1,sd:seedOf(sd,'lots'),g:1,fu:1,garden:!town,RG:[RG[0]+1,RG[1]+1,RG[2]-1,RG[3]-1],cw:(x,y)=>zd(x+.5,y+.5)*(town?2.5:3.5)});
+ const put=o=>{o.sd=(rp()*1e6)|0;o.g=1;o.o=1;PR.push(o);return o};put({x:cx+.5,y:cy+.5,t:'E',s:1,a:0});
+ // market stalls round the square (each from its own stream, so one skipped for a stair doesn't move the rest)
+ if(town){const ns=3+Math.floor(rp()*3);for(let k=0;k<ns;k++){const rs=rngOf(sd,'stall '+k),ang=k/ns*6.283+rs()*.4,R_=gr-1.4,x=cx+.5+Math.cos(ang)*R_,y=cy+.5+Math.sin(ang)*R_;if(ST.some(s=>Math.abs(s.x+.5-x)<1.6&&Math.abs(s.y+.5-y)<1.6))continue;put({x,y,t:'T',s:.55,a:Math.round((ang+Math.PI/2)/(Math.PI/2))*Math.PI/2});put({x:x+(rs()-.5)*1.4,y:y+(rs()-.5)*1.4,t:rs()<.5?'X':'B',s:.7,a:rs()*6.283})}}
+ else if(rp()<.7){const a0=rp()*6.283;for(let k=0;k<8;k++){const ang=a0+k*.785,x=cx+.5+Math.cos(ang)*(gr+1.5),y=cy+.5+Math.sin(ang)*(gr+1.5);// a cart parked by the green, clear of the houses
    if(x<2||y<2||x>W-2||y>H-2||bHits(Math.floor(x-1.5),Math.floor(y-1.5),Math.floor(x+1.5),Math.floor(y+1.5),null))continue;put({x,y,t:'C',s:.9,a:ang});break}}
- bTrees(RG,sd+9,town,hill,{cx,cy,gr},road)}
+ bTrees(RG,seedOf(sd,'trees'),town,hill,{cx,cy,gr},road)}
 SCF.village=(RG,sd,am,o)=>bSettle(RG,sd,am,0,o==='hill');SCF.town=(RG,sd,am,o)=>bSettle(RG,sd,am,1,o==='hill');
 // Hillside ground for a settlement: the land climbs across the map, or up to a crown, in terraces. A town's are 10 ft
 // (20 ft for a higher-level party) behind sheer edges; a village's are 5 ft banks with one taller scarp somewhere.

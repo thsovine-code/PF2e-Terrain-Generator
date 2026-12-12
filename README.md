@@ -73,6 +73,10 @@ Keep the `// @file js/NN-name.js` lines when you edit a built page; they're how 
 **Numbered copies:** to keep the `PF2e_-_Tactical_Map_Painter_vNN.html` habit, copy `dist/index.html` to the next
 number. Then add a heading for it in `CHANGELOG.md` and bump `version` in `package.json`.
 
+**Random numbers in generators:** take a seed for each independent part with `seedOf(sd, 'label')`, or a stream with
+`rngOf(sd, 'label')`, instead of drawing everything from one stream. Then a change to one part doesn't reshuffle
+the rest, and the screenshot tests only fail for the scenes you meant to change.
+
 ## What the tests check
 
 For every scene, on seeds 3 and 11, `tests/run.mjs` checks four things:

@@ -15,6 +15,12 @@ const isR=()=>!['prop','scatter','path','stairs','flight','tshape','road','terra
 const wmax=()=>+$('#wmx').value;
 let altK=false;const rmv=()=>$('#rem').checked!==altK;
 function hash(x,y,s){let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,1274126177);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
+// Random streams for generators. Every independent part of a generator draws from its own stream, named by what it is
+// for (seedOf / rngOf), so changing or adding one part never reshuffles the others. A scene step's seed comes from the
+// map seed and the step's name (see runScene), not from its place in the list.
+const strH=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h|0};
+const seedOf=(sd,label)=>(hash(sd|0,strH(label),9001)*2147483647)|0;
+const rngOf=(sd,label)=>{let q=0;const s=strH(label);return ()=>hash(sd|0,q++,s)};
 function vn(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),a=hash(xi,yi,s),b=hash(xi+1,yi,s),c=hash(xi,yi+1,s),d=hash(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 const fbm=(x,y,s)=>vn(x,y,s)*.6+vn(x*2,y*2,s+7)*.3+vn(x*4,y*4,s+13)*.1;
 // value noise rarely strays far from .5; this stretches it to use its whole range (-.5 to .5), for warps that really bend
