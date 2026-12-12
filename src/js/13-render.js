@@ -95,8 +95,8 @@ function drawDifficult(c,z,ox,oy,x0,y0,x1,y1){const r=S.r,df=(x,y)=>x>=0&&y>=0&&
  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){if(!df(x,y))continue;any=true;const X=ox+x*z,Y=oy+y*z;hp.moveTo(X+z*.2,Y+z*.8);hp.lineTo(X+z*.8,Y+z*.2);hp.moveTo(X+z*.55,Y+z*.95);hp.lineTo(X+z*.95,Y+z*.55);hp.moveTo(X+z*.05,Y+z*.45);hp.lineTo(X+z*.45,Y+z*.05);
   if(!df(x,y-1)){bp.moveTo(X,Y);bp.lineTo(X+z,Y)}if(!df(x,y+1)){bp.moveTo(X,Y+z);bp.lineTo(X+z,Y+z)}if(!df(x-1,y)){bp.moveTo(X,Y);bp.lineTo(X,Y+z)}if(!df(x+1,y)){bp.moveTo(X+z,Y);bp.lineTo(X+z,Y+z)}}
  if(!any)return;c.save();c.lineCap='round';c.strokeStyle='rgba(255,176,40,.75)';c.lineWidth=Math.max(1,z*.035);c.stroke(hp);c.strokeStyle='rgba(255,176,40,.95)';c.lineWidth=Math.max(1.5,z*.06);c.setLineDash([z*.18,z*.1]);c.stroke(bp);c.restore()}
-function gmOverlay(c,z,ox,oy,x0,y0,x1,y1,G,sg){if(G.dif)drawDifficult(c,z,ox,oy,x0,y0,x1,y1);if(G.gm==='c')drawContours(c,z,ox,oy,x0,y0,x1,y1);if(G.gm==='h')drawNums(c,z,ox,oy,x0,y0,x1,y1);
- if(G.gm&&G.gm!=='off'&&!G.notags)cxSafe(cliffTags,c,z,ox,oy,sg||cliffSegs(x0,y0,x1,y1))}
+function gmOverlay(c,z,ox,oy,x0,y0,x1,y1,G,sg){if(G.dif)drawDifficult(c,z,ox,oy,x0,y0,x1,y1);if(G.gm==='c')drawContours(c,z,ox,oy,x0,y0,x1,y1);if(G.gm==='h')drawNums(c,z,ox,oy,x0,y0,x1,y1);if(G.gm==='s')drawSqNums(c,z,ox,oy,x0,y0,x1,y1);
+ if(G.gm&&G.gm!=='off'&&G.gm!=='s'&&!G.notags)cxSafe(cliffTags,c,z,ox,oy,sg||cliffSegs(x0,y0,x1,y1))}
 function draw(c,z,ox,oy,x0,y0,x1,y1,G){
  const {e,t,r}=S;c.lineCap='round';
  {const gp=G.gp||gpMain(),gi=groundImg(gp,!!G.nocs);CGND=gi;c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(gi.c,x0*gp,y0*gp,(x1-x0)*gp,(y1-y0)*gp,ox+x0*z,oy+y0*z,(x1-x0)*z,(y1-y0)*z);c.restore()}

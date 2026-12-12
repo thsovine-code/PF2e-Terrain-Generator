@@ -2,6 +2,14 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v44 — height numbers, invert heights
+- GM overlay ▸ Show ▸ Every square: each square's height in feet, small, in its top-left corner (shown from a
+  moderate zoom in; left out of exports like the rest of the overlay when you choose so).
+- Generate ▸ Clean up ▸ Invert heights: high ground becomes low and low becomes high, mirrored between the lowest and
+  highest square (in the region, if one is outlined). Stairs turn round and keep meeting the ground, retaining walls
+  move to the new high side, buildings are taken down and put up again on the new ground, water left above the water
+  level dries out, and shapes remember the inverted ground. Inverting twice gives the map back; Undo works as usual.
+
 ## v43 — editable generated paths, one sun
 - Roads and trails a scene lays (town and village streets and side lanes, tracks, trails), and streets from the Street
   tool, are now shapes: pick one with the Shapes tool and drag, add or remove handles, or change its width and surface.

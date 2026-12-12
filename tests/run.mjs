@@ -209,6 +209,24 @@ for (const nm of scenes) for (const [si, sd] of SEEDS.entries()) {
   if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
 
+// Invert heights (a hill town): every stair still leads from ground level with its foot onto higher ground, retaining
+// walls stand on the high side, and inverting twice gives the same heights back. Also draws the Every square overlay.
+{ errs.length = 0; const r = {scene: 'Invert heights', seed: 3, problems: [], ms: 0};
+  try {
+    const o = await page.evaluate(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 3; runScene('htown');
+      const bad = () => { const M = new Map(ST.map(s => [s.y * W + s.x, s])); let n = 0; for (const s of ST) { if (s.k) continue; const e0 = S.e[s.y * W + s.x];
+        for (const [sg, lo, hi] of [[-1, -1, 2], [1, -1, 9]]) { const X = s.x + sg * SDX[s.d], Y = s.y + sg * SDY[s.d]; if (X < 0 || Y < 0 || X >= W || Y >= H || M.has(Y * W + X)) continue;
+          const d = sg < 0 ? e0 - S.e[Y * W + X] : S.e[Y * W + X] - e0; if (d < lo || d > hi) n++; } } return n; };
+      const walls = () => { let n = 0; for (let i = 0; i < W * H; i++) { if (!(S.c[i] & 64)) continue; const x = i % W, y = i / W | 0; if (!D.some(([dx, dy]) => { const X = x + dx, Y = y + dy; return X >= 0 && Y >= 0 && X < W && Y < H && S.e[i] - S.e[Y * W + X] >= CLF; })) n++; } return n; };
+      const e0 = S.e.slice(), w0 = walls(); $('#inv').click(); const b1 = bad(), w1 = walls(); $('#gmo').value = 's'; inval = 2; render(); paint(); $('#gmo').value = 'off';
+      $('#inv').click(); let diff = 0; for (let i = 0; i < W * H; i++) if (S.e[i] !== e0[i]) diff++; return {b1, w0, w1, diff}; });
+    if (o.b1) r.problems.push(`${o.b1} stair squares don't meet the ground after inverting`);
+    if (o.w1 > o.w0 + 3) r.problems.push(`${o.w1} retaining wall squares with no drop beside them after inverting (${o.w0} before)`);
+    if (o.diff) r.problems.push(`inverting twice changed ${o.diff} squares`);
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
 // One sun: flat ground is the reference, a face turned to the sun is lighter than one turned away, a lower sun widens
 // that gap, and an overcast day (Sun strength 0) has no sunny sides and no cast shadows.
 { errs.length = 0; const r = {scene: 'One sun', seed: '', problems: [], ms: 0};

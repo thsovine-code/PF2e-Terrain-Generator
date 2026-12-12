@@ -92,6 +92,8 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
   deleted, undone, saved and loaded.
 - **Generated roads.** A hill town's roads are shapes, laying them again changes nothing, dragging a street's handle
   re-lays it (with stairs that meet the ground) and undo brings the generated street back exactly.
+- **Invert heights.** After inverting a hill town every stair still meets the ground, walls stand on the high side,
+  and inverting twice gives the same heights back.
 - **One sun.** Flat ground is the reference, sunny faces are lighter than shaded ones, a lower sun widens the gap, and
   an overcast day has no sunny sides and no cast shadows.
 

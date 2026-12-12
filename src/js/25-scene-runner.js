@@ -38,6 +38,23 @@ $('#clr').onclick=()=>{push();BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.fi
 $('#rgx').onclick=()=>{reg=null;rmask=null;render()};
 $('#cfb').onclick=()=>{push();for(let i=0;i<W*H;i++){if(S.l[i]||!(S.g[i]&67)||!inReg(i%W,i/W|0))continue;S.e[i]=0;S.g[i]&=~67}render();autosave()};
 $('#cft').onclick=()=>{push();clearAdd($('#gadd').value);render();autosave()};
+// Invert heights: high ground becomes low and low becomes high (mirrored between the lowest and highest square in the
+// region). Buildings come down first and go up again on the new ground; stairs turn to climb the other way; shapes
+// remember the inverted ground; water left above the water level dries out.
+$('#inv').onclick=()=>{const cells=[];for(let i=0;i<W*H;i++)if(inReg(i%W,i/W|0))cells.push(i);if(!cells.length)return;push();
+ const BB=BL.filter(b=>inReg(b.x0,b.y0));BB.forEach(bRestore);let lo=99,hi=-99;for(const i of cells){lo=Math.min(lo,S.e[i]);hi=Math.max(hi,S.e[i])}
+ const inv=v=>cl(lo+hi-v,-8,24),K=new Set(cells),e0=S.e.slice(),
+  // a stair square sits at its foot: once the flight runs the other way its foot is where its top was, so it takes the
+  // inverted height of the square it used to climb onto
+  stE=s=>{const X=s.x+SDX[s.d],Y=s.y+SDY[s.d];return inv(X<0||Y<0||X>=W||Y>=H?e0[s.y*W+s.x]:e0[Y*W+X])},SE=new Map();
+ for(const s of ST)if(K.has(s.y*W+s.x)&&s.k!=='l')SE.set(s.y*W+s.x,stE(s));
+ for(const i of cells){S.e[i]=SE.has(i)?SE.get(i):inv(S.e[i]);if(S.t[i]===3&&S.e[i]>wmax())S.t[i]=0}
+ // retaining walls face the drop from its high side, which is now the other side
+ {const mw=cells.filter(i=>S.c[i]&64);for(const i of mw)S.c[i]&=~64;for(const i of mw){const x=i%W,y=i/W|0;for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(S.e[j]-S.e[i]>=CLF&&S.t[j]<3)S.c[j]|=64}}}
+ for(const s of ST)if(K.has(s.y*W+s.x)&&s.k!=='l'){s.d=(s.d+2)%4;if(s.k==='c')[s.a0,s.a1]=[s.a1,s.a0]}
+ for(const o of OB){for(const A of [o.u,o.fz])if(A){const SA=new Map();for(const s of A.st||[])if(s.k!=='l')SA.set(s.y*W+s.x,stE(s));A.c.forEach((i,k)=>{if(K.has(i))A.e[k]=SA.has(i)?SA.get(i):inv(A.e[k])})}for(const A of [o.u&&o.u.st,o.fz&&o.fz.st])if(A)for(const s of A)if(s.k!=='l'){s.d=(s.d+2)%4;if(s.k==='c')[s.a0,s.a1]=[s.a1,s.a0]}
+  if(o.k==='terrace')o.h=inv(o.h);if(o.k==='flight'&&o.set&&o.e1!=null)o.e1=inv(o.e1)}
+ BB.forEach(b=>bBuild(b));render();autosave();flash('Heights inverted'+(reg?' in the region.':'.'))};
 $('#smb').onclick=()=>{push();const n=S.e.slice();for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inReg(x,y))continue;const i=y*W+x,v=S.e[i];let s=0,c=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const u=S.e[ny*W+nx];if(Math.abs(u-v)<=3){const w=dx||dy?1:2;s+=u*w;c+=w}}n[i]=Math.round(s/c)}
  S.e=n;for(let i=0;i<W*H;i++)if(S.t[i]===3&&S.e[i]>wmax())S.t[i]=0;render();autosave()};
 const gtc=()=>{$('#rampL').style.display=$('#gbase').value==='plat'?'':'none'};$('#gbase').onchange=gtc;gtc();
