@@ -70,8 +70,9 @@ function groundInk(o,X0,Y0,X1,Y1){const ink=o.ink,pn=o.pnt;if(ink<=0&&pn<=0)retu
   D1[y*ww+x]=b1?0:BIG;D2[y*ww+x]=b2?0:BIG;if(b3){if(!D3){D3=new Float32Array(ww*hh).fill(BIG)}D3[y*ww+x]=0}if(b4){if(!D4){D4=new Float32Array(ww*hh).fill(BIG)}D4[y*ww+x]=0}}
  chamfer(D1,ww,hh);chamfer(D2,ww,hh);if(D3)chamfer(D3,ww,hh);if(D4)chamfer(D4,ww,hh);const d=o.img.data,IC=o.inkC;
  for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){const k=(y-ay)*ww+(x-ax),d1=D1[k],d2=D2[k],d3=D3?D3[k]:BIG,d4=D4?D4[k]:BIG;if(d1>pd&&d2>wI&&d3>pd&&d4>wI*1.7)continue;
-  const i1=Math.max(ink*(1-sm(wI*.5,wI,d1)),ink*.2*(1-sm(wI*.3,wI*.8,d3)),ink*(1-sm(wI*.9,wI*1.7,d4))),i2=ink*.32*(1-sm(wI*.4,wI*.8,d2)),po=pn*.14*Math.max(Math.pow(Math.max(0,1-d1/pd),2),.5*Math.pow(Math.max(0,1-d3/pd),2)),k2=Math.max(i1,i2)*.85,o4=(y*w+x)*4,m=1-po;
-  let r=d[o4]*m,g=d[o4+1]*m,b=d[o4+2]*m;r+=(IC[0]-r)*k2;g+=(IC[1]-g)*k2;b+=(IC[2]-b)*k2;d[o4]=r;d[o4+1]=g;d[o4+2]=b}}
+  const i1=Math.max(ink*(1-sm(wI*.5,wI,d1)),ink*.2*(1-sm(wI*.3,wI*.8,d3)),ink*(1-sm(wI*.9,wI*1.7,d4))),i2=ink*.32*(1-sm(wI*.4,wI*.8,d2)),po=pn*.14*Math.max(Math.pow(Math.max(0,1-d1/pd),2),.5*Math.pow(Math.max(0,1-d3/pd),2)),k2=Math.max(i1,i2)*.68,o4=(y*w+x)*4,m=1-po;
+  // ink a little softer than full strength, and tinted a fifth of the way toward the colour it lies on
+  let r=d[o4]*m,g=d[o4+1]*m,b=d[o4+2]*m;r+=(IC[0]+(r-IC[0])*.2-r)*k2;g+=(IC[1]+(g-IC[1])*.2-g)*k2;b+=(IC[2]+(b-IC[2])*.2-b)*k2;d[o4]=r;d[o4+1]=g;d[o4+2]=b}}
 // Slope strokes: short downhill ink strokes on sloping ground (not next to cliffs), cached per tile in map units.
 function formGeo(){const F=formGeo,{e,t}=S;let h=0;for(let i=0;i<e.length;i++)h=(h*31+e[i]*3+t[i]+S.f[i]*7+9)|0;const key=h+':'+W+'x'+H;if(F.k===key)return F.v;
  if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<300)return F.v;

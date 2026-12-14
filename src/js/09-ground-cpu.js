@@ -1,7 +1,8 @@
 // ===== Natural ground: a cached image built from smoothed height, blended terrain borders and noise =====
 const sm=(a,b,x)=>{const q=cl((x-a)/(b-a),0,1);return q*q*(3-2*q)};
 const gL=(x,y)=>vn(x*.2,y*.2,991),gL2=(x,y)=>vn(x*.45,y*.45,992);
-const gpMain=()=>cl(Math.floor(Math.sqrt(3e6/(W*H))),4,28),gpFor=px=>cl(Math.min(Math.round(px),Math.floor(Math.sqrt(1.2e7/(W*H)))),4,64);
+// ground image pixels per square on screen: about 6 million pixels in all (ink lines stay crisp when zoomed in), at most 36
+const gpMain=()=>cl(Math.floor(Math.sqrt(6e6/(W*H))),4,36),gpFor=px=>cl(Math.min(Math.round(px),Math.floor(Math.sqrt(1.2e7/(W*H)))),4,64);
 const RGBC={},WHT=[255,255,255],BLK=[0,0,0];const rgbT=(T,a)=>{const k=T.k+a;return RGBC[k]||(RGBC[k]=[1,3,5].map(j=>parseInt(T.t[a].slice(j,j+2),16)))};
 function epBlur(N){const e=S.e;let f=Float32Array.from(e);for(let it=0;it<N;it++){const g=new Float32Array(W*H);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,ev=e[i],fc=f[i];let sm_=fc*4,w=4;

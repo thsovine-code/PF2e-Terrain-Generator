@@ -2,17 +2,21 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
-## v46 — combined scenes
+## v46 — combined scenes, finer ink
 - Generate ▸ Scenes ▸ Combine with: a second scene on the same map, side by side or blended.
-- Side by side: the map (or the outlined region) is cut in two across its long side and each scene is built in its own
-  half (the seed picks which side the first one takes). The seam is then blended: the two sides are levelled to meet
-  (the low side is raised, or the high side lowered when the low side has water; buildings, stairs and shapes move with
-  the ground), they trade ground, cover, biome, trees, bushes and rocks along a wavering line, heights are eased across
-  it, paths near the seam are joined across, and every patch of ground is made reachable. The look is the first scene's.
+- Side by side: the map (or the outlined region) is cut in two across its long side along a winding line, which swings
+  about a fifth of the width either way in long bends, with smaller meanders and a ragged edge. Each scene is built in
+  its own part (the seed picks which side the first one takes), centred deep in it, and kept to it: anything it changes
+  past the line is put back, and a building that would cross it is not built. The seam is then blended: the two sides
+  are levelled to meet (the low side is raised, or the high side lowered when the low side has water; buildings, stairs
+  and shapes move with the ground), heights are eased across the line, paths near it are joined across, and every patch
+  of ground is made reachable. The look is the first scene's.
 - Blended: one recipe from the first scene's land (hills, water, ledges, mesas, peaks, and a landform such as a cove's
   sea, a pass's valley or a ford's river), vegetation, features and look, round the second scene's centrepiece (a town,
   a castle, ruins, a camp). The second scene's own landform is left out when the first brings one.
 - One undo step, and Keep, Re-roll and Cancel work as for a single scene. The cave can't be combined.
+- Ink lines on terrain borders are finer and softer: the ground is drawn at about 35 pixels a square on an 80 × 60 map
+  (was 25; up to 36 on small maps), and the ink is a little lighter and takes a fifth of the colour it lies on.
 
 ## v45 — undergrowth around trunks, ledges and footpaths
 - Undergrowth (ground cover and bush props) now leaves a clear ring around each tree trunk, so with canopies hidden the

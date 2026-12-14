@@ -17,11 +17,12 @@ function applyLook(nm){const L=SLOOK[nm];if(!L||!$('#scl').checked)return;$('#th
 // Biomes a generator painted carry flag 1024 in S.g, so the next scene can take them away again.
 // Buildings a scene made go with it; ones drawn by hand are taken down first and put up again on the new ground afterwards.
 // o (for combined scenes, 25b-combine): list, a recipe in place of SC2[nm]; sd, the seed; noPush, part of a bigger undo step;
-// keepStruct, keep the walls and stairs an earlier scene in the same run made; noLook, leave the look to the caller.
+// keepStruct, keep the walls and stairs an earlier scene in the same run made; noLook, leave the look to the caller;
+// cen, the scene's centre [x,y] in place of its region's middle.
 function runScene(nm,o){o=o||{};if(!o.noPush)push();const sd=o.sd!=null?o.sd|0:(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1],list=(gmClear(RG),o.list||SC2[nm]),keepB=BL.filter(b=>!b.g&&inReg(b.x0,b.y0));keepB.forEach(bRestore);
  BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));if(!o.keepStruct)clearStruct();obDropGen();
  for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=S.c[i]=0}
- layInit(RG,sd);LAY.nm=nm;SCN=true;
+ layInit(RG,sd);if(o.cen){LAY.cx=o.cen[0];LAY.cy=o.cen[1]}LAY.nm=nm;SCN=true;
  // each step's seed comes from the map seed and the step's name (and which use of that name it is), so adding, removing
  // or skipping a step leaves the others as they were
  const used={};try{list.forEach(([ty,sc,am,opt])=>{const n=used[ty]=(used[ty]||0)+1,s=seedOf(sd,ty+'#'+n);if(LAY.ev&&ZS.has(ty))return;if(SCF[ty])SCF[ty](RG,s,am,opt);else gen(ty,sc||12,am,s,true)});wallFix();

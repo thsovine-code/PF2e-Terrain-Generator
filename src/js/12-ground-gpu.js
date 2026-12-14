@@ -123,7 +123,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 c=texelFetch(uCol,p,0);if(uInk<=
  float d1=r1<1e8?max(0.,r1-1.):1e9,d2=r2<1e8?max(0.,r2-1.):1e9,d3=r3<1e8?max(0.,r3-1.):1e9,d4=r4<1e8?max(0.,r4-1.):1e9;
  if(d1>1e8&&uPn>0.){for(int k=1;k<=8;k++){float r=max(float(R)+1.,uPd*float(k)/8.);if(r>uPd+1.)break;bool hit=false;for(int j=0;j<12;j++){float an=float(j)*.5236+float(k)*.26;ivec2 q=p+ivec2(round(vec2(cos(an),sin(an))*r));if(q.x<0||q.y<0||q.x>=uWpx||q.y>=uHpx)continue;int cq=int(texelFetch(uCls,q,0).r*255.+.5);if((cq&63)!=(c0&63)&&((cq|c0)&64)==0){hit=true;break;}}if(hit){d1=max(0.,r-1.);break;}}}
  if(d1>uPd&&d2>uWI&&d3>uWI&&d4>uWI*1.7){o=c;return;}
- float i1=max(max(uInk*(1.-sm(uWI*.5,uWI,d1)),uInk*.2*(1.-sm(uWI*.3,uWI*.8,d3))),uInk*(1.-sm(uWI*.9,uWI*1.7,d4))),i2=uInk*.32*(1.-sm(uWI*.4,uWI*.8,d2)),po=uPn*.14*max(pow(max(0.,1.-d1/uPd),2.),.5*pow(max(0.,1.-d3/uWI*.5),2.)),k2=max(i1,i2)*.85;vec3 rgb=c.rgb*(1.-po);rgb+=(uIC/255.-rgb)*k2;o=vec4(rgb,1.);}`;
+ float i1=max(max(uInk*(1.-sm(uWI*.5,uWI,d1)),uInk*.2*(1.-sm(uWI*.3,uWI*.8,d3))),uInk*(1.-sm(uWI*.9,uWI*1.7,d4))),i2=uInk*.32*(1.-sm(uWI*.4,uWI*.8,d2)),po=uPn*.14*max(pow(max(0.,1.-d1/uPd),2.),.5*pow(max(0.,1.-d3/uWI*.5),2.)),k2=max(i1,i2)*.68;vec3 rgb=c.rgb*(1.-po);rgb+=(mix(uIC/255.,rgb,.2)-rgb)*k2;o=vec4(rgb,1.);}`;
 const GLSL_VS=`#version 300 es
 in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 function glInit(){if(GLG.ok!==null)return GLG.ok;try{const cv=document.createElement('canvas'),gl=cv.getContext('webgl2',{premultipliedAlpha:false,preserveDrawingBuffer:true,antialias:false});if(!gl)throw new Error('no WebGL2');
