@@ -56,7 +56,7 @@ function obApply(o){
  if(o.k==='road'){const tr=o.m==='t',cells=obRoadCells(o).filter(i=>S.t[i]<3||!tr),K2=new Set(cells);
   // a road takes the squares two out as well, for the stairs and their stone cheeks where it climbs a terrace edge
   o.u=obCapture(tr?cells:nbrs(nbrs(cells)));const e0=S.e.slice(),ev=(x,y)=>x<0||y<0||x>=W||y>=H?null:e0[y*W+x];
-  for(const i of cells){if(tr){S.c[i]|=16;continue}const x=i%W,y=i/W|0;S.c[i]=(S.c[i]|32)&~16;S.t[i]=o.m==='s'?2:1;let s=0,c=0;const v=e0[i];
+  for(const i of cells){if(tr){S.c[i]|=16;setRough(i,0);continue}const x=i%W,y=i/W|0;S.c[i]=(S.c[i]|32)&~16;S.t[i]=o.m==='s'?2:1;let s=0,c=0;const v=e0[i];
    // even out bumps, but keep terrace edges sharp so they get stairs
    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=ev(x+dx,y+dy);if(u!==null&&Math.abs(u-v)<CLF){const w=dx||dy?1:2;s+=u*w;c+=w}}
    S.e[i]=Math.round(s/c);S.f[i]=0;setRough(i,0);S.l[i]=1}

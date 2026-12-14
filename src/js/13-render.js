@@ -119,10 +119,10 @@ function draw(c,z,ox,oy,x0,y0,x1,y1,G){
    if(hash(x,y,320)>.72&&waterF(x+.25+hash(x,y,321)*.5,y+.25+hash(x,y,322)*.5)>.66){const lx=px+(.25+hash(x,y,321)*.5)*z,ly=py+(.25+hash(x,y,322)*.5)*z,lr=z*.13;c.globalAlpha=.9;c.fillStyle=mixX(PC.w.bu[0],PC.w.bu[1],.4);c.beginPath();c.arc(lx,ly,lr,.35,6.0);c.lineTo(lx,ly);c.closePath();c.fill();c.strokeStyle=mixH(PC.w.tr[0],th.ink,.4);c.lineWidth=Math.max(1,z*.02);c.stroke();c.strokeStyle=th.sw}}}
  c.restore();
  drawShore(c,z,ox,oy,x0,y0,x1,y1);
- // footpaths, then the ground cover they cleared, litter, tree roots (with canopies hidden), and undergrowth over all of them
+ // footpaths, then the ground cover they cleared, litter, rocks in undergrowth, tree roots (with canopies hidden), and undergrowth over them all
  const noCan=G.notrees||$('#ncn').checked;
  drawRoads(c,z,ox,oy,x0,y0,x1,y1);drawTrails(c,z,ox,oy);coverCut(c,z,ox,oy,L=>drawCover(L,z,ox,oy,x0,y0,x1,y1));drawClutter(c,z,ox,oy,x0,y0,x1,y1);
- if(noCan)natTrunks(c,z,ox,oy,x0,y0,x1,y1,'r');drawBrush(c,z,ox,oy,x0,y0,x1,y1);
+ drawProps(c,z,ox,oy,x0,y0,x1,y1,'urocks');if(noCan)natTrunks(c,z,ox,oy,x0,y0,x1,y1,'r');drawBrush(c,z,ox,oy,x0,y0,x1,y1);
  // cliffs (fixed jaggedness 0.5, smoothing 3, light top rocks, height tint 0.6)
  const sg=cliffSegs(x0,y0,x1,y1),cbc=bd=>mixH(th.cl,th.cl2,.36*(3-bd)/3);
  if($('#ssk').checked)slopeMarks(c,z,ox,oy,x0,y0,x1,y1);// ledges first: cliffs drawn over them win wherever they meet

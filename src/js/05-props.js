@@ -139,17 +139,21 @@ function rockArt(g,p,cx,cy,r,z,lx,ly,lk,T,winter){const rg=k=>hash(p.sd,k,5),cs=
 const SPC={k:'',m:new Map()};
 const bAt=(x,y)=>S.b[cl(y|0,0,H-1)*W+cl(x|0,0,W-1)];
 // mode: 'all' | 'notrees' (everything except canopies) | 'trees' (canopies only, for the VTT canopy layer)
+// mode: 'all'; 'trees' (canopies only); 'notrees' (everything else); 'urocks' (only the rocks that sit in undergrowth, drawn under the bushes,
+// which 'notrees' then leaves out)
 function drawProps(c,z,ox,oy,x0,y0,x1,y1,mode){mode=mode||'all';wcFlush();
  const TX=+$('#ptx').value,LA=+$('#la').value*Math.PI/180,lx=Math.cos(LA),ly=Math.sin(LA),lk=+$('#lk').value;
- if(mode!=='trees')drawStairs(c,z,ox,oy,x0,y0,x1,y1);
+ if(mode==='all'||mode==='notrees')drawStairs(c,z,ox,oy,x0,y0,x1,y1);
  const list=PR.filter(p=>{const m=p.t==='l'?6:p.t==='t'?3:isCamp(p)?(p.t==='W'?8:5):isFurn(p)?3:1;return p.x>=x0-m&&p.x<x1+m&&p.y>=y0-m&&p.y<y1+m}).sort((a,b)=>a.y-b.y);
  // Each prop is drawn once per zoom/look into a small sprite and reused.
  const tf=c.getTransform?c.getTransform():null,sc=tf?Math.hypot(tf.a,tf.b)||1:1,zq=Math.pow(2,Math.ceil(Math.log2(z*sc)-1e-6)),SPK=[th.k,zq,TX,LA,lk,$('#pnt').value].join();if(SPC.k!==SPK||SPC.m.size>5000){SPC.k=SPK;SPC.m=new Map()}
+ const bsh=PR.filter(q=>q.t==='b'),inU=p=>S.r[cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1)]===4||bsh.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<q.s*.36+.15);
  if(mode!=='trees'){
-  for(const p of list){if(p.t!=='r')continue;const px=ox+p.x*z,py=oy+p.y*z,{vi,sq,q}=pvar(p),bi=bAt(p.x,p.y)||0,T=TB(bi),winter=seasonOf(T)==='w',aq=aqOf(p),key='r|'+sq+'|'+vi+'|'+bi+(winter?'w':'')+'|'+$('#pol').value+'|'+aq;let sp=SPC.m.get(key);
+  for(const p of list){if(p.t!=='r'||(mode==='urocks')!==(mode!=='all'&&inU(p)))continue;const px=ox+p.x*z,py=oy+p.y*z,{vi,sq,q}=pvar(p),bi=bAt(p.x,p.y)||0,T=TB(bi),winter=seasonOf(T)==='w',aq=aqOf(p),key='r|'+sq+'|'+vi+'|'+bi+(winter?'w':'')+'|'+$('#pol').value+'|'+aq;let sp=SPC.m.get(key);
    if(!sp){const r=sq*z*.24,E=r*1.9+2,n=Math.ceil(2*E*zq/z);if(n>1024){drawRot(c,p,px,py,lx,ly,(g,X,Y,Lx,Ly)=>rockArt(g,q,X,Y,p.s*z*.24,z,Lx,Ly,lk,T,winter));continue}
     const [Lx,Ly]=rotL(lx,ly,aq*AQ),cs=document.createElement('canvas');cs.width=cs.height=Math.max(1,n);const g=SCTX(cs);g.scale(n/(2*E),n/(2*E));rockArt(g,q,E,E,r,z,Lx,Ly,lk,T,winter);wcSprite(g,n,Lx,Ly,T,'ink');sp={cs,Em:E/z};SPC.m.set(key,sp)}
    drawSpr(c,sp.cs,px,py,sp.Em*z*p.s/sq,p.a||0)}
+  if(mode==='urocks')return;
   furnProps(c,z,ox,oy,list.filter(isFurn),lx,ly,lk,zq);campProps(c,z,ox,oy,list.filter(isCamp),lx,ly,lk,zq);
   natProps(c,z,ox,oy,list.filter(q=>'lkhs'.indexOf(q.t)>=0),zq,lx,ly,lk)}
  if(mode!=='notrees')natTrees(c,z,ox,oy,list.filter(q=>q.t==='t'),zq,TX,lx,ly,lk)}

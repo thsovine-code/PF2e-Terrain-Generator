@@ -7,8 +7,11 @@ Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.h
   trunks stand in small clearings instead of under the bushes; with canopies shown the bushes still fill in beneath them.
 - Undergrowth is drawn over litter, footpaths and tree roots (with canopies hidden, the roots go under it and the trunk
   on top). It keeps clear of the middle of a footpath and may overhang its edges.
-- Footpaths clear the ground cover they cross: tall grass, brambles, rocks and mud stop at the path's edge instead of
-  the path lying flat on top of them.
+- Rocks that sit in undergrowth are drawn under the bushes; rocks in the open are drawn as before.
+- Footpaths clear the ground they cross. Their squares lose their ground cover (no longer rough terrain), and loose rocks
+  and bushes on them are removed: when a scene lays a trail (and again at the end of the scene, over anything later
+  steps scattered), when you paint one with Water & paths, and when a path shape is laid (moving it puts the cover back).
+  What is drawn of cover beside a path also stops at the path's edge instead of the path lying flat on top of it.
 - Undergrowth no longer spreads across a height step of 5 ft or more: bushes near a ledge or cliff shrink to stay on
   their own level, and ones left too small are dropped.
 

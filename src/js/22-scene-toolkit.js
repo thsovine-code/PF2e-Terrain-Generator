@@ -41,7 +41,7 @@ function route(s0,isGoal,sd,avoid,cc){const N=W*H,Dd=new Float64Array(N).fill(1e
 // Mark a route as trail (16) or 2-square dirt road (32).
 // In a scene the route is recorded as a road or trail the Shapes tool can edit.
 function markRoute(path,bit){if(!path)return;if(SCN&&!OBTR&&path.length>1){obTrack({k:'road',pts:obPathPts(path,bit===32?1:.5),w:bit===32?2:1,m:bit===32?'d':'t',g:1},()=>markRoute(path,bit));return}
- for(const i of path){const x=i%W,y=i/W|0,cells=bit===32?[[0,0],[1,0],[0,1]]:[[0,0]];for(const [dx,dy] of cells){const X=x+dx,Y=y+dy;if(X>=W||Y>=H||!inReg(X,Y))continue;const j=Y*W+X;if(S.l[j]||S.f[j]||S.t[j]>=3)continue;S.c[j]|=bit;if(bit===32){S.t[j]=1;S.r[j]=0}}}
+ for(const i of path){const x=i%W,y=i/W|0,cells=bit===32?[[0,0],[1,0],[0,1]]:[[0,0]];for(const [dx,dy] of cells){const X=x+dx,Y=y+dy;if(X>=W||Y>=H||!inReg(X,Y))continue;const j=Y*W+X;if(S.l[j]||S.f[j]||S.t[j]>=3)continue;S.c[j]|=bit;setRough(j,0);if(bit===32)S.t[j]=1}}
  PR=PR.filter(p=>p.o||!(S.c[(p.y|0)*W+(p.x|0)]&bit))}
 // Square on the region's edge in direction ang from the centre.
 function rimCell(RG,ang){let x=LAY.cx,y=LAY.cy,bx=x|0,by=y|0;for(let k=0;k<800;k++){x+=Math.cos(ang)*.5;y+=Math.sin(ang)*.5;if(x<RG[0]||y<RG[1]||x>=RG[2]+1||y>=RG[3]+1)break;bx=x|0;by=y|0}return by*W+bx}

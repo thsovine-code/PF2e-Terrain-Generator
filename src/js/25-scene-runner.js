@@ -26,6 +26,9 @@ function runScene(nm){push();const sd=(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1]
   // props scattered by a later step can land on stairs placed earlier
   {const K=new Set(ST.map(s=>s.y*W+s.x));PR=PR.filter(p=>p.bid||!K.has((p.y|0)*W+(p.x|0)))}}finally{LAY=null;SCN=false}
  if(nm==='swamp')for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){S.b[i]=7;S.g[i]|=1024}keepB.forEach(b=>bBuild(b));
+ // footpaths clear the ground they cross, whatever later steps scattered over them: cover, loose rocks and bushes
+ for(let i=0;i<W*H;i++)if((S.c[i]&16)&&S.r[i]&&!S.l[i]&&inReg(i%W,i/W|0))setRough(i,0);
+ PR=PR.filter(p=>p.o||p.bid||(p.t!=='r'&&p.t!=='b')||!(S.c[(p.y|0)*W+(p.x|0)]&16));
  // the roads and trails the scene laid can be edited from here on: each keeps its squares as the scene left them
  obRebase();for(const o of OB)if(o.g&&!o.fz)obFreeze(o);applyLook(nm);render();autosave()}
 let lastGen=null;

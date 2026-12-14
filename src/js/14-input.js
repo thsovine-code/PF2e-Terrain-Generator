@@ -20,16 +20,18 @@ function cell(x,y){if(x<0||y<0||x>=W||y>=H)return;const i=y*W+x,rm=rmv();
  else if(tool==='terr'){const v=+$('#trr').value;if(v>=6){if(S.t[i]>2)S.t[i]=1;S.f[i]=v-5;S.l[i]=1}else{if(v===3&&S.e[i]>wmax())return;S.t[i]=v;S.f[i]=0;S.l[i]=1;S.c[i]&=~32}}
  else if(tool==='rough'){const v=$('#rty').value;if(rm){setRough(i,0);S.c[i]&=16;return}if(v[0]==='c'){if(S.t[i]===3||S.t[i]===4)return;S.c[i]=(S.c[i]&48)|+v[1]}else{setRough(i,+v);S.l[i]=1}}
  else if(tool==='erase'){PR=PR.filter(p=>Math.floor(p.x)!==x||Math.floor(p.y)!==y);ST=ST.filter(s=>s.x!==x||s.y!==y);S.e[i]=S.t[i]=S.r[i]=S.l[i]=S.g[i]=S.k[i]=S.b[i]=S.f[i]=S.c[i]=0;S.hw[i]=S.hw[i+W]=0;S.vw[y*(W+1)+x]=S.vw[y*(W+1)+x+1]=0}}
-function pathAt(p){const n=+$('#bsz').value,r=Math.max(.7,n/2),k=$('#pth').value,rm=rmv(),ev=(x,y)=>x<0||y<0||x>=W||y>=H?null:S.e[y*W+x];
+function pathAt(p){const n=+$('#bsz').value,r=Math.max(.7,n/2),k=$('#pth').value,rm=rmv(),ev=(x,y)=>x<0||y<0||x>=W||y>=H?null:S.e[y*W+x];let tcl=0;
  for(let y=Math.floor(p.y-r-1);y<=p.y+r+1;y++)for(let x=Math.floor(p.x-r-1);x<=p.x+r+1;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;
   if(touched.has(i)||Math.hypot(x+.5-p.x,y+.5-p.y)>r*(.8+.4*vn(x*.7,y*.7,41)))continue;touched.add(i);
-  if(k==='r'){S.c[i]=rm?S.c[i]&~16:S.c[i]|16;continue}
+  if(k==='r'){if(rm)S.c[i]&=~16;else{S.c[i]|=16;setRough(i,0);tcl=1}continue}
   if(rm){if(S.t[i]<4){S.t[i]=0;S.f[i]=0}S.c[i]&=~32;continue}
   if(k==='d'||k==='s')S.c[i]|=32;else S.c[i]&=~32;
   if(k==='w'){if(S.e[i]>wmax())continue;S.t[i]=3}
   else if(k==='t'){S.e[i]=cl(S.e[i]-2,-8,24);S.t[i]=1}
   else{S.t[i]=k==='s'?2:1;let s=0,c=0;const v=S.e[i];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=ev(x+dx,y+dy);if(u!==null&&Math.abs(u-v)<=3){const w=dx||dy?1:2;s+=u*w;c+=w}}S.e[i]=Math.round(s/c)}
-  S.f[i]=0;setRough(i,0);S.l[i]=1;PR=PR.filter(q=>Math.floor(q.x)!==x||Math.floor(q.y)!==y)}}
+  S.f[i]=0;setRough(i,0);S.l[i]=1;PR=PR.filter(q=>Math.floor(q.x)!==x||Math.floor(q.y)!==y)}
+ // a footpath clears the ground it crosses: cover (above) and loose rocks and bushes
+ if(tcl)PR=PR.filter(q=>q.o||q.bid||(q.t!=='r'&&q.t!=='b')||!(S.c[(q.y|0)*W+(q.x|0)]&16))}
 function edgePick(p){const cx=Math.floor(p.x),cy=Math.floor(p.y);if(cx<0||cy<0||cx>=W||cy>=H)return;const fx=p.x-cx,fy=p.y-cy,m=Math.min(fy,1-fy,fx,1-fx);if(m===fy)return[S.hw,cy*W+cx];if(m===1-fy)return[S.hw,(cy+1)*W+cx];if(m===fx)return[S.vw,cy*(W+1)+cx];return[S.vw,cy*(W+1)+cx+1]}
 function doorAt(p){const r=edgePick(p);if(!r)return;const [A,i]=r,v=A[i];if(rmv()){A[i]=v&4?0:v;return}
  if(v&4){const st=[0,8,24,16],k=st.indexOf(v&24);A[i]=(v&~24)|st[(k+1)%4]}else A[i]=4|((v&3)||+$('#wmt').value)}
