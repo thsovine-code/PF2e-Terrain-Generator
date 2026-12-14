@@ -10,7 +10,7 @@ scene.
 src/page.html        project notes, markup and controls; @@STYLES@@ and @@SCRIPTS@@ mark where CSS and JS go
 src/styles.css       all styles
 src/js/ORDER         the order the script files are joined in
-src/js/NN-name.js    the script, in 28 files that share one global scope (see below)
+src/js/NN-name.js    the script, in 29 files that share one global scope (see below)
 tools/build.mjs      src/ → dist/index.html
 tools/unbuild.mjs    a built (or hand-edited) page → src/
 tests/run.mjs        scene tests; tests/ref holds the reference screenshots
@@ -40,6 +40,7 @@ CHANGELOG.md         what changed in each numbered version
 | 17-placement … 19-camp-bones | natural placement, woods, camp and bone props |
 | 20-buildings, 21-furniture-roofs | buildings, settlements, furniture, roofs, the building tools |
 | 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, the scenes, `runScene` |
+| 25b-combine | combined scenes: two scenes side by side with a blended seam, or one scene's land round another's centrepiece; Generate and the scene lists |
 | 26-app | tabs, saved UI state, generator preview, copy/paste, exports, storage, start-up |
 
 The script files are **not** ES modules: they're joined into one `<script>` and share its global scope, just as the

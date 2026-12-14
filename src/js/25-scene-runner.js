@@ -16,8 +16,10 @@ function applyLook(nm){const L=SLOOK[nm];if(!L||!$('#scl').checked)return;$('#th
  if(L[4]){$('#wx').value=L[4];lookWx=true}else if(lookWx){$('#wx').value='none';lookWx=false}wxUI();setTheme();$('#sty').value=L[1]}
 // Biomes a generator painted carry flag 1024 in S.g, so the next scene can take them away again.
 // Buildings a scene made go with it; ones drawn by hand are taken down first and put up again on the new ground afterwards.
-function runScene(nm){push();const sd=(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1],list=(gmClear(RG),SC2[nm]),keepB=BL.filter(b=>!b.g&&inReg(b.x0,b.y0));keepB.forEach(bRestore);
- BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));clearStruct();obDropGen();
+// o (for combined scenes, 25b-combine): list, a recipe in place of SC2[nm]; sd, the seed; noPush, part of a bigger undo step;
+// keepStruct, keep the walls and stairs an earlier scene in the same run made; noLook, leave the look to the caller.
+function runScene(nm,o){o=o||{};if(!o.noPush)push();const sd=o.sd!=null?o.sd|0:(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1],list=(gmClear(RG),o.list||SC2[nm]),keepB=BL.filter(b=>!b.g&&inReg(b.x0,b.y0));keepB.forEach(bRestore);
+ BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));if(!o.keepStruct)clearStruct();obDropGen();
  for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=S.c[i]=0}
  layInit(RG,sd);LAY.nm=nm;SCN=true;
  // each step's seed comes from the map seed and the step's name (and which use of that name it is), so adding, removing
@@ -30,12 +32,11 @@ function runScene(nm){push();const sd=(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1]
  for(let i=0;i<W*H;i++)if((S.c[i]&16)&&S.r[i]&&!S.l[i]&&inReg(i%W,i/W|0))setRough(i,0);
  PR=PR.filter(p=>p.o||p.bid||(p.t!=='r'&&p.t!=='b')||!(S.c[(p.y|0)*W+(p.x|0)]&16));
  // the roads and trails the scene laid can be edited from here on: each keeps its squares as the scene left them
- obRebase();for(const o of OB)if(o.g&&!o.fz)obFreeze(o);applyLook(nm);render();autosave()}
+ obRebase();for(const q of OB)if(q.g&&!q.fz)obFreeze(q);if(!o.noLook)applyLook(nm);render();autosave()}
 let lastGen=null;
 const G1=ty=>{lastGen=()=>gen(ty,+$('#gsc').value,+$('#gam').value,(+$('#gsd').value)|0);pvRun(lastGen)};
 $('#gb').onclick=()=>G1($('#gbase').value);$('#ga').onclick=()=>G1($('#gadd').value);
-$('#gs').onclick=()=>{snoteUI();lastGen=()=>runScene($('#gsn').value);pvRun(lastGen)};
-$('#gsn').onchange=snoteUI;snoteUI();
+// Generate and the scene lists are wired in 25b-combine (a scene on its own, or combined with a second)
 $('#rnd').onclick=()=>{$('#gsd').value=Math.random()*9999|0;if(lastGen)pvRun(lastGen)};
 $('#clr').onclick=()=>{push();BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));clearStruct();obDropGen();for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=0}render();autosave()};
 $('#rgx').onclick=()=>{reg=null;rmask=null;render()};
