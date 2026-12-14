@@ -85,13 +85,14 @@ function natTrees(c,z,ox,oy,trees,zq,TX,lx,ly,lk){if(!trees.length)return;
   drawSpr(c,o.cs,px,py,o.Em*z*p.s/sq,p.a||0)}}
 // Look > Hide tree canopies: each tree is drawn as its trunk seen from above, with roots spreading over the ground (no roots
 // for palms, broad buttress roots for swamp trees). Shadows from the canopy are kept, since they come from the shadow pass.
-function trunkArt(g,p,cx,cy,r,lx,ly,T,winter,sp){const rg=k=>hash(p.sd,k,11),ink=th.ink,pw=POW(),wd=mixX(woodCol(T,winter),'#3e3024',.3),side=mixX(wd,'#000000',.35),lit=mixH(wd,'#ffffff',.16);g.lineCap='round';g.lineJoin='round';
+function trunkArt(g,p,cx,cy,r,lx,ly,T,winter,sp,pt){// pt: 'r' roots only, 'd' the trunk disc only, else both
+ const rg=k=>hash(p.sd,k,11),ink=th.ink,pw=POW(),wd=mixX(woodCol(T,winter),'#3e3024',.3),side=mixX(wd,'#000000',.35),lit=mixH(wd,'#ffffff',.16);g.lineCap='round';g.lineJoin='round';
  const roots=new Path2D(),nr=sp==='p'?0:(sp==='w'?7:5)+Math.floor(rg(0)*3),rl=sp==='w'?1.9:1.25;
  for(let k=0;k<nr;k++){const a=(k+rg(k+1)*.7)/nr*6.283,dx=Math.cos(a),dy=Math.sin(a);limbPath(roots,cx+dx*r*.5,cy+dy*r*.5,dx,dy,r*rl*(.55+.5*rg(k+20)),r*(.6+.2*rg(k+30)),r*.12,(rg(k+40)-.5)*r*.5,1.6)}
  const disc=new Path2D();disc.arc(cx,cy,r,0,7);
- g.strokeStyle=mixH(ink,side,.3);g.lineWidth=Math.max(.7,r*.08)*pw*2;g.stroke(roots);g.stroke(disc);
- g.fillStyle=mixH(wd,'#000000',.1);g.fill(roots);g.save();g.clip(roots);g.translate(lx*r*.12,ly*r*.12);g.globalAlpha=.5;g.fillStyle=lit;g.fill(roots);g.restore();
- if(!winter&&'mosw'.indexOf(T.kind)>=0&&nr){g.fillStyle=T.kind==='w'?'#6f7a3a':'#6f8f3e';g.globalAlpha=.5;for(let k=0;k<5;k++){const a=Math.atan2(ly,lx)+Math.PI+(rg(80+k)-.5)*2.4,d=r*(.9+.5*rg(90+k)),rr=r*(.14+.12*rg(100+k));g.beginPath();g.ellipse(cx+Math.cos(a)*d,cy+Math.sin(a)*d,rr*1.4,rr,a,0,7);g.fill()}g.globalAlpha=1}
+ g.strokeStyle=mixH(ink,side,.3);g.lineWidth=Math.max(.7,r*.08)*pw*2;if(pt!=='d')g.stroke(roots);if(pt!=='r')g.stroke(disc);
+ if(pt!=='d'){g.fillStyle=mixH(wd,'#000000',.1);g.fill(roots);g.save();g.clip(roots);g.translate(lx*r*.12,ly*r*.12);g.globalAlpha=.5;g.fillStyle=lit;g.fill(roots);g.restore()}
+ if(pt==='r')return;if(!winter&&'mosw'.indexOf(T.kind)>=0&&nr){g.fillStyle=T.kind==='w'?'#6f7a3a':'#6f8f3e';g.globalAlpha=.5;for(let k=0;k<5;k++){const a=Math.atan2(ly,lx)+Math.PI+(rg(80+k)-.5)*2.4,d=r*(.9+.5*rg(90+k)),rr=r*(.14+.12*rg(100+k));g.beginPath();g.ellipse(cx+Math.cos(a)*d,cy+Math.sin(a)*d,rr*1.4,rr,a,0,7);g.fill()}g.globalAlpha=1}
  // the trunk: shaded on the side away from the sun, bark fissures round it, or a palm's ringed trunk
  g.fillStyle=side;g.fill(disc);g.save();g.clip(disc);g.fillStyle=wd;g.beginPath();g.arc(cx+lx*r*.18,cy+ly*r*.18,r*.85,0,7);g.fill();g.fillStyle=lit;g.beginPath();g.arc(cx+lx*r*.4,cy+ly*r*.4,r*.45,0,7);g.fill();
  g.strokeStyle=mixH(side,'#000000',.35);g.globalAlpha=.55;g.lineWidth=Math.max(.5,r*.05);g.beginPath();
@@ -99,14 +100,17 @@ function trunkArt(g,p,cx,cy,r,lx,ly,T,winter,sp){const rg=k=>hash(p.sd,k,11),ink
  else for(let k=0;k<14;k++){const a=k/14*6.283+rg(50+k)*.3,r0=r*(.25+.35*rg(60+k));g.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);g.lineTo(cx+Math.cos(a+.08)*r,cy+Math.sin(a+.08)*r)}
  g.stroke();g.restore();
  if(winter){g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.ellipse(cx+lx*r*.25,cy+ly*r*.25,r*.45,r*.35,0,0,7);g.fill()}}
-function natTrunks(c,z,ox,oy,x0,y0,x1,y1){const LA=+$('#la').value*Math.PI/180,lx=Math.cos(LA),ly=Math.sin(LA),tf=c.getTransform?c.getTransform():null,sc=tf?Math.hypot(tf.a,tf.b)||1:1,zq=Math.pow(2,Math.ceil(Math.log2(z*sc)-1e-6));
+function natTrunks(c,z,ox,oy,x0,y0,x1,y1,pt){// pt as in trunkArt: roots go under the undergrowth, the trunk discs over the shadows
+ const LA=+$('#la').value*Math.PI/180,lx=Math.cos(LA),ly=Math.sin(LA),tf=c.getTransform?c.getTransform():null,sc=tf?Math.hypot(tf.a,tf.b)||1:1,zq=Math.pow(2,Math.ceil(Math.log2(z*sc)-1e-6));
  for(const p of PR){if(p.t!=='t'||p.x<x0-2||p.x>=x1+2||p.y<y0-2||p.y>=y1+2)continue;const px=ox+p.x*z,py=oy+p.y*z,sp=treeSpecies(p),bi=bAt(p.x,p.y)||0,T=TB(bi),winter=seasonOf(T)==='w',{vi,sq,q}=pvar(p),aq=aqOf(p),
-   f=sp==='p'?.12:sp==='x'?.11:.17,key='K'+sp+'|'+sq+'|'+vi+'|'+bi+(winter?'w':'')+'|'+$('#pol').value+'|'+aq;let o=SPC.m.get(key);
-  if(!o){const r=sq*z*TRF*f,E=r*3.4+3,n=Math.ceil(2*E*zq/z);if(n>1024){drawRot(c,p,px,py,lx,ly,(g,X,Y,Lx,Ly)=>trunkArt(g,q,X,Y,p.s*z*TRF*f,Lx,Ly,T,winter,sp));continue}
-   const [Lx,Ly]=rotL(lx,ly,aq*AQ),cv2=document.createElement('canvas');cv2.width=cv2.height=Math.max(1,n);const g=SCTX(cv2);g.scale(n/(2*E),n/(2*E));trunkArt(g,q,E,E,r,Lx,Ly,T,winter,sp);wcSprite(g,n,Lx,Ly,T,'ink');o={cs:cv2,Em:E/z};SPC.m.set(key,o)}
+   f=sp==='p'?.12:sp==='x'?.11:.17,key='K'+sp+'|'+sq+'|'+vi+'|'+bi+(winter?'w':'')+'|'+$('#pol').value+'|'+aq+(pt||'');let o=SPC.m.get(key);
+  if(!o){const r=sq*z*TRF*f,E=r*3.4+3,n=Math.ceil(2*E*zq/z);if(n>1024){drawRot(c,p,px,py,lx,ly,(g,X,Y,Lx,Ly)=>trunkArt(g,q,X,Y,p.s*z*TRF*f,Lx,Ly,T,winter,sp,pt));continue}
+   const [Lx,Ly]=rotL(lx,ly,aq*AQ),cv2=document.createElement('canvas');cv2.width=cv2.height=Math.max(1,n);const g=SCTX(cv2);g.scale(n/(2*E),n/(2*E));trunkArt(g,q,E,E,r,Lx,Ly,T,winter,sp,pt);wcSprite(g,n,Lx,Ly,T,'ink');o={cs:cv2,Em:E/z};SPC.m.set(key,o)}
   drawSpr(c,o.cs,px,py,o.Em*z*p.s/sq,p.a||0)}}
 // Underbrush: undergrowth squares and bush props merge into leafy masses. Built once per change in map units, in 16x16 tiles.
-function brushGeo(LX,LY){const F=brushGeo,{r,b}=S;let h=0;for(let i=0;i<r.length;i++)if(r[i]===4)h=(h*31+i*7+b[i]+1)|0;
+function brushGeo(LX,LY){const F=brushGeo,{r,b,e}=S;let h=0;for(let i=0;i<r.length;i++){if(r[i]===4)h=(h*31+i*7+b[i]+1)|0;h=(h*7+e[i])|0}
+ const TG=trailGeo(),TP=TG?TG.pts:[];for(const q of TP)h=(h*13+Math.round(q[0]*50)+Math.round(q[1]*70))|0;
+ for(const p of PR)if(p.t==='t')h=(h*29+Math.round(p.x*97)+Math.round(p.y*89)*5+Math.round(p.s*50))|0;
  for(const p of PR)if(p.t==='b')h=(h*31+Math.round(p.x*97)+Math.round(p.y*89)*7+Math.round(p.s*50)+(p.sd&1023)+Math.round((p.a||0)*40)*11)|0;
  const key=[h,th.k,W,H,LX.toFixed(3),LY.toFixed(3)].join();if(F.k===key)return F.v;if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<300)return F.v;
  const TS=16,TW=Math.ceil(W/TS),TH_=Math.ceil(H/TS),tiles=new Map(),
@@ -114,11 +118,25 @@ function brushGeo(LX,LY){const F=brushGeo,{r,b}=S;let h=0;for(let i=0;i<r.length
   blob=(g,X,Y,R,sd)=>{const so=.13;g.sh.moveTo(X-LX*so+R,Y-LY*so);g.sh.arc(X-LX*so,Y-LY*so,R,0,7);g.ol.moveTo(X+R+.045,Y);g.ol.arc(X,Y,R+.045,0,7);g.bd.moveTo(X+R,Y);g.bd.arc(X,Y,R,0,7);
    const mx=X+LX*R*.18,my=Y+LY*R*.18,mr=R*.7;g.md.moveTo(mx+mr,my);g.md.arc(mx,my,mr,0,7);const hx=X+LX*R*.34,hy=Y+LY*R*.34,hr=R*.38;g.hi.moveTo(hx+hr,hy);g.hi.arc(hx,hy,hr,0,7);
    for(let k=0;k<5;k++){const a=hash(sd,k,71)*6.283,d=Math.sqrt(hash(sd,k,72))*R*.8,ex=X+Math.cos(a)*d,ey=Y+Math.sin(a)*d,l=R*.16,P_=k%2?g.lk:g.ll;P_.moveTo(ex+l,ey);P_.ellipse(ex,ey,l,l*.45,hash(sd,k,73)*3.14,0,7)}};
+ // Bushes keep clear of tree trunks (the canopy still covers them), of the middle of footpaths (they may overhang the edges) and of
+ // height steps of 5 ft or more, so none sit across a ledge or cliff:
+ // a blob that would reach a trunk or a step shrinks, and one left too small is dropped.
+ const TK=new Map();for(const p of PR){if(p.t!=='t')continue;const k=(p.y|0)*W+(p.x|0);let l=TK.get(k);if(!l)TK.set(k,l=[]);l.push(p)}
+ // footpath samples, listed under every square within reach of them
+ const PK=new Map();for(const q of TP){for(let yy=Math.floor(q[1]-1);yy<=Math.floor(q[1]+1);yy++)for(let xx=Math.floor(q[0]-1);xx<=Math.floor(q[0]+1);xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;const k=yy*W+xx;let l=PK.get(k);if(!l)PK.set(k,l=[]);l.push(q)}}
+ const fit=(X,Y,R)=>{const cx=Math.floor(X),cy=Math.floor(Y);if(cx<0||cy<0||cx>=W||cy>=H)return 0;const e0=e[cy*W+cx];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;
+   if((dx||dy)&&Math.abs(e[ny*W+nx]-e0)>=2){const qx=dx<0?X-cx:dx>0?cx+1-X:0,qy=dy<0?Y-cy:dy>0?cy+1-Y:0;R=Math.min(R,(dx&&dy?Math.hypot(qx,qy):dx?qx:qy)-.18)}
+   const l=TK.get(ny*W+nx);if(l)for(const p of l)R=Math.min(R,Math.hypot(X-p.x,Y-p.y)-p.s*TRF*.17*1.35-.05)}
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(Math.abs(dx)<2&&Math.abs(dy)<2)continue;const l=TK.get((cy+dy)*W+cx+dx);if(l&&cx+dx>=0&&cx+dx<W)for(const p of l)R=Math.min(R,Math.hypot(X-p.x,Y-p.y)-p.s*TRF*.17*1.35-.05)}
+  const pl=PK.get(cy*W+cx);if(pl)for(const q of pl)R=Math.min(R,Math.hypot(X-q[0],Y-q[1])-q[2]*.55);
+  return R<.1?0:R},
+  blobF=(g,X,Y,R,sd)=>{R=fit(X,Y,R);if(R)blob(g,X,Y,R,sd)};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(r[i]!==4)continue;const g=grp(x,y,TB(b[i]));
-  blob(g,x+.5+(hash(x,y,701)-.5)*.2,y+.5+(hash(x,y,702)-.5)*.2,.36+.1*hash(x,y,703),x*31+y*7);
-  for(let k=0;k<3;k++)blob(g,x+.12+.76*hash(x,y,710+k),y+.12+.76*hash(x,y,720+k),.26+.16*hash(x,y,730+k),x*131+y*17+k)}
+  blobF(g,x+.5+(hash(x,y,701)-.5)*.2,y+.5+(hash(x,y,702)-.5)*.2,.36+.1*hash(x,y,703),x*31+y*7);
+  for(let k=0;k<3;k++)blobF(g,x+.12+.76*hash(x,y,710+k),y+.12+.76*hash(x,y,720+k),.26+.16*hash(x,y,730+k),x*131+y*17+k)}
  for(const p of PR){if(p.t!=='b')continue;const bi=b[cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1)],g=grp(p.x,p.y,TB(bi)),R=p.s*.36;
-  blob(g,p.x,p.y,R*.75,p.sd);for(let k=0;k<3;k++){const a=hash(p.sd,k,740)*6.283+(p.a||0),d=R*.4;blob(g,p.x+Math.cos(a)*d,p.y+Math.sin(a)*d,R*(.5+.15*hash(p.sd,k,741)),p.sd+k*7)}}
+  blobF(g,p.x,p.y,R*.75,p.sd);for(let k=0;k<3;k++){const a=hash(p.sd,k,740)*6.283+(p.a||0),d=R*.4;blobF(g,p.x+Math.cos(a)*d,p.y+Math.sin(a)*d,R*(.5+.15*hash(p.sd,k,741)),p.sd+k*7)}}
  F.k=key;F.v={tiles,TW,TS};F.w=W;F.h=H;F.t=performance.now();return F.v}
 function drawBrush(c,z,ox,oy,x0,y0,x1,y1){const LA=+$('#la').value*Math.PI/180,{tiles,TW,TS}=brushGeo(Math.cos(LA),Math.sin(LA)),tl=[];
  for(let ty=Math.max(0,Math.floor((y0-2)/TS));ty<=Math.floor((y1+1)/TS);ty++)for(let tx=Math.max(0,Math.floor((x0-2)/TS));tx<=Math.min(TW-1,Math.floor((x1+1)/TS));tx++){const o=tiles.get(ty*TW+tx);if(o)tl.push(o)}

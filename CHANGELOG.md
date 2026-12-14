@@ -2,6 +2,16 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v45 — undergrowth around trunks, ledges and footpaths
+- Undergrowth (ground cover and bush props) now leaves a clear ring around each tree trunk, so with canopies hidden the
+  trunks stand in small clearings instead of under the bushes; with canopies shown the bushes still fill in beneath them.
+- Undergrowth is drawn over litter, footpaths and tree roots (with canopies hidden, the roots go under it and the trunk
+  on top). It keeps clear of the middle of a footpath and may overhang its edges.
+- Footpaths clear the ground cover they cross: tall grass, brambles, rocks and mud stop at the path's edge instead of
+  the path lying flat on top of them.
+- Undergrowth no longer spreads across a height step of 5 ft or more: bushes near a ledge or cliff shrink to stay on
+  their own level, and ones left too small are dropped.
+
 ## v44 — height numbers, invert heights
 - GM overlay ▸ Show ▸ Every square: each square's height in feet, small, in its top-left corner (shown from a
   moderate zoom in; left out of exports like the rest of the overlay when you choose so).

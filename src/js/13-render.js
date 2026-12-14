@@ -119,7 +119,10 @@ function draw(c,z,ox,oy,x0,y0,x1,y1,G){
    if(hash(x,y,320)>.72&&waterF(x+.25+hash(x,y,321)*.5,y+.25+hash(x,y,322)*.5)>.66){const lx=px+(.25+hash(x,y,321)*.5)*z,ly=py+(.25+hash(x,y,322)*.5)*z,lr=z*.13;c.globalAlpha=.9;c.fillStyle=mixX(PC.w.bu[0],PC.w.bu[1],.4);c.beginPath();c.arc(lx,ly,lr,.35,6.0);c.lineTo(lx,ly);c.closePath();c.fill();c.strokeStyle=mixH(PC.w.tr[0],th.ink,.4);c.lineWidth=Math.max(1,z*.02);c.stroke();c.strokeStyle=th.sw}}}
  c.restore();
  drawShore(c,z,ox,oy,x0,y0,x1,y1);
- drawRoads(c,z,ox,oy,x0,y0,x1,y1);drawCover(c,z,ox,oy,x0,y0,x1,y1);drawBrush(c,z,ox,oy,x0,y0,x1,y1);drawTrails(c,z,ox,oy);drawClutter(c,z,ox,oy,x0,y0,x1,y1);
+ // footpaths, then the ground cover they cleared, litter, tree roots (with canopies hidden), and undergrowth over all of them
+ const noCan=G.notrees||$('#ncn').checked;
+ drawRoads(c,z,ox,oy,x0,y0,x1,y1);drawTrails(c,z,ox,oy);coverCut(c,z,ox,oy,L=>drawCover(L,z,ox,oy,x0,y0,x1,y1));drawClutter(c,z,ox,oy,x0,y0,x1,y1);
+ if(noCan)natTrunks(c,z,ox,oy,x0,y0,x1,y1,'r');drawBrush(c,z,ox,oy,x0,y0,x1,y1);
  // cliffs (fixed jaggedness 0.5, smoothing 3, light top rocks, height tint 0.6)
  const sg=cliffSegs(x0,y0,x1,y1),cbc=bd=>mixH(th.cl,th.cl2,.36*(3-bd)/3);
  if($('#ssk').checked)slopeMarks(c,z,ox,oy,x0,y0,x1,y1);// ledges first: cliffs drawn over them win wherever they meet
@@ -128,8 +131,8 @@ function draw(c,z,ox,oy,x0,y0,x1,y1,G){
  if(G.on&&G.ly==='u')drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);
  if(!G.noshadow)drawShadows(c,z,ox,oy,x0,y0,x1,y1);
  if(G.on&&(G.ly||'a')==='a')drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);
- // with canopies hidden (Look option, or the VTT ground layer) trees show as trunks and roots; their shadows stay
- const noCan=G.notrees||$('#ncn').checked;drawProps(c,z,ox,oy,x0,y0,x1,y1,'notrees');if(noCan)natTrunks(c,z,ox,oy,x0,y0,x1,y1);drawWalls(c,z,ox,oy,x0,y0,x1,y1);drawRoofs(c,z,ox,oy,x0,y0,x1,y1,G);if(!noCan)drawProps(c,z,ox,oy,x0,y0,x1,y1,'trees');// tree canopies overhang walls
+ // with canopies hidden (Look option, or the VTT ground layer) trees show as trunks and roots: the roots under the undergrowth above, the trunks here; their shadows stay
+ drawProps(c,z,ox,oy,x0,y0,x1,y1,'notrees');if(noCan)natTrunks(c,z,ox,oy,x0,y0,x1,y1,'d');drawWalls(c,z,ox,oy,x0,y0,x1,y1);drawRoofs(c,z,ox,oy,x0,y0,x1,y1,G);if(!noCan)drawProps(c,z,ox,oy,x0,y0,x1,y1,'trees');// tree canopies overhang walls
  if(G.on&&G.ly==='t')drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);drawPaper(c,z,ox,oy,x0,y0,x1,y1);grade(c,z,ox,oy,x0,y0,x1,y1);drawGlow(c,z,ox,oy,x0,y0,x1,y1);if(!G.nowx)drawWeather(c,z,ox,oy,x0,y0,x1,y1);
  gmOverlay(c,z,ox,oy,x0,y0,x1,y1,G,sg)}
 // Grid lines in one of five styles. Dashes are centred on each square's edge so corners stay open; hand-drawn lines waver slightly.

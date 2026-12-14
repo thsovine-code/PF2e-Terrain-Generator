@@ -32,11 +32,11 @@ function trailGeo(){const F=trailGeo,C=S.c;let h=0;for(let i=0;i<C.length;i++)if
  // Trail squares are linked into chains (diagonal steps only where no straight neighbour links them), smoothed into curves, and their
  // free ends reach into a neighbouring road or up to a door so footpaths join what they serve.
  const tr=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&(C[y*W+x]&16),pt=(x,y)=>[x+.5+(hash(x,y,2100)-.5)*.3,y+.5+(hash(x,y,2101)-.5)*.3],P=new Path2D(),dots=new Path2D(),
-  body=new Path2D(),bald=new Path2D(),scuff=new Path2D(),peb=new Path2D(),pebH=new Path2D(),isle=new Path2D(),tuft=new Path2D();let any=false;
+  body=new Path2D(),bald=new Path2D(),scuff=new Path2D(),peb=new Path2D(),pebH=new Path2D(),isle=new Path2D(),tuft=new Path2D();let any=false;const pts=[];
  const nbs=(x,y)=>{const o=[];for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]])if(tr(x+dx,y+dy))o.push([x+dx,y+dy]);for(const [dx,dy] of [[1,1],[-1,1],[1,-1],[-1,-1]])if(tr(x+dx,y+dy)&&!tr(x+dx,y)&&!tr(x,y+dy))o.push([x+dx,y+dy]);return o},
   K=(x,y)=>y*W+x,used=new Set(),ek=(a,b)=>a<b?a+','+b:b+','+a,chains=[];
  const walk=(x,y,nx,ny)=>{const P_=[[x,y],[nx,ny]];used.add(ek(K(x,y),K(nx,ny)));let px=x,py=y,cx=nx,cy=ny;for(;;){const n=nbs(cx,cy);if(n.length!==2)break;const q=n.find(([a,b])=>!(a===px&&b===py)&&!used.has(ek(K(cx,cy),K(a,b))));if(!q)break;used.add(ek(K(cx,cy),K(q[0],q[1])));P_.push(q);px=cx;py=cy;cx=q[0];cy=q[1]}return P_};
- for(const pass of [0,1])for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!tr(x,y))continue;any=true;const n=nbs(x,y);if(!n.length){if(pass===0){const a=pt(x,y);dots.moveTo(a[0]+.2,a[1]);dots.ellipse(a[0],a[1],.2,.14,hash(x,y,2106)*3,0,7)}continue}
+ for(const pass of [0,1])for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!tr(x,y))continue;any=true;const n=nbs(x,y);if(!n.length){if(pass===0){const a=pt(x,y);dots.moveTo(a[0]+.2,a[1]);dots.ellipse(a[0],a[1],.2,.14,hash(x,y,2106)*3,0,7);pts.push([a[0],a[1],.18])}continue}
   if(pass===0&&n.length===2)continue;for(const [a,b] of n)if(!used.has(ek(K(x,y),K(a,b))))chains.push(walk(x,y,a,b))}
  const reach=(x,y,from)=>{// where a free end should stretch to: a door in its square's edge, else into a road square next to it
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H||!S.f[Y*W+X])continue;const v=dx?S.vw[y*(W+1)+(dx>0?x+1:x)]:S.hw[(dy>0?y+1:y)*W+x];if(v&4)return[x+.5+dx*.5,y+.5+dy*.5]}
@@ -49,7 +49,7 @@ function trailGeo(){const F=trailGeo,C=S.c;let h=0;for(let i=0;i<C.length;i++)if
   if(R_.length<2)R_.push(Q[Q.length-1]);const n=R_.length,Lf=[],Rt=[],sd=Math.round(R_[0][0]*97+R_[0][1]*131);
   for(let k=0;k<n;k++){const a=R_[Math.max(0,k-1)],b=R_[Math.min(n-1,k+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;const nx=-ty,ny=tx,[X,Y]=R_[k],s_=k*.07,
     w=.15+.1*vn(s_*.8,sd*.01,2120)+.05*vn(s_*2.6,sd*.01,2121),end=Math.min(1,.55+k*.1,.55+(n-1-k)*.1),wl=w*end*(.8+.4*vn(s_*4.5,sd*.01,2122)+.1*hash(k,sd,2125)),wr=w*end*(.8+.4*vn(s_*4.5,sd*.01,2123)+.1*hash(k,sd,2126)),wob=(vn(s_*1.4,sd*.01,2124)-.5)*.08;
-   Lf.push([X+nx*(wl+wob),Y+ny*(wl+wob)]);Rt.push([X-nx*(wr-wob),Y-ny*(wr-wob)]);const hk=j=>hash(k,sd,2130+j);
+   Lf.push([X+nx*(wl+wob),Y+ny*(wl+wob)]);Rt.push([X-nx*(wr-wob),Y-ny*(wr-wob)]);if(k%3===0)pts.push([X,Y,Math.max(wl,wr)]);const hk=j=>hash(k,sd,2130+j);
    if(hk(0)<.09){const r=.025+.045*hk(1),of=(hk(2)-.5)*w*.8;bald.moveTo(X+nx*of+r,Y+ny*of);bald.ellipse(X+nx*of,Y+ny*of,r*1.6,r,Math.atan2(ty,tx),0,7)}
    if(hk(3)<.16){const of=(hk(4)-.5)*w*1.1,ln=.04+.06*hk(5),ax=X+nx*of,ay=Y+ny*of,ang=Math.atan2(ty,tx)+(hk(6)-.5)*.7;scuff.moveTo(ax,ay);scuff.lineTo(ax+Math.cos(ang)*ln,ay+Math.sin(ang)*ln)}
    if(hk(7)<.1){const of=(hk(8)-.5)*w*1.7,r=.014+.022*hk(9),ax=X+nx*of,ay=Y+ny*of;for(let j=0;j<5;j++){const an=(j+hk(10+j)*.6)/5*6.283,rj=r*(.7+.5*hk(15+j)),qx=ax+Math.cos(an)*rj,qy=ay+Math.sin(an)*rj;j?peb.lineTo(qx,qy):peb.moveTo(qx,qy)}peb.closePath();pebH.moveTo(ax+r*.6,ay-r*.3);pebH.arc(ax+r*.25,ay-r*.3,r*.35,0,7)}
@@ -57,7 +57,7 @@ function trailGeo(){const F=trailGeo,C=S.c;let h=0;for(let i=0;i<C.length;i++)if
    for(const sd2 of [1,-1])if(hk(31+sd2)<.22){const ew=sd2>0?wl+wob:wr-wob,ex=X+nx*ew*sd2,ey=Y+ny*ew*sd2,ln=.05+.07*hk(33+sd2),an=(hk(35+sd2)-.5)*.9,ix=-nx*sd2,iy=-ny*sd2,cs=Math.cos(an),sn=Math.sin(an);
     tuft.moveTo(ex-ix*.03,ey-iy*.03);tuft.lineTo(ex+(ix*cs-iy*sn)*ln,ey+(ix*sn+iy*cs)*ln)}}
   body.moveTo(Lf[0][0],Lf[0][1]);for(let k=1;k<n;k++)body.lineTo(Lf[k][0],Lf[k][1]);for(let k=n-1;k>=0;k--)body.lineTo(Rt[k][0],Rt[k][1]);body.closePath()}
- F.k=key;F.v=any?{P,dots,body,bald,scuff,peb,pebH,isle,tuft}:null;return F.v}
+ F.k=key;F.v=any?{P,dots,body,bald,scuff,peb,pebH,isle,tuft,pts}:null;return F.v}
 // Roads: dirt and stone roads painted with the path tool carry a flag (bit 32 of S.c). Their centrelines are found by thinning the road
 // squares, then dirt roads get two wheel ruts and a grassy crown, stone roads loose cobbles, and both get grass creeping over worn edges.
 function roadGeo(){const F=roadGeo,C=S.c,{t,b}=S;let h=0;for(let i=0;i<C.length;i++)if(C[i]&32)h=(h*31+i*3+t[i]+b[i]*5+7)|0;const key=h+':'+W+'x'+H+':'+th.k;if(F.k===key)return F.v;
@@ -199,3 +199,12 @@ function natSlopeLines(){const F=natSlopeLines,{e,t}=S;let h=0;for(let i=0;i<e.l
   LVN.set(L,{sig,lines:out.slice(o0)})}
  F.lv=LVN;F.k=key;F.v=out;F.w=W;F.h=H;F.t=performance.now();return out}
 function setRough(i,v){const o=S.r[i];if(v===3&&o!==3&&S.t[i]<3)S.e[i]=cl(S.e[i]-1,-8,24);else if(o===3&&v!==3)S.e[i]=cl(S.e[i]+1,-8,24);S.r[i]=v}
+
+// Footpaths clear the ground cover they cross: cover is drawn into a layer, the trail band (and its rim) is erased from it, and the
+// layer is laid over the trail, so tall grass, rocks or mud end at the path's edge instead of the path lying flat on top of them.
+function coverCut(c,z,ox,oy,draw){const G=trailGeo(),cv=c.canvas;if(!G||!cv||!cv.width){draw(c);return}
+ const F=coverCut;if(!F.l||F.l.width!==cv.width||F.l.height!==cv.height){F.l=document.createElement('canvas');F.l.width=cv.width;F.l.height=cv.height;F.g=F.l.getContext('2d')}
+ const L=F.g,tf=c.getTransform();L.setTransform(1,0,0,1,0,0);L.globalCompositeOperation='source-over';L.globalAlpha=1;L.filter='none';L.clearRect(0,0,cv.width,cv.height);L.setTransform(tf);draw(L);
+ L.save();L.globalCompositeOperation='destination-out';L.translate(ox,oy);L.scale(z,z);L.lineJoin='round';L.lineCap='round';L.fillStyle=L.strokeStyle='#000';
+ L.fill(G.body);L.fill(G.dots);L.lineWidth=Math.max(2.5,z*.06)/z;L.stroke(G.body);L.stroke(G.dots);L.restore();
+ c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.filter='none';c.drawImage(F.l,0,0);c.restore()}
