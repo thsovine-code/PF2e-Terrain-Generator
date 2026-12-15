@@ -123,11 +123,16 @@ const SC2={swamp:[['hills',18,1],['lake',6,5],['rivr',10,2],['mud',8,0],['outpos
  village:[['hills',22,1],['village',0,3],['hedges',0,2],['prp',10,5],['scat',10,1],...TAIL('open',0)],
  town:[['hills',28,1],['town',0,3],['prp',12,2],['scat',12,1],...TAIL('open',0)],
  hvillage:[['village',0,3,'hill'],['hedges',0,2],['prp',10,5],['scat',10,1],...TAIL('open',0)],
- htown:[['town',0,3,'hill'],['prp',12,2],['scat',12,1],...TAIL('open',0)]};
-// Look per scene: [theme, terrain style, time of day, season, weather]
+ htown:[['town',0,3,'hill'],['prp',12,2],['scat',12,1],...TAIL('open',0)],
+ cliff:[['cliff',0,3],['prp',7,2],['scat',8,1],...TAIL('rock',0)],
+ seafort:[['seafort',0,3],['prp',12,3],...TAIL('open',0)],
+ pfort:[['hills',16,2],['pfort',0,3],['prp',12,3],['scat',10,1],...TAIL('rock',2)],
+ harbour:[['harbour',0,3],['prp',8,2],...TAIL('open',0)]};
+// Look per scene: [theme, terrain style, time of day, season, weather, chasm style]
 const SLOOK={forest:['meadow',.5],gorge:['meadow',.35],swamp:['swamp',.6],cave:['mountain',.3,'n'],mount:['mountain',.6],canyon:['badlands',.4],ruins:['meadow',.2],quarry:['mountain',.3],cross:['meadow',.3],
  camp:['meadow',.4],hill:['meadow',.3],bones:['badlands',.35],ford:['meadow',.4],pass:['mountain',.45,'d','w'],
- fort:['meadow',.4],castle:['meadow',.3],ambush:['meadow',.45],grave:['meadow',.3,'k',0,'fog'],cove:['meadow',.4],farm:['meadow',.3],village:['meadow',.3],town:['meadow',.25],hvillage:['meadow',.3],htown:['meadow',.25]};
+ fort:['meadow',.4],castle:['meadow',.3],ambush:['meadow',.45],grave:['meadow',.3,'k',0,'fog'],cove:['meadow',.4],farm:['meadow',.3],village:['meadow',.3],town:['meadow',.25],hvillage:['meadow',.3],htown:['meadow',.25],
+ cliff:['meadow',.45,'d',0,0,'1'],seafort:['meadow',.35],pfort:['meadow',.4],harbour:['meadow',.3]};
 // Notes per scene for prep: the fiction, where enemies hold ground, the ways in with their costs and rewards, and a scene rule.
 const SNOTE={
  forest:'Woods cut by a stream, knolls in the outer band. Enemies hold the trees round the middle, skirmishers on a knoll. Ways in: through undergrowth (slow, hidden) or down an open lane (fast, exposed). Rule idea: a wildfire spreads a few squares each round.',
@@ -153,7 +158,11 @@ const SNOTE={
  hvillage:'A village on a hillside: 5 ft banks between garden terraces and one taller scarp, with stone steps where the lanes climb it. Fruit trees in the yards, a great tree on the green. Enemies hold the upper terrace and shoot down the steps. Ways in: up the steps (a chokepoint, exposed), climb the scarp (Athletics, quick) or round by the gentle banks (long). Rule idea: a cart breaks loose and rolls down the main lane.',
  htown:'A town built up a hill in 10 ft terraces (20 ft for higher-level parties), sometimes crowned by the market square. Streets climb by stairways; houses stand on each terrace with trees along the edges. Every building is editable in Buildings ▸ Edit. Enemies hold the stair heads and the windows above them. Ways in: the stairways (chokepoints), climbing a terrace wall (Athletics, exposed) or by back doors with steps to the next level. Rule idea: anyone at the lip of a terrace has standard cover against attacks from below.',
  town:'Close-packed stone town houses, shops, a guardhouse and a manor round a cobbled market square with stalls. Alleys between buildings are tight chokepoints; streets are long open lanes. Every building is editable in Buildings ▸ Edit. Ways in: the main streets (fast, watched), the alleys (narrow, hidden) or through the buildings themselves. Rule idea: the watch arrives up one street after a few rounds.',
- cave:'Caverns round an underground lake. Enemies in side passages and on ledges by the water. Ways in: the main passage (fast, watched) or side tunnels (narrow, slow). Rule idea: light is scarce and the far shore stays dark.'};
+ cave:'Caverns round an underground lake. Enemies in side passages and on ledges by the water. Ways in: the main passage (fast, watched) or side tunnels (narrow, slow). Rule idea: light is scarce and the far shore stays dark.',
+ cliff:'A road along a ledge between a sheer drop and cliffs, a railing on the edge (broken in places), a shrine cut into the rock with stairs up beside it. Enemies on the cliff tops and in the shrine. Ways in: along the road (fast, exposed, a fallen boulder to pass), up the stairs or the faces (Athletics). Rule idea: a creature shoved through a gap in the railing goes over the edge unless it succeeds at a Reflex save to grab the lip.',
+ seafort:'A castle on a rocky islet, walls rising from a narrow shore, a long timber bridge to the mainland and a jetty at the back. Enemies on the walls and towers, archers covering the bridge. Ways in: over the bridge (a long, exposed chokepoint), by boat to the jetty or the shore (Athletics to swim, slow), or up the walls from the water. Rule idea: the tide comes in after a few rounds and the shore under the walls floods.',
+ pfort:'A castle on a mesa ringed by cliffs, a terrace part way down and a switchback road up. Enemies on the walls, sentries on the terrace above the ramps. Ways in: up the switchback (long, under fire the whole way), or climb the cliffs to the terrace and the top (Athletics, two climbs). Rule idea: defenders roll rocks down the ramps; anyone on a ramp makes a Reflex save or is knocked prone and slides back.',
+ harbour:'A quay along the sea with piers running out, boats tied up, cargo stacked by a row of warehouses. Enemies among the crates and in the warehouses, a lookout on a pier. Ways in: along the quay road (open), through the alleys (narrow, hidden), or by boat to a pier. Rule idea: a stack of crates can be toppled onto a square next to it (Athletics), making it difficult terrain and knocking those there prone.'};
 const snoteUI=()=>{const n=$('#snote');if(n)n.textContent=SNOTE[$('#gsn').value]||''};
 // Scene sliders: height variation, water and difficult terrain, 0 to 2 (1 is the scene as designed). They only act while a
 // scene is being generated (SCN), so the manual Build generators keep their own Scale and Amount.

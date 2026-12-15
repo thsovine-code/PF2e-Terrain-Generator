@@ -1,7 +1,8 @@
 // Generated walls never sit on or run across a cliff. A wall along a drop of 7.5 ft or more is removed (the cliff already
 // does its job), and where a wall line meets a cliff it stops a square short on the high side rather than running down the
-// face. Walls beside floors (watchtowers, buildings) are left alone, and hand-painted walls are never touched.
-function wallFix(){const {e}=S,cliff=(a,b)=>!S.f[a]&&!S.f[b]&&Math.abs(e[a]-e[b])>=CLF,hi=(a,b)=>cliff(a,b)&&e[a]>e[b],kill=[];
+// face. Walls beside floors (watchtowers, buildings) or along a chasm (a railing at the edge) are left alone, and
+// hand-painted walls are never touched.
+function wallFix(){const {e}=S,cliff=(a,b)=>!S.f[a]&&!S.f[b]&&S.t[a]!==5&&S.t[b]!==5&&Math.abs(e[a]-e[b])>=CLF,hi=(a,b)=>cliff(a,b)&&e[a]>e[b],kill=[];
  for(const k of new Set(GEN.hw)){if(!S.hw[k])continue;const x=k%W,y=k/W|0;if(y<1||y>=H)continue;const A=(y-1)*W+x,B=y*W+x;
   if(cliff(A,B)){kill.push(['h',k]);continue}
   for(const dx of [-1,1]){const X=x+dx;if(X<0||X>=W)continue;if(hi(A,(y-1)*W+X)||hi(B,y*W+X)){kill.push(['h',k]);break}}}
@@ -11,9 +12,10 @@ function wallFix(){const {e}=S,cliff=(a,b)=>!S.f[a]&&!S.f[b]&&Math.abs(e[a]-e[b]
  for(const [d,k] of kill)(d==='h'?S.hw:S.vw)[k]=0;return kill.length}
 function clearStruct(){GEN.hw.forEach(i=>{if(i<S.hw.length)S.hw[i]=0});GEN.vw.forEach(i=>{if(i<S.vw.length)S.vw[i]=0});ST=ST.filter(q=>!GEN.st.some(g=>g.x===q.x&&g.y===q.y));GEN={hw:[],vw:[],st:[]}}
 // A scene that brings its own season (Frozen pass: winter) hands it back to summer when the next scene has none.
-let lookSsn=false,lookWx=false;
+let lookSsn=false,lookWx=false,lookChs=false;
 function applyLook(nm){const L=SLOOK[nm];if(!L||!$('#scl').checked)return;$('#thm').value=L[0];$('#tod').value=L[2]||'d';if(L[3]){$('#ssn').value=L[3];lookSsn=true}else if(lookSsn){$('#ssn').value='s';lookSsn=false}
- if(L[4]){$('#wx').value=L[4];lookWx=true}else if(lookWx){$('#wx').value='none';lookWx=false}wxUI();setTheme();$('#sty').value=L[1]}
+ if(L[4]){$('#wx').value=L[4];lookWx=true}else if(lookWx){$('#wx').value='none';lookWx=false}
+ if(L[5]){$('#chs').value=L[5];lookChs=true}else if(lookChs){$('#chs').value='0';lookChs=false}wxUI();setTheme();$('#sty').value=L[1]}
 // Biomes a generator painted carry flag 1024 in S.g, so the next scene can take them away again.
 // Buildings a scene made go with it; ones drawn by hand are taken down first and put up again on the new ground afterwards.
 // o (for combined scenes, 25b-combine): list, a recipe in place of SC2[nm]; sd, the seed; noPush, part of a bigger undo step;

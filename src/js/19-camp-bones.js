@@ -1,8 +1,8 @@
 // ===== Camp and bone props =====
 // Tents, carts, crates, barrels and fire pits for camps; giant ribcages, monster skulls and scattered bones for boneyards.
 // Inked vectors in the map's style, shaded from the sun direction, rotated by p.a (radians), casting shadows like other props.
-const CAMP='TCXBFRKOGYWVE',isCamp=p=>p.t.length===1&&CAMP.indexOf(p.t)>=0,
- campR=p=>p.s*({T:1.5,C:1.3,X:.38,B:.3,F:.55,R:2.4,K:1.3,O:.45,G:.35,Y:.5,W:3.2,V:1.1,E:.55}[p.t]||.4),
+const CAMP='TCXBFRKOGYWVEAN',isCamp=p=>p.t.length===1&&CAMP.indexOf(p.t)>=0,
+ campR=p=>p.s*({T:1.5,C:1.3,X:.38,B:.3,F:.55,R:2.4,K:1.3,O:.45,G:.35,Y:.5,W:3.2,V:1.1,E:.55,A:1.15,N:.32}[p.t]||.4),
  BONE=['#ebe2cb','#c2b190'],
  litC=(col,f,lk)=>f>0?mixH(col,'#fff8e6',Math.min(.5,f*(.12+.3*lk))):mixH(col,'#000000',Math.min(.5,-f*(.1+.28*lk)));
 // Ribs of a giant ribcage in the prop's own frame (spine along y, head toward -y): [x0,y0,cx,cy,x1,y1,w0,w1] each.
@@ -168,10 +168,30 @@ function campArt(c,p,z,ox,oy,lx,ly,lk){const a=p.a||0,ca=Math.cos(a),sa=Math.sin
   c.lineWidth=ow*1.6;c.strokeStyle=ink;c.stroke(sl);c.fillStyle=litC(cv,.2,lk);c.fill(sl);c.save();c.clip(sl);c.strokeStyle=mixX(cv,'#5a4a30',.4);c.globalAlpha=.5;c.lineWidth=ow*.7;for(let k=0;k<5;k++){const [x,y]=pt(.48+k*.09);ln(x,y-1,x+ms*.18,y+1)}c.restore();
   c.strokeStyle=ink;c.lineWidth=.16+ow*2;ln(mx0,my0,mx1,my1);c.strokeStyle=litC(wd,.25,lk);c.lineWidth=.16;ln(mx0,my0,mx1,my1);c.fillStyle=ink;c.beginPath();c.arc(mx0,my0,.14,0,7);c.fill();
   if(win){c.save();c.clip(dkp);c.globalAlpha=.55;c.fillStyle='#ffffff';c.fill(dkp);c.restore()}}
+ else if(t==='A'){// rowboat: hull along y, bow toward -y, planked inside, thwarts across, a pair of oars shipped along it
+  const L=1.25,Wd=.46,dk=mixX(wd,'#000000',.45),lt=mixX(wd,'#f0dcc0',.2),hp=(P,k)=>{P.moveTo(0,-L*k);P.bezierCurveTo(Wd*k*.95,-L*k*.55,Wd*k,L*k*.3,Wd*k*.8,L*k*.92);P.quadraticCurveTo(0,L*k*1.03,-Wd*k*.8,L*k*.92);P.bezierCurveTo(-Wd*k,L*k*.3,-Wd*k*.95,-L*k*.55,0,-L*k);P.closePath()},
+   hull=new Path2D(),inn=new Path2D();hp(hull,1);hp(inn,.8);
+  shapeLit(hull,litC(mixX(wd,'#000000',.12),-.3,lk),litC(lt,.45,lk),-.07);c.lineWidth=ow*1.8;c.strokeStyle=ink;c.stroke(hull);
+  c.fillStyle=mixX(wd,'#000000',.28);c.fill(inn);c.save();c.clip(inn);c.strokeStyle=dk;c.globalAlpha=.55;c.lineWidth=ow*.6;for(const x of [-.2,-.07,.07,.2])ln(x,-L,x*1.1,L);
+  c.globalAlpha=.3;c.fillStyle='#000000';c.translate(-Lx*.08,-Ly*.08);c.fill(inn);c.restore();c.lineWidth=ow;c.strokeStyle=ink;c.stroke(inn);
+  for(const [y,hw] of [[-.42,.27],[.18,.35],[.7,.3]]){c.beginPath();c.rect(-hw,y-.07,2*hw,.14);c.fillStyle=litC(lt,.3,lk);c.fill();c.lineWidth=ow*.8;c.strokeStyle=ink;c.stroke()}
+  if(rg(1)<.75)for(const sx of [-1,1]){const a0=-.8,a1=.78;c.strokeStyle=ink;c.lineWidth=.055+ow*2;ln(sx*.12,a0,sx*.17,a1);c.strokeStyle=lt;c.lineWidth=.055;ln(sx*.12,a0,sx*.17,a1);
+   c.beginPath();c.ellipse(sx*.175,a1+.13,.06,.17,sx*-.04,0,7);c.fillStyle=litC(lt,.2,lk);c.fill();c.lineWidth=ow;c.strokeStyle=ink;c.stroke()}
+  c.fillStyle='#3b3633';c.beginPath();c.arc(0,-L*.86,.04,0,7);c.fill();
+  if(win){c.save();c.clip(inn);c.globalAlpha=.6;c.fillStyle='#ffffff';c.fill(inn);c.restore();c.globalAlpha=1}}
+ else if(t==='N'){// stone lantern from above: a base slab, the square roof sloping up to a knob (each face lit by the sun), the light box glimpsed under the eaves
+  const st=win?'#cfd3d6':'#a9a59b',s0=.3,s1=.22,P=(x,y)=>[x,y];
+  c.beginPath();c.rect(-s1,-s1,2*s1,2*s1);c.fillStyle=litC(mixX(st,'#000000',.25),-.2,lk);c.fill();c.lineWidth=ow*1.2;c.strokeStyle=ink;c.stroke();
+  const cr=[[-s0,-s0],[s0,-s0],[s0,s0],[-s0,s0]],nm=[[0,-1],[1,0],[0,1],[-1,0]];
+  for(let k=0;k<4;k++){const a=cr[k],b=cr[(k+1)%4],f=nm[k][0]*Lx+nm[k][1]*Ly;poly([a,b,[0,0]]);c.fillStyle=litC(st,f*1.2,lk);c.fill()}
+  c.lineWidth=ow*.7;c.strokeStyle=mixH(ink,st,.3);for(const a of cr)ln(a[0],a[1],0,0);
+  c.beginPath();c.rect(-s0,-s0,2*s0,2*s0);c.lineWidth=ow*1.5;c.strokeStyle=ink;c.stroke();
+  c.beginPath();c.arc(0,0,.07,0,7);c.fillStyle=litC(st,.5,lk);c.fill();c.lineWidth=ow;c.stroke();
+  if(win){c.globalAlpha=.7;c.fillStyle='#ffffff';poly([[-s0*.8,-s0*.8],[s0*.8,-s0*.8],[s0*.8,s0*.8],[-s0*.8,s0*.8]]);c.fill();c.globalAlpha=1}}
  c.restore()}
 // Each camp prop is painted once into its own sprite (turned and lit as placed) and given the watercolour finish like the other props.
-const CEXT={T:2,C:2.25,X:.62,B:.45,F:.68,R:3.1,K:2.05,O:.62,G:.95,Y:.8,W:5,V:1.35,E:.82};
-function campProps(c,z,ox,oy,list,lx,ly,lk,zq){if(!list.length)return;const ord='WFEORKGYXBVCT';list.sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)||a.y-b.y);
+const CEXT={T:2,C:2.25,X:.62,B:.45,F:.68,R:3.1,K:2.05,O:.62,G:.95,Y:.8,W:5,V:1.35,E:.82,A:1.5,N:.45};
+function campProps(c,z,ox,oy,list,lx,ly,lk,zq){if(!list.length)return;const ord='WAFEORKGYNXBVCT';list.sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)||a.y-b.y);
  for(const p of list){const E=(CEXT[p.t]||1)*p.s*z+3,n=Math.ceil(2*E*zq/z);if(!zq||n>1024){campArt(c,p,z,ox,oy,lx,ly,lk);continue}
   const bi=bAt(p.x,p.y)||0,T=TB(bi),key=[p.t,p.sd,Math.round(p.s*100),(p.a||0).toFixed(3),bi,seasonOf(T),$('#pol').value,p.v,p.br,p.fr,p.nm,p.tl].join('|');
   const o=propSprite(p,key,()=>{const cv2=document.createElement('canvas');cv2.width=cv2.height=Math.max(1,n);const g=SCTX(cv2);g.scale(n/(2*E),n/(2*E));campArt(g,p,z,E-p.x*z,E-p.y*z,lx,ly,lk);wcSprite(g,n,lx,ly,T,'ink');return{cs:cv2,Em:E/z}});
@@ -190,10 +210,12 @@ function campOcc(p,solid){const a=p.a||0,ca=Math.cos(a),sa=Math.sin(a),s=p.s,t=p
  else if(t==='Y')box(-.35,.35,-.35,.35,2.2);
  else if(t==='V')box(-1,1,0,0,1);
  else if(t==='E'){for(let k=0;k<8;k++){const [x,y]=W2(Math.cos(k*.785)*.42,Math.sin(k*.785)*.42);solid(x,y,.12*s,1.1)}for(const sx of [-1,1]){const [x,y]=W2(sx*.6,0);solid(x,y,.08*s,2.4)}}
- else if(t==='W')box(-1.3,1.3,-3,2.3,(u,v)=>v<-2.2?1.6:2.2)}
+ else if(t==='W')box(-1.3,1.3,-3,2.3,(u,v)=>v<-2.2?1.6:2.2);
+ else if(t==='A')box(-.35,.35,-1,1,.5);
+ else if(t==='N'){const [x,y]=W2(0,0);solid(x,y,.26*s,2.2)}}
 // Fire light at dusk and night: a warm pool round each fire pit, drawn after the colour grade so it stays bright.
-function drawGlow(c,z,ox,oy,x0,y0,x1,y1){const t=$('#tod').value;if(t==='d')return;const L=PR.filter(p=>(p.t==='F'||p.t==='Fh'||p.t==='Fg')&&p.x>x0-6&&p.x<x1+6&&p.y>y0-6&&p.y<y1+6&&!(p.bid&&bRoofed(p.bid)));if(!L.length)return;const k=t==='n'?1:.6;c.save();c.globalCompositeOperation='screen';
- for(const p of L){const X=ox+p.x*z,Y=oy+p.y*z,R=z*(p.t==='F'?4.5:2.6)*p.s,g=c.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(255,196,120,${.6*k})`);g.addColorStop(.2,`rgba(255,160,80,${.32*k})`);g.addColorStop(.55,`rgba(255,130,60,${.1*k})`);g.addColorStop(1,'rgba(255,120,40,0)');c.fillStyle=g;c.fillRect(X-R,Y-R,2*R,2*R)}
+function drawGlow(c,z,ox,oy,x0,y0,x1,y1){const t=$('#tod').value;if(t==='d')return;const L=PR.filter(p=>(p.t==='F'||p.t==='N'||p.t==='Fh'||p.t==='Fg')&&p.x>x0-6&&p.x<x1+6&&p.y>y0-6&&p.y<y1+6&&!(p.bid&&bRoofed(p.bid)));if(!L.length)return;const k=t==='n'?1:.6;c.save();c.globalCompositeOperation='screen';
+ for(const p of L){const X=ox+p.x*z,Y=oy+p.y*z,R=z*(p.t==='F'?4.5:p.t==='N'?2.2:2.6)*p.s,g=c.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(255,196,120,${.6*k})`);g.addColorStop(.2,`rgba(255,160,80,${.32*k})`);g.addColorStop(.55,`rgba(255,130,60,${.1*k})`);g.addColorStop(1,'rgba(255,120,40,0)');c.fillStyle=g;c.fillRect(X-R,Y-R,2*R,2*R)}
  c.globalCompositeOperation='lighter';for(const p of L){const X=ox+p.x*z,Y=oy+p.y*z,R=z*.45*p.s,g=c.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(255,170,70,${.7*k})`);g.addColorStop(1,'rgba(255,90,20,0)');c.fillStyle=g;c.fillRect(X-R,Y-R,2*R,2*R)}
  c.restore()}
-const campAngle=t=>t==='G'?(Math.random()-.5)*.12:'TCRKWVE'.indexOf(t)>=0?Math.floor(Math.random()*4)*Math.PI/2+(Math.random()-.5)*.3:Math.random()*6.283;
+const campAngle=t=>t==='G'?(Math.random()-.5)*.12:'TCRKWVEA'.indexOf(t)>=0?Math.floor(Math.random()*4)*Math.PI/2+(Math.random()-.5)*.3:Math.random()*6.283;

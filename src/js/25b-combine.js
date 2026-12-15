@@ -9,7 +9,7 @@
 const STEP_LAND=new Set(['hills','lake','rivr','mud','ledge','plat','rav','mount','mterr']),
  STEP_DRESS=new Set(['outposts','woods','prp','scat','ridge']),STEP_TAIL=new Set(['ecology','lanes','thin','feats','converge','connect']),
  // centrepieces that are themselves the lie of the land, kept from the first scene in a blend
- STEP_FORM=new Set(['cove','pass','ambush','ford','causeway','bridge']);
+ STEP_FORM=new Set(['cove','pass','ambush','ford','causeway','bridge','cliff','seafort','harbour']);
 function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0])),core=n=>!STEP_LAND.has(n)&&!STEP_DRESS.has(n)&&!STEP_TAIL.has(n),
   fa=A.find(s=>s[0]==='feats'),ln=B.find(s=>s[0]==='lanes'),set=fa?fa[3]:'open',
   // the second scene's own landform is dropped when the first brings one (two rivers or two seas would fight over the middle)

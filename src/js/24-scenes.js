@@ -144,11 +144,11 @@ SCF.fort=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,571);G
 // curtain has fallen into a rubble ramp, and the rubble fills the moat in front of it: a second, riskier way in.
 // Built in a frame with the gate at the top (lx along the gate wall, ly toward the back), then turned to face the approach.
 SCF.castle=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,631);GEN.keep=GEN.keep||[];
- const WK=wK(),wet=WK>=.13,mw=wet?cl(Math.round(2*WK),1,4):2,gs=Math.abs(Math.cos(L.a0))>Math.abs(Math.sin(L.a0))?(Math.cos(L.a0)>0?1:3):(Math.sin(L.a0)>0?2:0),
+ const WK=wK(),wet=L.sea||(!L.pf&&WK>=.13),mw=L.sea?3:wet?cl(Math.round(2*WK),1,4):2,gs=Math.abs(Math.cos(L.a0))>Math.abs(Math.sin(L.a0))?(Math.cos(L.a0)>0?1:3):(Math.sin(L.a0)>0?2:0),
   cx=Math.round(L.cx),cy=Math.round(L.cy),fit=4+mw;
  let hx=Math.round(cl(L.rc*1.05,8,14)),hy=Math.round(cl(L.rc*.85,7,11));hx=Math.min(hx,cx-RG[0]-fit,RG[2]+1-cx-fit);hy=Math.min(hy,cy-RG[1]-fit,RG[3]+1-cy-fit);if(hx<7||hy<6)return;
  const A=gs%2?hy:hx,B=gs%2?hx:hy,W2=(lx,ly)=>gs===0?[cx+lx,cy+ly]:gs===2?[cx-1-lx,cy-1-ly]:gs===1?[cx-1-ly,cy+lx]:[cx+ly,cy-1-lx],WS=s=>(s+gs)%4,
-  x0=cx-hx,x1=cx+hx-1,y0=cy-hy,y1=cy+hy-1,base=cl(e[cy*W+cx],-2,wmax()),yd=base,ww=yd+6,tt=ww+2,inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H,
+  x0=cx-hx,x1=cx+hx-1,y0=cy-hy,y1=cy+hy-1,base=cl(e[cy*W+cx],-2,L.pf?16:wmax()),yd=base,ww=yd+6,tt=ww+2,inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H,
   role=new Int8Array(W*H),moat=new Uint8Array(W*H),setL=(lx,ly,ro)=>{const [x,y]=W2(lx,ly);if(inB(x,y))role[y*W+x]=ro},
   put=o=>{o.sd=(r()*1e6)|0;o.g=1;o.o=1;PR.push(o);return o},m0=2.4,m1=m0+mw;
  // ground: the bailey level, a berm round the wall, the moat, then cleared ground easing back into the land
@@ -156,9 +156,10 @@ SCF.castle=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,631)
   const dx=Math.max(x0-x-.5,0,x+.5-x1-1),dy=Math.max(y0-y-.5,0,y+.5-y1-1),inside=dx===0&&dy===0,d=Math.hypot(dx,dy)+(inside?0:(vn(x*.25,y*.25,sd+632)-.5)*.9),kz=m1+5+2*vn(x*.15,y*.15,sd+633);
   if(!inside&&d>kz+3)continue;GEN.keep.push(i);S.r[i]=0;S.c[i]&=~48;S.f[i]=0;
   if(inside){e[i]=yd;t[i]=vn(x*.3,y*.3,sd+635)>.62?0:1}
-  else if(d<m0){e[i]=base;t[i]=0}
+  else if(d<m0){e[i]=base;t[i]=L.sea&&vn(x*.4,y*.4,sd+636)>.5?2:0}
+  else if(L.sea){if(d<m1){e[i]=Math.min(e[i],base-1);t[i]=3}if(t[i]===3)moat[i]=1}
   else if(d<m1){moat[i]=1;if(wet){e[i]=base-1;t[i]=3}else{e[i]=base-2;t[i]=1;if(vn(x*.5,y*.5,sd+634)>.45)S.r[i]=3}}
-  else{e[i]=Math.round(base+(e[i]-base)*sm(kz,kz+3,d));if(t[i]>=3)t[i]=0}}
+  else if(!L.pf){e[i]=Math.round(base+(e[i]-base)*sm(kz,kz+3,d));if(t[i]>=3)t[i]=0}}
  {const ks=new Set(GEN.keep);PR=PR.filter(p=>!(p.g&&ks.has((p.y|0)*W+(p.x|0))))}
  // roles: 1 bailey, 2 wall-walk, 3 tower, 4 gate passage, 6 breach, 7 bridge
  for(let lx=-A;lx<A;lx++)for(let ly=-B;ly<B;ly++)setL(lx,ly,lx===-A||lx===A-1||ly===-B||ly===B-1?2:1);
@@ -170,7 +171,9 @@ SCF.castle=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,631)
   if(ro===2){e[i]=ww;t[i]=2;S.f[i]=2}else if(ro===3){e[i]=tt;t[i]=2;S.f[i]=2}else if(ro===4){e[i]=yd;t[i]=2;S.f[i]=2}else if(ro===6){e[i]=yd+2;t[i]=1;S.r[i]=8}}
  // the bridge over the moat, then the road away from it
  for(let k=1;k<=mw+4;k++)for(const lx of [-1,0]){const [x,y]=W2(lx,-B-2-k);if(!inB(x,y))continue;const i=y*W+x;if(S.l[i])continue;e[i]=base;t[i]=1;S.r[i]=0;if(moat[i]){role[i]=7;S.f[i]=1}else S.c[i]|=32}
- {const [x,y]=W2(-1,-B-2-(mw+5));if(inB(x,y))markRoute(route(y*W+x,rimGoal(RG),sd+636),32)}
+ // where the bridge ends and which way it runs, for scenes that carry it on (Sea fort: across to the shore)
+ {const k=mw+4,a=W2(-1,-B-2-k),b=W2(0,-B-2-k),c=W2(-1,-B-3-k);L.cgate={p:[a,b],dx:c[0]-a[0],dy:c[1]-a[1],base}}
+ if(!L.sea){const [x,y]=W2(-1,-B-2-(mw+5));if(inB(x,y))markRoute(route(y*W+x,rimGoal(RG),sd+636),32)}
  // rubble from the breach fills the moat in front of it
  if(breach)for(const [lx,ly,side] of breach){const ddx=side===1?1:side===3?-1:0,ddy=side===2?1:0;for(let k=1;k<=mw+4;k++){const [x,y]=W2(lx+ddx*k,ly+ddy*k);if(!inB(x,y))continue;const i=y*W+x;if(S.l[i])continue;if(moat[i]){t[i]=1;e[i]=base-1;S.r[i]=8}else if(k<=3)S.r[i]=8}
   const [x,y]=W2(lx+ddx*2,ly+ddy*2);put({x:x+.5+(r()-.5),y:y+.5+(r()-.5),t:'r',s:.6+.3*r()})}
