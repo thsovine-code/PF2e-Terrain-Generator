@@ -1,4 +1,5 @@
-function fit(){view.z=Math.max(4,Math.min(cw/W,ch/H));view.x=(cw-W*view.z)/2;view.y=(ch-H*view.z)/2;render()}
+// On a phone the panel is a sheet over the bottom of the map: fit into the part above it.
+function fit(){const h=Math.max(80,ch-sheetOcc());view.z=Math.max(4,Math.min(cw/W,h/H));view.x=(cw-W*view.z)/2;view.y=(h-H*view.z)/2;fitV={...view};render()}
 function size(){const r=$('#wrap').getBoundingClientRect();dpr=window.devicePixelRatio||1;cw=r.width;ch=r.height;cv.width=cw*dpr;cv.height=ch*dpr;render()}
 new ResizeObserver(size).observe($('#wrap'));
 function zoom(f,cx=cw/2,cy=ch/2){const z=cl(view.z*f,3,120);view.x=cx-(cx-view.x)*z/view.z;view.y=cy-(cy-view.y)*z/view.z;view.z=z;renderView()}

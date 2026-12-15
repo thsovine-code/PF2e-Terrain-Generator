@@ -65,3 +65,24 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fmenu').hidden){fmOpen(
 ['sv','ld','xp','xl','xpr'].forEach(i=>$('#'+i).addEventListener('click',()=>fmOpen(false)));
 document.querySelectorAll('#fmenu select,#fmenu input[type=checkbox]').forEach(el=>el.addEventListener('change',()=>autosave()));
 notesUI();lookUI();
+
+// ---- Phone: the panel is a bottom sheet over the map (styles.css, max-width 820px). Three heights: tabs only (min),
+// half the screen and nearly all of it. Drag the grip (or the tab row) to resize; it settles on the nearest height.
+// Tapping the grip opens a closed sheet to half and closes an open one. Generating closes it so the preview shows.
+let fitV=null;const phone=()=>matchMedia('(max-width:820px)').matches;
+function sheetMode(){const a=$('#insp');return a.classList.contains('min')?'min':a.classList.contains('full')?'full':'half'}
+function sheetOcc(){return phone()?$('#insp').getBoundingClientRect().height:0}
+function sheetSet(m){const a=$('#insp'),fitted=fitV&&view.z===fitV.z&&view.x===fitV.x&&view.y===fitV.y;a.style.height='';a.classList.toggle('min',m==='min');a.classList.toggle('full',m==='full');
+ $('#pcol').textContent=m==='min'?'▴':'▾';$('#pcol').title=m==='min'?'Show panel':'Hide panel';sheetVar();if(fitted)requestAnimationFrame(fit)}
+// --shv: how much of the map the sheet covers, so the preview bar and messages sit above it; --tb: the tools strip
+function sheetVar(){const r=document.documentElement.style;r.setProperty('--shv',sheetOcc()+'px');r.setProperty('--tb',(phone()?$('#tools').getBoundingClientRect().height:0)+'px')}
+new ResizeObserver(sheetVar).observe($('#insp'));new ResizeObserver(sheetVar).observe($('#tools'));
+{const g=$('#grab');let d=null;const vh=()=>innerHeight,hs=()=>({min:$('#ptabs').getBoundingClientRect().height+14,half:vh()*.45,full:vh()*.86});
+ const down=e=>{if(!phone()||e.button>0)return;if(e.currentTarget!==g&&e.target.closest('button'))return;d={y:e.clientY,h:$('#insp').getBoundingClientRect().height,moved:false,id:e.pointerId,el:e.currentTarget};try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}};
+ const move=e=>{if(!d||e.pointerId!==d.id)return;const dy=e.clientY-d.y;if(Math.abs(dy)>6)d.moved=true;if(!d.moved)return;const a=$('#insp');a.classList.add('drag');a.classList.remove('min');a.style.height=cl(d.h-dy,hs().min,vh()*.9)+'px';$('#pcol').textContent='▾'};
+ const up=e=>{if(!d||e.pointerId!==d.id)return;const a=$('#insp');a.classList.remove('drag');
+  if(d.moved){dragT=performance.now();const h=a.getBoundingClientRect().height,H=hs();sheetSet(Object.keys(H).reduce((b,k)=>Math.abs(H[k]-h)<Math.abs(H[b]-h)?k:b,'half'))}d=null};
+ // a tap is a click (the one that ends a drag is ignored)
+ let dragT=0;g.addEventListener('click',()=>{if(phone()&&performance.now()-dragT>300)sheetSet(sheetMode()==='min'?'half':'min')});
+ for(const el of [g,$('#ptabs')]){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}}
+if(phone())sheetSet('min');sheetVar();addEventListener('resize',sheetVar);

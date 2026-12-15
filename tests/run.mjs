@@ -225,6 +225,31 @@ if (!ONLY || ONLY.has('ui')) { errs.length = 0; const r = {scene: 'Panels: notes
   if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
 
+// Phone: the panel is a bottom sheet. It starts closed with the map fitted above it, a tab opens it to half, a drag on
+// the grip settles on the nearest height, a tap closes it, and generating closes it so the preview shows.
+if (!ONLY || ONLY.has('phone')) { const r = {scene: 'Phone bottom sheet', seed: 3, problems: [], ms: 0};
+  const pc = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 1, hasTouch: true, isMobile: true}), pp = await pc.newPage(), pe = [];
+  pp.on('pageerror', e => pe.push(e.message));
+  try {
+    await pp.goto(pathToFileURL(join(root, 'dist/index.html')).href); await pp.waitForFunction(() => typeof runScene === 'function');
+    const o = {}; o.start = await pp.evaluate(() => sheetMode());
+    await pp.evaluate(() => { $('#gsd').value = 3; runScene('forest'); fit(); });
+    o.fitBelow = await pp.evaluate(() => view.y + H * view.z <= ch - sheetOcc() + 1);
+    await pp.locator('.ptab[data-p="gen"]').tap(); await pp.waitForTimeout(300); o.tab = await pp.evaluate(() => sheetMode());
+    o.refit = await pp.evaluate(() => view.y + H * view.z <= ch - sheetOcc() + 1);
+    const g = await pp.locator('#grab').boundingBox(), x = g.x + g.width / 2, y = g.y + 8;
+    await pp.mouse.move(x, y); await pp.mouse.down(); for (let k = 1; k <= 12; k++) await pp.mouse.move(x, y - k * 30); await pp.mouse.up(); await pp.waitForTimeout(300);
+    o.drag = await pp.evaluate(() => sheetMode());
+    await pp.locator('#grab').tap(); await pp.waitForTimeout(300); o.tap = await pp.evaluate(() => sheetMode());
+    await pp.locator('.ptab[data-p="gen"]').tap(); await pp.locator('#gs').tap(); await pp.waitForTimeout(500);
+    o.gen = await pp.evaluate(() => sheetMode() + ',' + !$('#pvb').hidden + ',' + ($('#pvb').getBoundingClientRect().bottom <= $('#insp').getBoundingClientRect().top));
+    const want = {start: 'min', fitBelow: true, tab: 'half', refit: true, drag: 'full', tap: 'min', gen: 'min,true,true'};
+    for (const k in want) if (o[k] !== want[k]) r.problems.push(`${k}: got ${JSON.stringify(o[k])}, expected ${JSON.stringify(want[k])}`);
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (pe.length) r.problems.push('page errors: ' + [...new Set(pe)].join(' | '));
+  await pc.close();
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
 if (!ONLY || ONLY.has('winter-forest')) { errs.length = 0; const r = {scene: 'winter-forest', seed: 3, problems: [], ms: 0};
   try {
     await page.evaluate(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 3; $('#tod').value = 'd';

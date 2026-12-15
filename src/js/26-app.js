@@ -24,9 +24,9 @@ const uiGet=()=>({...Object.fromEntries(UIK.map(k=>{const el=$('#'+k);return[k,e
 // Older saves: Auto season, slope-mark styles and separate contour/number toggles map onto the new controls.
 const uiSet=o=>{if(!o)return;o={...o};if(o.ssn==='a')o.ssn='s';if(typeof o.ssk==='string')o.ssk=o.ssk!=='none';if(o.gmo===undefined&&(o.ctr!==undefined||o.enm!==undefined))o.gmo=o.ctr?'c':o.enm?'h':'off';if(o.xo===undefined&&(o.xc||o.xn))o.xo=true;
  UIK.forEach(k=>{if(o[k]===undefined)return;const el=$('#'+k);if(el.type==='checkbox')el.checked=!!o[k];else{el.value=o[k];if(el.tagName==='SELECT'&&el.selectedIndex<0)el.selectedIndex=0}});if(o.lookChs!==undefined){lookChs=!!o.lookChs;chsPrev=o.chsPrev||'0'}hstApply();gmUI();wxUI();sliUI();lookUI()};
-function showPane(p){if(p==='map')setTimeout(gpuNote,0);document.querySelectorAll('.ptab').forEach(b=>b.classList.toggle('on',b.dataset.p===p));document.querySelectorAll('.pane').forEach(x=>x.hidden=x.id!=='p-'+p);$('#insp').classList.remove('min');$('#pcol').textContent='▾'}
+function showPane(p){if(p==='map')setTimeout(gpuNote,0);document.querySelectorAll('.ptab').forEach(b=>b.classList.toggle('on',b.dataset.p===p));document.querySelectorAll('.pane').forEach(x=>x.hidden=x.id!=='p-'+p);if(sheetMode()==='min')sheetSet('half')}
 document.querySelectorAll('.ptab').forEach(b=>b.onclick=()=>showPane(b.dataset.p));
-$('#pcol').onclick=()=>{const m=$('#insp').classList.toggle('min');$('#pcol').textContent=m?'▴':'▾'};
+$('#pcol').onclick=()=>sheetSet(sheetMode()==='min'?'half':'min');
 $('#panb').onclick=()=>setTool(tool==='pan'?prevTool:'pan');
 function nudge(d){const id={elev:'elv',ramp:'elv',raise:'est',lower:'est',terr:'trr',biome:'bsel',prop:'pty',scatter:'sct',path:'pth',rough:'rty'}[tool]||'elv',el=$('#'+id);
  if(el.tagName==='SELECT')el.selectedIndex=cl(el.selectedIndex+d,0,el.options.length-1);else{el.value=cl(+el.value+d*(id==='elv'?eStep():1),+el.min,+el.max);el.oninput&&el.oninput()}render()}
@@ -35,7 +35,7 @@ function nudge(d){const id={elev:'elv',ramp:'elv',raise:'est',lower:'est',terr:'
 // height, water and difficult-terrain sliders): those are what the person just chose for the next roll.
 const GSET=['glay','gtier','glvl','gsh','gsw','gsf'],pvUI=o=>{const k=GSET.map(n=>$('#'+n).value);uiSet(o);GSET.forEach((n,j)=>$('#'+n).value=k[j]);sliUI();lookUI()};
 function pvEnd(keep){if(!pv)return;if(!keep){loadSnap(pv.s);pvUI(pv.l.ui);applyThemeName(pv.l.th);und.length=pv.u;red=[];render();autosave()}pv=null;$('#pvb').hidden=true}
-function pvRun(fn){if(pv){loadSnap(pv.s);und.length=pv.u;red=[];pvUI(pv.l.ui);applyThemeName(pv.l.th)}else pv={s:snap(),u:und.length,l:{ui:uiGet(),th:$('#thm').value}};
+function pvRun(fn){if(phone()&&sheetMode()!=='min')sheetSet('min');if(pv){loadSnap(pv.s);und.length=pv.u;red=[];pvUI(pv.l.ui);applyThemeName(pv.l.th)}else pv={s:snap(),u:und.length,l:{ui:uiGet(),th:$('#thm').value}};
  gnOn=true;try{fn()}finally{gnOn=false}und.length=Math.min(und.length,pv.u+1);$('#pvb').hidden=false;render()}
 $('#sty').oninput=render;$('#sty').onchange=()=>autosave();
 const FLD=['e','t','r','l','g','k','b','f','c'];
