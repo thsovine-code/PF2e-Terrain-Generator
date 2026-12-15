@@ -35,7 +35,7 @@ SCF.reland=()=>{const L=LAY;if(!L||!L.wet)return;const {e,t,r}=L.wet,K=new Uint8
 // The map (or the outlined region) cut in two along a winding line, across its long side unless op.cut is 's' (then
 // across its short side). s(u) is where the line crosses row (or column) u: it swings about a fifth of the width either
 // way in long bends, with smaller meanders and a ragged edge. op.f is the first scene's share (.5 even, up to .7 either
-// way; the swing narrows as a part gets smaller, and no part is under about a sixth of the width), op.side 'a' puts
+// way; the swing narrows as a part gets smaller, and the line stays at least about a fifth of the width from either side), op.side 'a' puts
 // the first scene left or on top, 'b' right or below, otherwise the seed decides. side[i]: 0 for the first scene's
 // ground, 1 for the second's, -1 outside. Each scene's centre is put deep in its own ground, away from the bends.
 function comboSplit(RG,sd,base,op){op=op||{};const lg=(RG[2]-RG[0])>=(RG[3]-RG[1]),hz=op.cut==='s'?!lg:lg,lo=hz?RG[0]:RG[1],hi=hz?RG[2]:RG[3],span=hi-lo+1,
@@ -51,7 +51,7 @@ function comboSplit(RG,sd,base,op){op=op||{};const lg=(RG[2]-RG[0])>=(RG[3]-RG[1
 // A scene built in one part keeps to it: whatever it changed outside its mask M is put back afterwards (ground, walls,
 // props, stairs), and a building it put up that reaches outside comes down again with its furniture.
 function comboGuard(M,fn){const K=['e','t','r','l','g','k','b','f','c'],s0={};for(const k of K)s0[k]=S[k].slice();
- const hw0=S.hw.slice(),vw0=S.vw.slice(),P0=new Set(PR),ST0=new Set(ST),BL0=new Set(BL),out=i=>!M[i],cellOf=p=>cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1);
+ const hw0=S.hw.slice(),vw0=S.vw.slice(),P0=new Set(PR),ST0=new Set(ST),BL0=new Set(BL),OB0=new Set(OB),out=i=>!M[i],cellOf=p=>cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1);
  fn();
  const gone=new Set();for(const b of BL){if(BL0.has(b))continue;let o=false;for(let y=b.y0;y<=b.y1&&!o;y++)for(let x=b.x0;x<=b.x1;x++)if(x<0||y<0||x>=W||y>=H||out(y*W+x)){o=true;break}if(o){bRestore(b);gone.add(b)}}
  if(gone.size){const ids=new Set([...gone].map(b=>b.id));BL=BL.filter(b=>!gone.has(b));PR=PR.filter(p=>!(p.bid&&ids.has(p.bid)))}
@@ -59,7 +59,12 @@ function comboGuard(M,fn){const K=['e','t','r','l','g','k','b','f','c'],s0={};fo
  for(let y=0;y<=H;y++)for(let x=0;x<W;x++){const A=y>0?(y-1)*W+x:-1,B=y<H?y*W+x:-1;if((A<0||out(A))&&(B<0||out(B)))S.hw[y*W+x]=hw0[y*W+x]}
  for(let y=0;y<H;y++)for(let x=0;x<=W;x++){const A=x>0?y*W+x-1:-1,B=x<W?y*W+x:-1;if((A<0||out(A))&&(B<0||out(B)))S.vw[y*(W+1)+x]=vw0[y*(W+1)+x]}
  const PN=new Set(PR);PR=PR.filter(p=>P0.has(p)||!out(cellOf(p)));for(const p of P0)if(out(cellOf(p))&&!PN.has(p))PR.push(p);
- const SN=new Set(ST);ST=ST.filter(q=>ST0.has(q)||!out(q.y*W+q.x));for(const q of ST0)if(out(q.y*W+q.x)&&!SN.has(q))ST.push(q)}
+ const SN=new Set(ST);ST=ST.filter(q=>ST0.has(q)||!out(q.y*W+q.x));for(const q of ST0)if(out(q.y*W+q.x)&&!SN.has(q))ST.push(q);
+ // a shape the scene laid keeps only its squares inside the part (the rest were put back above), so lifting or dragging
+ // it later never lays its old ground over the other scene; one left with no squares goes
+ const trim=A=>{if(!A)return;const keep=A.c.map(i=>!out(i));for(const k of ['c','e','t','cc','l','r','f','b'])if(A[k])A[k]=A[k].filter((_,j)=>keep[j]);
+  if(A.pr)A.pr=A.pr.filter(p=>!out(cellOf(p)));if(A.st)A.st=A.st.filter(q=>!out(q.y*W+q.x))};
+ OB=OB.filter(o=>{if(OB0.has(o))return true;trim(o.u);trim(o.fz);if(o.cells)o.cells=o.cells.filter(i=>!out(i));return !o.u||o.u.c.length>0})}
 // Level the two sides before blending: the difference between their ground along the line (medians of the dry squares
 // within 4 of it) is taken out by raising the low side when it has no water, else by lowering the high side (lowering
 // never leaves water above the water level). Buildings come down and go up again on the moved ground; stairs keep
@@ -108,12 +113,12 @@ function comboLook(sp,a,b){const L=k=>SLOOK[k]||['meadow'],bix=k=>BK.indexOf(k==
 function runCombo(a,b,mode,op){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmask,RG=reg||[0,0,W-1,H-1];
  if(mode==='b'){runScene(a,{list:blendRecipe(a,b)});return}
  // the old map's generated walls and stairs go first, so the guards cannot put them back outside a scene's part
- push();clearStruct();const sp=comboSplit(RG,sd,rm0,op);
+ push();clearStruct();const sp=comboSplit(RG,sd,rm0,op),OB0=new Set(OB);
  try{reg=sp.box[0];rmask=sp.M[0];comboGuard(sp.M[0],()=>runScene(a,{noPush:1,noLook:1,sd,cen:sp.cen[0]}));
   reg=sp.box[1];rmask=sp.M[1];comboGuard(sp.M[1],()=>runScene(b,{noPush:1,noLook:1,keepStruct:1,sd:seedOf(sd,'combo:'+b),cen:sp.cen[1]}));
   reg=RG;rmask=rm0;comboLook(sp,a,b);comboSeam(sp,sd);
-  // the seam moved some ground under the scenes' paths (levelling, easing): each generated shape takes the squares as they are now
-  for(const q of OB)if(q.g&&q.u)obFreeze(q)}finally{reg=reg0;rmask=rm0}
+  // the seam moved some ground under the scenes' paths (levelling, easing): each shape this run made takes the squares as they are now
+  for(const q of OB)if(q.g&&q.u&&!OB0.has(q))obFreeze(q)}finally{reg=reg0;rmask=rm0}
  applyLook(a);render();autosave()}
 // The second list repeats the scenes (less the cave, which has no outdoor seam to share) with "Nothing" first.
 {const s2=$('#gsn2');if(s2){s2.innerHTML='<option value="">Nothing</option>'+$('#gsn').innerHTML;const cv=s2.querySelector('option[value="cave"]');if(cv){const g=cv.parentNode;cv.remove();if(g.tagName==='OPTGROUP'&&!g.children.length)g.remove()}s2.value=''}}
@@ -123,5 +128,5 @@ const comboUI=()=>{const b=comboOn(),m=$('#gcmL'),so=$('#gsoL');if(m)m.style.dis
  n.textContent=b?($('#gcm').value==='b'?'Blended: the land, water and look of '+sname(a)+' round the centrepiece of '+sname(b)+'. ':'Side by side: '+sname(a)+' and '+sname(b)+' share the map, each in its own part, meeting along a winding, blended seam. ')+'First: '+(SNOTE[a]||'')+' Second: '+(SNOTE[b]||''):(SNOTE[a]||'')};
 const sname=v=>{const o=$('#gsn').querySelector('option[value="'+v+'"]');return o?o.textContent:v};
 $('#gsn').onchange=$('#gsn2')?($('#gsn2').onchange=$('#gcm').onchange=comboUI):snoteUI;
-$('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),m=$('#gcm')?$('#gcm').value:'s',op=comboOp();lastGen=b?()=>runCombo(a,b,m,op):()=>runScene(a);pvRun(lastGen)};
+$('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),m=$('#gcm')?$('#gcm').value:'s';lastGen=b?()=>runCombo(a,b,m,comboOp()):()=>runScene(a);pvRun(lastGen)};
 comboUI();

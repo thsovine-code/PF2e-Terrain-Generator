@@ -189,7 +189,7 @@ if (!ONLY || ONLY.has('building-edit')) { errs.length = 0; const r = {scene: 'Bu
     const box = await page.locator('#cv').boundingBox();
     await page.mouse.click(box.x + info.vx + info.cx * info.z, box.y + info.vy + info.cy * info.z);
     if (await q(() => BSEL) !== info.id) r.problems.push('clicking the house did not select it');
-    const s0 = await sig(), b0 = await q(id => JSON.stringify(bById(id)), info.id);
+    const s0 = await sig(), b0 = await q(id => JSON.stringify(bById(id)), info.id), rfm0 = await page.locator('#rfm').inputValue();
     const steps = [['bdk', 'f', 'k'], ['bdr', 'v', 'rooms'], ['bdd', 'v', 'door'], ['bdm', 'v', 'mat'], ['bdfl', 'v', 'fl'], ['bdfu', 'v', 'fu'], ['bdrt', 'v', 'rt']];
     let n = 0;
     for (const [id, , field] of steps) {
@@ -204,6 +204,7 @@ if (!ONLY || ONLY.has('building-edit')) { errs.length = 0; const r = {scene: 'Bu
     if (await sig() === s0) r.problems.push('the dropdowns did not change the house on the map');
     for (let k = 0; k < n; k++) await q(() => $('#un').click());
     if (await sig() !== s0 || await q(id => JSON.stringify(bById(id)), info.id) !== b0) r.problems.push('undo did not bring the house back exactly');
+    await q(v => { $('#rfm').value = v; }, rfm0); // choosing a roof switched Look > Roofs to per building; later tests expect it as it was
   } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
   if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }

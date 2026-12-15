@@ -121,7 +121,7 @@ function brushGeo(LX,LY){const F=brushGeo,{r,b,e}=S;let h=0;for(let i=0;i<r.leng
    for(let k=0;k<5;k++){const a=hash(sd,k,71)*6.283,d=Math.sqrt(hash(sd,k,72))*R*.8,ex=X+Math.cos(a)*d,ey=Y+Math.sin(a)*d,l=R*.16,P_=k%2?g.lk:g.ll;P_.moveTo(ex+l,ey);P_.ellipse(ex,ey,l,l*.45,hash(sd,k,73)*3.14,0,7)}};
  // Bushes keep clear of tree trunks (the canopy still covers them), of the middle of footpaths (they may overhang the edges) and of
  // height steps of 5 ft or more, so none sit across a ledge or cliff; nor do they hide a boulder (a rock of size .6 or more): they
-// may lap over its edge, but its middle stays clear:
+// may lap over its edge, but its middle stays clear (measured along its long side, as rockArt stretches it):
  // a blob that would reach a trunk or a step shrinks, and one left too small is dropped.
  const TK=new Map(),RK=new Map();for(const p of PR){const M=p.t==='t'?TK:p.t==='r'&&p.s>=.6?RK:null;if(!M)continue;const k=(p.y|0)*W+(p.x|0);let l=M.get(k);if(!l)M.set(k,l=[]);l.push(p)}
  // footpath samples, listed under every square within reach of them
@@ -130,7 +130,7 @@ function brushGeo(LX,LY){const F=brushGeo,{r,b,e}=S;let h=0;for(let i=0;i<r.leng
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;
    if((dx||dy)&&Math.abs(e[ny*W+nx]-e0)>=2){const qx=dx<0?X-cx:dx>0?cx+1-X:0,qy=dy<0?Y-cy:dy>0?cy+1-Y:0;R=Math.min(R,(dx&&dy?Math.hypot(qx,qy):dx?qx:qy)-.18)}
    const l=TK.get(ny*W+nx);if(l)for(const p of l)R=Math.min(R,Math.hypot(X-p.x,Y-p.y)-p.s*TRF*.17*1.35-.05);
-   const rl=RK.get(ny*W+nx);if(rl)for(const p of rl)R=Math.min(R,Math.hypot(X-p.x,Y-p.y)-p.s*.24*.75)}
+   const rl=RK.get(ny*W+nx);if(rl)for(const p of rl)R=Math.min(R,Math.hypot(X-p.x,Y-p.y)-p.s*.24*(1+.45*hash(1+((p.sd>>>0)%16)*7919,1,5))*.75)}
   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(Math.abs(dx)<2&&Math.abs(dy)<2)continue;const l=TK.get((cy+dy)*W+cx+dx);if(l&&cx+dx>=0&&cx+dx<W)for(const p of l)R=Math.min(R,Math.hypot(X-p.x,Y-p.y)-p.s*TRF*.17*1.35-.05)}
   const pl=PK.get(cy*W+cx);if(pl)for(const q of pl)R=Math.min(R,Math.hypot(X-q[0],Y-q[1])-q[2]*.55);
   return R<.1?0:R},

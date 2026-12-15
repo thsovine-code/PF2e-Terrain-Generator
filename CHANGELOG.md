@@ -17,6 +17,10 @@ Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.h
   stair are on the other level, so it can stay narrower.
 - Hill towns and villages are less washed out: ground above the map's usual level lightens with a curve that eases off
   at 18% (it rose straight to 32%), so high terraces keep their colour while each step still reads.
+- Review fixes: Re-roll uses the split options as they are now; a scene's paths keep only their squares in its own
+  part, so dragging one later never lays its old ground over the other scene; only the shapes a combine made are
+  recorded again after the seam; the stairway width counts only columns onto the same terrace; a stretched boulder
+  is kept clear along its long side; a straightened retaining wall keeps its line next to stairways.
 - Tests: combine options (split share, cut direction, seam paths as shapes), a winter forest with undergrowth, and the
   building Edit panel driven by mouse and dropdowns.
 
