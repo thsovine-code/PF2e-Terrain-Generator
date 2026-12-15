@@ -189,5 +189,14 @@ function groundFill(o,x0,y0,x1,y1){const {P,SH,AO,L,L2,WD,FB,nw,ww,cf}=o,r9=new 
     if(wsh>0&&a<=3){const k=1-.26*wsh;r*=k;g*=k;c*=k}
     // chasm rim: lit rock just inside the edge, fading into the dark over about half a square
     if(a===5&&crf<.45){const k=.55*(1-sm(0,.45,crf));r+=(120-r)*k;g+=(105-g)*k;c+=(95-c)*k}
+    // chasm style (Look ▸ Chasms): a sea of cloud with soft billows, or lava (glowing pools between dark crust), filling in
+    // from the lit rim; 0 leaves the dark drop
+    if(a===5&&o.chs){const n1=vn(u*.45,v*.45,4411),k=sm(.04,.45,crf);let tr,tg2,tb;
+     if(o.chs===1){// billows: big soft heaps lit on top, blue-grey in the hollows between them
+      const n2=vn(u*1.3+n1*1.5,v*1.3,4412),n3=vn(u*3.1,v*3.1,4413),bl=sm(.25,.85,n1*.65+n2*.35),f=158+82*bl+12*n3,cool=1-bl;tr=f+8-14*cool;tg2=f+4-6*cool;tb=f-2+8*cool}
+     else{// crust plates split by glowing cracks, with molten pools where the crust has gone
+      const n2=vn(u*2.2+n1*1.2,v*2.2,4412),ck=1-sm(.025,.085,Math.abs(n2-.5)),pl=sm(.58,.72,n1),gl2=Math.max(ck,pl),hm=sm(.2,.9,n1*.7+ck*.5),cs=.8+.35*vn(u*4,v*4,4414);
+      tr=58*cs+(222+33*hm-58*cs)*gl2;tg2=26*cs+(70+126*hm-26*cs)*gl2;tb=20*cs+(16+54*hm-20*cs)*gl2}
+     r+=(tr-r)*k;g+=(tg2-g)*k;c+=(tb-c)*k}
     if(PNg>0){const wv=(wsL+(wsR-wsL)*fx-.5)*PNg;r*=1+wv*.14;g*=1+wv*.04;c*=1-wv*.14}
     const pi=row+X,o4=pi*4;cls[pi]=a*8+bb+((a===1||a===2)&&(S.c[src]&32)?64:0);lv[pi]=(TR&&TW>.7&&a<=2)?Math.round(ec):0;d[o4]=r;d[o4+1]=g;d[o4+2]=c;d[o4+3]=255}}}}

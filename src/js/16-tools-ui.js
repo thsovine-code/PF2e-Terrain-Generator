@@ -67,6 +67,7 @@ addEventListener('keyup',e=>{held.delete(e.key.toLowerCase());fast=e.shiftKey});
 addEventListener('blur',()=>held.clear());
 $('#zi').onclick=()=>zoom(1.25);$('#zo').onclick=()=>zoom(.8);$('#fit').onclick=fit;
 ['tod','csh','csl','aos','ink','pol','pnt','ptx','gon','gop','gcol','gth','gst','gly','la','lk','cti','dif','ssk','ncn','vig','wxa'].forEach(i=>$('#'+i).oninput=render);
+['chs','cwl','pal'].forEach(i=>$('#'+i).onchange=()=>{inval=2;render();autosave()});
 const wxUI=()=>{$('#wxaL').style.display=$('#wx').value==='none'?'none':''};$('#wx').oninput=()=>{wxUI();render()};wxUI();
 const gmUI=()=>{$('#ctiL').style.display=$('#gmo').value==='c'?'':'none'};$('#gmo').oninput=()=>{gmUI();render()};gmUI();
 document.querySelectorAll('#p-look input,#p-look select,#p-map select,#p-map input[type=checkbox],#scl').forEach(el=>el.addEventListener('change',()=>autosave()));

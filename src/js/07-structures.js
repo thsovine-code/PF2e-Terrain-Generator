@@ -84,6 +84,11 @@ function drawWalls(c,z,ox,oy,x0,y0,x1,y1){const {hw,vw}=S,segs=[[],[],[],[]],doo
   rect=(P,x,y,h,t,ex)=>{if(h)P.rect(x-ex,y-t/2,1+2*ex,t);else P.rect(x-t/2,y-ex,t,1+2*ex)},
   // part of a wall along its length, from u0 to u1 (0 and 1 are its ends)
   rectU=(P,x,y,h,t,u0,u1)=>{if(h)P.rect(x+u0,y-t/2,u1-u0,t);else P.rect(x-t/2,y+u0,t,u1-u0)};
+ // cells either side of a wall edge; a drop of a cliff or more across it makes it a tall wall (castle curtain, tower)
+ const sides=(x,y,h)=>h?[y>0?(y-1)*W+x:-1,y<H?y*W+x:-1]:[x>0?y*W+x-1:-1,x<W?y*W+x:-1],
+  tallW=(x,y,h)=>{const [A_,B_]=sides(x,y,h);return A_>=0&&B_>=0&&Math.abs(S.e[A_]-S.e[B_])>=CLF};
+ // Look ▸ Timber walls in the open: wooden walls with no floor on either side become a palisade of sharpened logs
+ const pal=[];if($('#pal').value!=='0'){segs[2]=segs[2].filter(q=>{if(q[3])return true;const [A_,B_]=sides(q[0],q[1],q[2]);if((A_>=0&&S.f[A_])||(B_>=0&&S.f[B_]))return true;pal.push(q);return false})}
  c.save();c.translate(ox,oy);c.scale(z,z);c.lineCap='butt';c.lineJoin='miter';
  for(const m of [1,2,3]){const L=segs[m];if(!L.length)continue;const M=MAT[m],T=M.t,body=new Path2D(),outer=new Path2D();
   for(const [x,y,h,wn] of L){if(wn){rectU(body,x,y,h,T,-T/2,WIN0);rectU(body,x,y,h,T,WIN1,1+T/2);rectU(outer,x,y,h,T+2*O,-T/2-O,WIN0+O);rectU(outer,x,y,h,T+2*O,WIN1-O,1+T/2+O)}else{rect(body,x,y,h,T,T/2);rect(outer,x,y,h,T+2*O,T/2+O)}}
@@ -102,6 +107,20 @@ function drawWalls(c,z,ox,oy,x0,y0,x1,y1){const {hw,vw}=S,segs=[[],[],[],[]],doo
   // light edge on the sunny side of each wall
   c.strokeStyle='rgba(255,252,240,.35)';c.lineWidth=T*.18;c.beginPath();for(const [x,y,h] of L){if(h){const s=Math.sign(ly)||1,yy=y+s*T*.32;c.moveTo(x-T/2,yy);c.lineTo(x+1+T/2,yy)}else{const s=Math.sign(lx)||1,xx=x+s*T*.32;c.moveTo(xx,y-T/2);c.lineTo(xx,y+1+T/2)}}c.stroke();
   c.restore()}
+ // battlements (Look ▸ Castle walls): along a tall stone wall, three merlons a square stand on the parapet, set toward the
+ // drop, each with its shadow away from the sun; the gaps between them are the crenels
+ if($('#cwl').value!=='0'&&segs[3].length){const T=MAT[3].t,mer=new Path2D(),msh=new Path2D(),mhi=new Path2D(),tm=T*1.3;
+  for(const [x,y,h,wn] of segs[3]){if(wn||!tallW(x,y,h))continue;const [A_,B_]=sides(x,y,h),sg=S.e[A_]<S.e[B_]?-1:1,off=sg*T*.14;
+   for(let k=0;k<3;k++){const u0=k/3+.06,u1=u0+.2,R=h?[x+u0,y+off-tm/2,u1-u0,tm]:[x+off-tm/2,y+u0,tm,u1-u0];mer.rect(...R);msh.rect(R[0]-lx*.07,R[1]-ly*.07,R[2],R[3]);
+    mhi.rect(R[0]+R[2]*.15+lx*.012,R[1]+R[3]*.15+ly*.012,R[2]*.7,R[3]*.7)}}
+  c.fillStyle=`rgba(${th.sh},.4)`;c.fill(msh);c.fillStyle=mixH(MAT[3].col,'#000000',.08);c.fill(mer);c.fillStyle='rgba(255,250,235,.22)';c.fill(mhi);c.strokeStyle=ink;c.lineWidth=LWn(z)*1.1*iz;c.stroke(mer)}
+ // palisade: a close row of sharpened logs, six to a square, each a cone seen from above (lit on the sun's side, a dark
+ // point at its tip), with a shadow on the far side
+ if(pal.length){const lg=new Path2D(),ls=new Path2D(),lh=new Path2D(),tip=new Path2D();
+  for(const [x,y,h] of pal){const sd2=x*61+y*29+(h?0:11);for(let k=0;k<6;k++){const u=(k+.5)/6+(hash(sd2,k,2451)-.5)*.03,v=(hash(sd2,k,2452)-.5)*.03,R=.078+.018*hash(sd2,k,2453),X=h?x+u:x+v,Y=h?y+v:y+u;
+    ls.moveTo(X-lx*R*1.1+R,Y-ly*R*1.1);ls.ellipse(X-lx*R*1.1,Y-ly*R*1.1,R,R*.85,0,0,7);lg.moveTo(X+R,Y);lg.arc(X,Y,R,0,7);
+    lh.moveTo(X+lx*R*.32+R*.55,Y+ly*R*.32);lh.arc(X+lx*R*.32,Y+ly*R*.32,R*.55,0,7);tip.moveTo(X+R*.16,Y);tip.arc(X,Y,R*.16,0,7)}}
+  c.fillStyle=`rgba(${th.sh},.45)`;c.fill(ls);c.fillStyle='#6e4f33';c.fill(lg);c.fillStyle='rgba(214,180,130,.45)';c.fill(lh);c.strokeStyle=ink;c.lineWidth=LWn(z)*iz;c.stroke(lg);c.fillStyle=ink;c.globalAlpha=.7;c.fill(tip);c.globalAlpha=1}
  // windows: a thin sill across the opening, a pale pane along it and a jamb at each side
  for(const m of [1,2,3]){const L=segs[m].filter(s=>s[3]);if(!L.length)continue;const M=MAT[m],T=M.t,sill=new Path2D(),pane=new Path2D(),jamb=new Path2D(),mul=new Path2D();
   for(const [x,y,h] of L){rectU(sill,x,y,h,T*.7,WIN0,WIN1);rectU(pane,x,y,h,T*.36,WIN0,WIN1);

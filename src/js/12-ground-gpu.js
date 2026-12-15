@@ -11,7 +11,7 @@ float vs(float x,float y,int s){return clamp((vn(x,y,s)-.5)*1.7,-.5,.5);}
 `;
 const GLSL_P1=GLSL_COMMON+`
 uniform usampler2D uCell,uGM;uniform sampler2D uG1,uG2,uDT,uDI;uniform vec3 uRT[64],uBK[8],uHI[8];uniform float uTK[8],uEM;uniform int uTKK[8];
-uniform int uW,uH,uP,uHpx;uniform float uSty,uLX,uLY,uLK,uPN;
+uniform int uW,uH,uP,uHpx;uniform float uSty,uLX,uLY,uLK,uPN,uCS;
 layout(location=0) out vec4 oCol;layout(location=1) out vec4 oCls;
 const int CLF=3;
 ivec4 cellAt(int x,int y){uvec4 c=texelFetch(uCell,ivec2(clamp(x,0,uW-1),clamp(y,0,uH-1)),0);return ivec4(c.r,c.g,int(c.b)-16,c.a);}
@@ -109,6 +109,11 @@ void main(){int X=int(gl_FragCoord.x),Y=uHpx-1-int(gl_FragCoord.y),P=uP,x=X/P,y=
   if(WW){float s2=(1.-sm(.5,.7,wvv))*.4;col+=(uBK[bb]-col)*s2;}}
  if(wsh>0.&&a<=3)col*=1.-.26*wsh;
  if(a==5&&crf<.45)col+=(vec3(120.,105.,95.)-col)*(.55*(1.-sm(0.,.45,crf)));
+ if(a==5&&uCS>.5){float n1=vn(u*.45,v*.45,4411),k=sm(.04,.45,crf);vec3 tc;
+  if(uCS<1.5){float n2=vn(u*1.3+n1*1.5,v*1.3,4412),n3=vn(u*3.1,v*3.1,4413),bl=sm(.25,.85,n1*.65+n2*.35),f=158.+82.*bl+12.*n3,cool=1.-bl;tc=vec3(f+8.-14.*cool,f+4.-6.*cool,f-2.+8.*cool);}
+  else{float n2=vn(u*2.2+n1*1.2,v*2.2,4412),ck=1.-sm(.025,.085,abs(n2-.5)),pl=sm(.58,.72,n1),gl2=max(ck,pl),hm=sm(.2,.9,n1*.7+ck*.5),cs=.8+.35*vn(u*4.,v*4.,4414);
+   vec3 cr=vec3(58.,26.,20.)*cs;tc=cr+(vec3(222.+33.*hm,70.+126.*hm,16.+54.*hm)-cr)*gl2;}
+  col+=(tc-col)*k;}
  if(uPN>0.){float wv=(Bb.z-.5)*uPN;col*=vec3(1.+wv*.14,1.+wv*.04,1.-wv*.14);}
  oCol=vec4(clamp(col/255.,0.,1.),1.);float lvv=(TR&&TW>.7&&a<=2)?floor(ec+.5):0.;oCls=vec4(float(a*8+bb+(((a==1||a==2)&&rf!=0)?64:0))/255.,(lvv+128.)/255.,0.,1.);}`;
 const GLSL_P2=GLSL_COMMON+`
@@ -155,7 +160,7 @@ function glGround(o,P){if(!$('#gpu').checked||!glInit())return false;const w=W*P
   const RT=new Float32Array(192),BK=new Float32Array(24),HI=new Float32Array(24),TK=new Float32Array(8),TKK=new Int32Array(8);
   for(let q=0;q<8;q++){const Tq=TB(q);TK[q]=Tq.tk||.05;HI.set(Tq.hi||WHT,q*3);TKK[q]=Tq.snow?2:Tq.kind==='d'?1:0;BK.set([1,3,5].map(j=>parseInt(Tq.bank.slice(j,j+2),16)),q*3);for(let a=0;a<8;a++)RT.set(rgbT(Tq,a),(q*8+a)*3)}
   gl.uniform3fv(U('uRT'),RT);gl.uniform3fv(U('uBK'),BK);gl.uniform3fv(U('uHI'),HI);gl.uniform1fv(U('uTK'),TK);gl.uniform1f(U('uEM'),o.eMd||0);gl.uniform1iv(U('uTKK'),TKK);
-  gl.uniform1i(U('uW'),W);gl.uniform1i(U('uH'),H);gl.uniform1i(U('uP'),P);gl.uniform1i(U('uHpx'),h);gl.uniform1f(U('uSty'),o.sty);gl.uniform1f(U('uLX'),o.lx);gl.uniform1f(U('uLY'),o.ly);gl.uniform1f(U('uLK'),o.SC);gl.uniform1f(U('uPN'),o.pnt);
+  gl.uniform1i(U('uW'),W);gl.uniform1i(U('uH'),H);gl.uniform1i(U('uP'),P);gl.uniform1i(U('uHpx'),h);gl.uniform1f(U('uSty'),o.sty);gl.uniform1f(U('uCS'),o.chs||0);gl.uniform1f(U('uLX'),o.lx);gl.uniform1f(U('uLY'),o.ly);gl.uniform1f(U('uLK'),o.SC);gl.uniform1f(U('uPN'),o.pnt);
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);GLG.cv.width=w;GLG.cv.height=h;const p2=GLG.p2;gl.useProgram(p2);gl.viewport(0,0,w,h);const V=n=>gl.getUniformLocation(p2,n);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.col);gl.uniform1i(V('uCol'),0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,T.cls);gl.uniform1i(V('uCls'),1);
@@ -163,7 +168,7 @@ function glGround(o,P){if(!$('#gpu').checked||!glInit())return false;const w=W*P
   gl.drawArrays(gl.TRIANGLES,0,3);const er=gl.getError();if(er)throw new Error('GL error '+er);
   o.ctx.clearRect(0,0,w,h);o.ctx.drawImage(GLG.cv,0,0);o.gl=true;return true}
  catch(err){GLG.err=String(err&&err.message||err);console.warn('GPU ground failed, using CPU: '+GLG.err);GLG.ok=false;return false}}
-function groundBuild(o,P,LA,LK,nocs){const lx=Math.cos(LA),ly=Math.sin(LA);o.lx=lx;o.ly=ly;o.LK=LK;o.SC=sun().sc;o.sty=Math.round(+$('#sty').value*20)/20;o.csh=0;o.ink=Math.round(+$('#ink').value*20)/20;o.pnt=Math.round(+$('#pnt').value*20)/20;const w=W*P,h=H*P;
+function groundBuild(o,P,LA,LK,nocs){const lx=Math.cos(LA),ly=Math.sin(LA);o.lx=lx;o.ly=ly;o.LK=LK;o.SC=sun().sc;o.sty=Math.round(+$('#sty').value*20)/20;o.chs=+$('#chs').value||0;o.csh=0;o.ink=Math.round(+$('#ink').value*20)/20;o.pnt=Math.round(+$('#pnt').value*20)/20;const w=W*P,h=H*P;
  if(!o.c)o.c=document.createElement('canvas');o.c.width=w;o.c.height=h;o.ctx=o.c.getContext('2d');o.inkC=[1,3,5].map(i=>parseInt(th.ink.slice(i,i+2),16));
  o.P=P;o.w0=W;o.h0=H;groundFields(o);
  o.gl=false;if(glGround(o,P)){o.img=null;return}
@@ -203,7 +208,7 @@ function groundPatch(o){const {e,t,b}=S,prev={e:o.e.slice(),t:o.t.slice(),b:o.b.
  if(box){x0=Math.min(x0,box[0]);y0=Math.min(y0,box[1]);x1=Math.max(x1,box[2]);y1=Math.max(y1,box[3])}if(x1<0)return;
  groundFill(o,x0,y0,x1+1,y1+1);const P=o.P;groundInk(o,x0*P,y0*P,(x1+1)*P,(y1+1)*P);o.ctx.putImageData(o.img,0,0,x0*P,y0*P,(x1-x0+1)*P,(y1-y0+1)*P)}
 function groundImg(P,nocs){nocs=!!nocs;const GI=groundImg;if(!GI.m)GI.m=new Map();const {e,t,b}=S;let h=0;for(let i=0;i<e.length;i++)h=(h*31+e[i]*7+t[i]*131+b[i]*977+(S.c[i]&32)+9)|0;
- const LA=+$('#la').value*Math.PI/180,LK=+$('#lk').value,look=[th.k,sun().key,W,H,P,Math.round(+$('#sty').value*20),['ink','pnt'].map(k=>Math.round(+$('#'+k).value*20)).join('/'),nocs].join(),key=look+'|'+h+'|'+GMV,MK=P+(nocs?'n':'');let o=GI.m.get(MK);
+ const LA=+$('#la').value*Math.PI/180,LK=+$('#lk').value,look=[th.k,sun().key,W,H,P,Math.round(+$('#sty').value*20),$('#chs').value,['ink','pnt'].map(k=>Math.round(+$('#'+k).value*20)).join('/'),nocs].join(),key=look+'|'+h+'|'+GMV,MK=P+(nocs?'n':'');let o=GI.m.get(MK);
  if(o&&o.key===key)return o;
  // While a stroke is in progress, repaint only the changed squares; the full rebuild (fresh hill shading, water depth) happens when the stroke ends.
  if(o&&PAINT&&o.look===look){if(o.gl||!o.img){groundBuild(o,P,LA,LK,nocs);o.key=key}else groundPatch(o);return o}

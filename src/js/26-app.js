@@ -19,7 +19,7 @@ function tabsUI(){const bar=$('#tabs');bar.textContent='';
  del.onclick=()=>{if(TABS.length<2){flash('You need at least one map.');return}if(!armed){armed=1;del.textContent='Close?';setTimeout(()=>{armed=0;if(del.isConnected)del.textContent='×'},2500);return}
   TABS.splice(ct,1);ct=Math.min(ct,TABS.length-1);tabLoad(TABS[ct]);tabsUI();autosave()};
  bar.append(add,dup,del)}
-const UIK=['strn','slnd','stop','gpu','vig','wx','wxa','ssn','tod','csh','csl','aos','ink','pol','pnt','ptx','la','lk','gon','gop','gcol','gth','gst','gly','gmo','cti','dif','sty','ssk','ncn','scl','xg','xo','prs','ppg','rty','wmt','wkd','hst','glay','gtier','glvl','gsh','gsw','gsf','rfm','bkind','bfur','swd','srd','slot'];
+const UIK=['strn','slnd','stop','gpu','vig','wx','wxa','ssn','tod','csh','csl','aos','ink','pol','pnt','ptx','la','lk','gon','gop','gcol','gth','gst','gly','gmo','cti','dif','sty','ssk','ncn','chs','cwl','pal','scl','xg','xo','prs','ppg','rty','wmt','wkd','hst','glay','gtier','glvl','gsh','gsw','gsf','rfm','bkind','bfur','swd','srd','slot'];
 const uiGet=()=>Object.fromEntries(UIK.map(k=>{const el=$('#'+k);return[k,el.type==='checkbox'?el.checked:el.value]}));
 // Older saves: Auto season, slope-mark styles and separate contour/number toggles map onto the new controls.
 const uiSet=o=>{if(!o)return;o={...o};if(o.ssn==='a')o.ssn='s';if(typeof o.ssk==='string')o.ssk=o.ssk!=='none';if(o.gmo===undefined&&(o.ctr!==undefined||o.enm!==undefined))o.gmo=o.ctr?'c':o.enm?'h':'off';if(o.xo===undefined&&(o.xc||o.xn))o.xo=true;
