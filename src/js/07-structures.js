@@ -85,10 +85,14 @@ function drawWalls(c,z,ox,oy,x0,y0,x1,y1){const {hw,vw}=S,segs=[[],[],[],[]],doo
   // part of a wall along its length, from u0 to u1 (0 and 1 are its ends)
   rectU=(P,x,y,h,t,u0,u1)=>{if(h)P.rect(x+u0,y-t/2,u1-u0,t);else P.rect(x-t/2,y+u0,t,u1-u0)};
  // cells either side of a wall edge; a drop of a cliff or more across it makes it a tall wall (castle curtain, tower)
- const sides=(x,y,h)=>h?[y>0?(y-1)*W+x:-1,y<H?y*W+x:-1]:[x>0?y*W+x-1:-1,x<W?y*W+x:-1],
-  tallW=(x,y,h)=>{const [A_,B_]=sides(x,y,h);return A_>=0&&B_>=0&&Math.abs(S.e[A_]-S.e[B_])>=CLF};
+ // inB_: squares inside a building's footprint (a barn has no floor, a town house may stand on a terrace edge): its walls
+ // stay planks and never get battlements
+ const sides=(x,y,h)=>h?[y>0?(y-1)*W+x:-1,y<H?y*W+x:-1]:[x>0?y*W+x-1:-1,x<W?y*W+x:-1],inB_=new Uint8Array(W*H);
+ for(const b of BL)for(let y=Math.max(0,b.y0);y<=Math.min(H-1,b.y1);y++)for(let x=Math.max(0,b.x0);x<=Math.min(W-1,b.x1);x++)inB_[y*W+x]=1;
+ const bldg=(x,y,h)=>{const [A_,B_]=sides(x,y,h);return(A_>=0&&inB_[A_])||(B_>=0&&inB_[B_])},
+  tallW=(x,y,h)=>{const [A_,B_]=sides(x,y,h);return A_>=0&&B_>=0&&Math.abs(S.e[A_]-S.e[B_])>=CLF&&!bldg(x,y,h)};
  // Look ▸ Timber walls in the open: wooden walls with no floor on either side become a palisade of sharpened logs
- const pal=[];if($('#pal').value!=='0'){segs[2]=segs[2].filter(q=>{if(q[3])return true;const [A_,B_]=sides(q[0],q[1],q[2]);if((A_>=0&&S.f[A_])||(B_>=0&&S.f[B_]))return true;pal.push(q);return false})}
+ const pal=[];if($('#pal').value!=='0'){segs[2]=segs[2].filter(q=>{if(q[3])return true;const [A_,B_]=sides(q[0],q[1],q[2]);if((A_>=0&&S.f[A_])||(B_>=0&&S.f[B_])||bldg(q[0],q[1],q[2]))return true;pal.push(q);return false})}
  c.save();c.translate(ox,oy);c.scale(z,z);c.lineCap='butt';c.lineJoin='miter';
  for(const m of [1,2,3]){const L=segs[m];if(!L.length)continue;const M=MAT[m],T=M.t,body=new Path2D(),outer=new Path2D();
   for(const [x,y,h,wn] of L){if(wn){rectU(body,x,y,h,T,-T/2,WIN0);rectU(body,x,y,h,T,WIN1,1+T/2);rectU(outer,x,y,h,T+2*O,-T/2-O,WIN0+O);rectU(outer,x,y,h,T+2*O,WIN1-O,1+T/2+O)}else{rect(body,x,y,h,T,T/2);rect(outer,x,y,h,T+2*O,T/2+O)}}

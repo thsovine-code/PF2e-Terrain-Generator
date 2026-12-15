@@ -20,10 +20,10 @@ function tabsUI(){const bar=$('#tabs');bar.textContent='';
   TABS.splice(ct,1);ct=Math.min(ct,TABS.length-1);tabLoad(TABS[ct]);tabsUI();autosave()};
  bar.append(add,dup,del)}
 const UIK=['strn','slnd','stop','gpu','vig','wx','wxa','ssn','tod','csh','csl','aos','ink','pol','pnt','ptx','la','lk','gon','gop','gcol','gth','gst','gly','gmo','cti','dif','sty','ssk','ncn','chs','cwl','pal','scl','xg','xo','prs','ppg','rty','wmt','wkd','hst','glay','gtier','glvl','gsh','gsw','gsf','rfm','bkind','bfur','swd','srd','slot'];
-const uiGet=()=>Object.fromEntries(UIK.map(k=>{const el=$('#'+k);return[k,el.type==='checkbox'?el.checked:el.value]}));
+const uiGet=()=>({...Object.fromEntries(UIK.map(k=>{const el=$('#'+k);return[k,el.type==='checkbox'?el.checked:el.value]})),lookChs,chsPrev});
 // Older saves: Auto season, slope-mark styles and separate contour/number toggles map onto the new controls.
 const uiSet=o=>{if(!o)return;o={...o};if(o.ssn==='a')o.ssn='s';if(typeof o.ssk==='string')o.ssk=o.ssk!=='none';if(o.gmo===undefined&&(o.ctr!==undefined||o.enm!==undefined))o.gmo=o.ctr?'c':o.enm?'h':'off';if(o.xo===undefined&&(o.xc||o.xn))o.xo=true;
- UIK.forEach(k=>{if(o[k]===undefined)return;const el=$('#'+k);if(el.type==='checkbox')el.checked=!!o[k];else{el.value=o[k];if(el.tagName==='SELECT'&&el.selectedIndex<0)el.selectedIndex=0}});hstApply();gmUI();wxUI();sliUI()};
+ UIK.forEach(k=>{if(o[k]===undefined)return;const el=$('#'+k);if(el.type==='checkbox')el.checked=!!o[k];else{el.value=o[k];if(el.tagName==='SELECT'&&el.selectedIndex<0)el.selectedIndex=0}});if(o.lookChs!==undefined){lookChs=!!o.lookChs;chsPrev=o.chsPrev||'0'}hstApply();gmUI();wxUI();sliUI()};
 function showPane(p){if(p==='map')setTimeout(gpuNote,0);document.querySelectorAll('.ptab').forEach(b=>b.classList.toggle('on',b.dataset.p===p));document.querySelectorAll('.pane').forEach(x=>x.hidden=x.id!=='p-'+p);$('#insp').classList.remove('min');$('#pcol').textContent='▾'}
 document.querySelectorAll('.ptab').forEach(b=>b.onclick=()=>showPane(b.dataset.p));
 $('#pcol').onclick=()=>{const m=$('#insp').classList.toggle('min');$('#pcol').textContent=m?'▴':'▾'};

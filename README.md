@@ -87,7 +87,7 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
   leads from ground about level with its foot onto higher ground.
 - **Screenshots.** On the first seed, a screenshot is compared with `tests/ref/<scene>.png`. The test fails if more
   than 0.5% of pixels change noticeably, or if the whole picture shifts in colour or tone.
-- **Combined scenes.** Six pairings and three three-way combinations (side by side and blended) keep the map rules
+- **Combined scenes.** Six pairings and four three-way combinations (side by side and blended) keep the map rules
   and add one undo step. Side by side, no building straddles a winding line; blended, the first scene's water survives
   and the centrepiece is built; with three, every part holding a built scene (castle, town...) has built in it.
   Each has a reference screenshot, `tests/ref/combo-<a>-<b>[-<c>]-<s|b>.png`.

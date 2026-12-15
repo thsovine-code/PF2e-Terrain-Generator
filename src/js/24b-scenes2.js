@@ -52,16 +52,19 @@ SCF.cliff=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,701),
 // and boats drawn up on the beach. Built by SCF.castle in sea mode (L.sea).
 SCF.seafort=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,711),F=sFrame(RG,hash(sd,98,711)<.5?1:-1),{U0,U1,V0,V1,Vn,ix,inR,xy,wOf,vOf,P}=F;GEN.keep=GEN.keep||[];
  const put=o=>sPut(r,o),ml=u=>Vn-(5+2.5*vn(u*.07,2,sd+712))+(vn(u*.3,3,sd+713)-.5)*1.2,bw=u=>2+1.5*vn(u*.1,4,sd+714),
-  cu=(U0+U1+1)/2+(r()-.5)*(U1-U0)*.12,gs=F.dw,hx=Math.round(cl(L.rc*1.05,8,14)),hy=Math.round(cl(L.rc*.85,7,11)),B=gs%2?hx:hy,wc=Math.max(B+6,ml(cu)-(6+3*r())-(B+4.4));
+  cu=(F.hz?L.cx:L.cy)+(r()-.5)*(U1-U0)*.12,gs=F.dw,hx=Math.round(cl(L.rc*1.05,8,14)),hy=Math.round(cl(L.rc*.85,7,11)),B=gs%2?hx:hy,wc=Math.max(B+6,ml(cu)-(6+3*r())-(B+4.4));
  // sea (shallow along the shore), the beach, the land behind it
  for(let u=U0;u<=U1;u++)for(let v=V0;v<=V1;v++){const i=ix(u,v);if(S.l[i]||!inR(u,v))continue;const w=wOf(v)+.5,m=ml(u+.5);S.r[i]=0;
   if(w<m){t[i]=3;e[i]=w>m-3?-1:w<m-12?-3:-2}
   else if(w<m+bw(u+.5)){t[i]=0;e[i]=1;S.b[i]=6;S.g[i]|=1024;GEN.keep.push(i)}
   else{t[i]=0;e[i]=cl(2+Math.round(fbm(u/14,v/14,sd+715)*2*sm(0,6,w-m)),-8,24)}}
- // the islet the castle stands on
- const c0=P(cu,wc);L.cx=c0.x;L.cy=c0.y;L.a0=F.ang;L.sea=1;
- {const cx=Math.round(L.cx),cy=Math.round(L.cy);for(let y=cy-hy-3;y<=cy+hy+2;y++)for(let x=cx-hx-3;x<=cx+hx+2;x++){if(x<0||y<0||x>=W||y>=H||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;e[i]=1;t[i]=0}}
- SCF.castle(RG,sd,am);delete L.sea;
+ // the islet the castle stands on, then the castle. When it does not fit (a small part of a combined map), the islet goes
+ // back under the sea and a smaller castle is tried in the middle of the sea, away from the shore.
+ const c00=[L.cx,L.cy],rc0=L.rc,at={u:cu,w:wc,ex:hx,ey:hy,B},isle=(u,w,ex,ey)=>{Object.assign(at,{u,w,ex,ey,B:gs%2?ex:ey});const c0=P(u,w);L.cx=c0.x;L.cy=c0.y;const cx=Math.round(L.cx),cy=Math.round(L.cy),back=[];
+   for(let y=cy-ey-3;y<=cy+ey+2;y++)for(let x=cx-ex-3;x<=cx+ex+2;x++){if(x<0||y<0||x>=W||y>=H||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;back.push([i,e[i],t[i]]);e[i]=1;t[i]=0}
+   delete L.cgate;SCF.castle(RG,sd,am);if(!L.cgate)for(const [i,e0,t0] of back){e[i]=e0;t[i]=t0}return !!L.cgate};
+ L.a0=F.ang;L.sea=1;
+ try{if(!isle(cu,wc,hx,hy)){L.rc=5;const sx=Math.round(cl(L.rc*1.05,8,14)),sy=Math.round(cl(L.rc*.85,7,11));const u0=F.hz?c00[0]:c00[1],v0=F.hz?c00[1]:c00[0];isle(u0,F.sg>0?v0-V0:V1+1-v0,sx,sy)}}finally{delete L.sea;L.rc=rc0}
  const G=L.cgate;if(!G)return;
  // the bridge carries on over the sea to the shore, a plain rail along each side
  let land=null;for(let k=1;k<40&&!land;k++){let wet=0;for(const [px,py] of G.p){const x=px+G.dx*k,y=py+G.dy*k;if(x<0||y<0||x>=W||y>=H||!inReg(x,y))continue;const i=y*W+x;if(t[i]!==3||S.l[i])continue;wet++;e[i]=G.base;t[i]=1;S.f[i]=1;S.r[i]=0;GEN.keep.push(i)}
@@ -69,10 +72,10 @@ SCF.seafort=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,711
  for(let k=1;k<40;k++)for(const [px,py] of G.p){const x=px+G.dx*k,y=py+G.dy*k;if(x<0||y<0||x>=W||y>=H||!S.f[y*W+x])continue;for(const [dx,dy] of [[G.dy,G.dx],[-G.dy,-G.dx]]){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&t[Y*W+X]===3&&!S.f[Y*W+X])sEdge(x,y,dx,dy,2)}}
  if(land){markRoute(route(land[1]*W+land[0],rimGoal(RG),sd+716),32);const p={x:land[0]+.5+G.dx*1.5+G.dy*2,y:land[1]+.5+G.dy*1.5+G.dx*2};for(let k=0;k<3;k++){const o={x:p.x+(r()-.5)*1.6,y:p.y+(r()-.5)*1.6,t:r()<.5?'X':'B',s:.85,a:r()*6.283};if(sFree(o.x,o.y,.4))put(o)}}
  // a jetty off the back of the islet, boats tied along it
- {const ju=Math.round(cu+(r()-.5)*4),wb=Math.round(wc-B-2.4);let n=0;for(let w=wb;w>wb-8;w--)for(const uu of [ju,ju+1]){const v=vOf(w);if(v<V0||v>V1)continue;const i=ix(uu,v);if(S.l[i]||t[i]!==3)continue;e[i]=L.cgate.base;t[i]=1;S.f[i]=1;GEN.keep.push(i);n++}
+ {const ju=Math.round(at.u+(r()-.5)*4),wb=Math.round(at.w-at.B-2.4);let n=0;for(let w=wb;w>wb-8;w--)for(const uu of [ju,ju+1]){const v=vOf(w);if(v<V0||v>V1)continue;const i=ix(uu,v);if(S.l[i]||t[i]!==3)continue;e[i]=L.cgate.base;t[i]=1;S.f[i]=1;GEN.keep.push(i);n++}
   if(n>4)for(let k=0;k<2+(am>3?1:0);k++){const p=P(ju+(k%2?2.8:-.8),wb-2-k*2.2-r());if(sFree(p.x,p.y,.9))put({...p,t:'A',s:.9,a:F.ang+(r()-.5)*.25})}}
  // rocks breaking the water round the islet
- for(let k=0;k<6+am;k++){const a=r()*6.283,d=1+r()*2.2,x=L.cx+Math.cos(a)*(hx+3.4+d),y=L.cy+Math.sin(a)*(hy+3.4+d),i=(y|0)*W+(x|0);if(x<0||y<0||x>=W||y>=H||t[i]!==3||S.f[i]||!sFree(x,y,.6))continue;put({x,y,t:'r',s:.6+.6*r()})}
+ for(let k=0;k<6+am;k++){const a=r()*6.283,d=1+r()*2.2,x=L.cx+Math.cos(a)*(at.ex+3.4+d),y=L.cy+Math.sin(a)*(at.ey+3.4+d),i=(y|0)*W+(x|0);if(x<0||y<0||x>=W||y>=H||t[i]!==3||S.f[i]||!sFree(x,y,.6))continue;put({x,y,t:'r',s:.6+.6*r()})}
  // boats drawn up on the beach, and palms along it
  for(let k=0;k<2+Math.floor(r()*2);k++){const u=U0+3+r()*(U1-U0-6),p=P(u,ml(u)+.4+r()*.8);if(sFree(p.x,p.y,1))put({...p,t:'A',s:.9,a:F.ang+Math.PI+(r()-.5)*.8})}
  for(let k=0;k<10+am*2;k++){const u=U0+r()*(U1-U0),w=ml(u)+.5+(bw(u)-.6)*r(),p=P(u,w),i=(p.y|0)*W+(p.x|0);if(p.x<0||p.y<0||p.x>=W||p.y>=H||t[i]>=3||(S.c[i]&48)||!sFree(p.x,p.y,1.2))continue;PR.push({...p,t:'t',s:.8+.35*r(),sd:(r()*1e6)|0,g:1})}};
@@ -81,7 +84,7 @@ SCF.seafort=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,711
 // the terrace from the gate's side, then a second ramp back the other way down to the plain. The castle is built by
 // SCF.castle in plateau mode (L.pf: a dry ditch, the mesa's height kept, its cleared ground not eased into the land).
 SCF.pfort=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,731);GEN.keep=GEN.keep||[];
- L.rc*=.85;const gs=Math.abs(Math.cos(L.a0))>Math.abs(Math.sin(L.a0))?(Math.cos(L.a0)>0?1:3):(Math.sin(L.a0)>0?2:0),cx=Math.round(L.cx),cy=Math.round(L.cy),
+ const rc0=L.rc;L.rc*=.85;const gs=Math.abs(Math.cos(L.a0))>Math.abs(Math.sin(L.a0))?(Math.cos(L.a0)>0?1:3):(Math.sin(L.a0)>0?2:0),cx=Math.round(L.cx),cy=Math.round(L.cy),
   hx=Math.round(cl(L.rc*1.05,8,14)),hy=Math.round(cl(L.rc*.85,7,11)),A=gs%2?hy:hx,B=gs%2?hx:hy,
   W2=(lx,ly)=>gs===0?[cx+lx,cy+ly]:gs===2?[cx-1-lx,cy-1-ly]:gs===1?[cx-1-ly,cy+lx]:[cx+ly,cy-1-lx],inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H,
   // room from the middle to the edge of the region along each local axis (the smaller side): the mesa shrinks to fit
@@ -95,11 +98,13 @@ SCF.pfort=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,731);
   else{e[i]=Math.round(b0+(e[i]-b0)*sm(Tw,Tw+7,de));if(de<Tw+2.5&&n>.5)S.r[i]=8}}
  // the switchback, laid along the gate side (top edge found by walking out from the middle)
  const tsg=r()<.5?1:-1,L1=Math.ceil(st/2),at=(lx,ly)=>{const [x,y]=W2(lx,ly);return inB(x,y)?y*W+x:-1};let yT=0;for(let ly=0;ly>-ext;ly--){const i=at(-1,ly);if(i<0||e[i]!==PT)break;yT=ly}
- const lay=(lx,ly,h)=>{const i=at(lx,ly);if(i<0||S.l[i]||!inReg(i%W,i/W|0))return;e[i]=h;t[i]=0;S.r[i]=0;GEN.keep.push(i)};
+ const keep=new Set(),lay=(lx,ly,h)=>{const i=at(lx,ly);if(i<0||S.l[i]||!inReg(i%W,i/W|0))return;e[i]=h;t[i]=0;S.r[i]=0;GEN.keep.push(i);keep.add(i)};
  for(let k=0;k<=L1;k++)for(const ly of [yT-1,yT-2])lay(-1+tsg*k,ly,PT-Math.round(st*k/L1));
  for(let j=0;j<=L1;j++)for(const ly of [yT-Tw-1,yT-Tw-2])lay(-1+tsg*(L1+2-j),ly,TT-Math.round((TT-b0)*j/L1));
  for(let k=L1+1;k<=L1+3;k++)for(let ly=yT-1;ly>=yT-Tw;ly--)lay(-1+tsg*k,ly,TT);
- L.pf=1;SCF.castle(RG,sd,am);delete L.pf};
+ // the castle leaves the switchback alone (a cramped mesa puts its moat ring over the top of the first ramp), and the
+ // smaller layout radius is only for the castle: later steps get the scene's own back
+ L.pf=1;L.pfKeep=keep;try{SCF.castle(RG,sd,am)}finally{delete L.pf;delete L.pfKeep;L.rc=rc0}};
 
 // Harbour: a stone quay along the sea (a retaining wall down to the water), timber piers running out with boats tied
 // alongside, cargo stacked on the quay, a road behind it, a row of warehouses (with a tavern or a shop among them) facing

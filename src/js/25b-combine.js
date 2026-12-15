@@ -17,8 +17,9 @@ function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0]
  return [...pick(A,n=>STEP_LAND.has(n)),...formA,...(landA?[['recentre',0,0]]:[]),...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...(landA?[['reland',0,0]]:[]),...pick(A,n=>STEP_DRESS.has(n)),...TAIL(set,ln?ln[2]:0)]}
 // Blend step after a landform (a ford's river, a cove's sea, a pass's lake): the centrepiece moves to the nearest place where a
 // square about the size of a castle with its moat is driest, clearest of roads and inside the outline (water near the middle counts double), so a castle or a town is not built across the river or its bridge.
-// Its centre stays far enough in from the edges for a castle and its moat to fit (a blend in one part of three has little room).
-SCF.recentre=RG=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,R2=L.rc*.886,{t}=S,E=Math.max(L.rc,13),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);
+// Its centre stays far enough in from the edges for a castle and its moat to fit (13 squares: a blend in one part of three
+// has little room), unless the region is too small for that, when the old margin of 8 applies.
+SCF.recentre=RG=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,R2=L.rc*.886,{t}=S,fits=E=>RG[2]+1-RG[0]>=2*E&&RG[3]+1-RG[1]>=2*E,E=fits(Math.max(L.rc,13))?Math.max(L.rc,13):Math.max(L.rc,8),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);
  // a summed-area table of how bad each square is (water, rock and squares outside the outline 10, roads 3), so each candidate's
  // square costs four lookups: the castle-sized square, plus a square the size of the castle itself counted again
  const A=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){const i=y*W+x;row+=t[i]===3||t[i]>=4||!inReg(x,y)?10:S.c[i]&48?3:0;A[(y+1)*(W+1)+x+1]=A[y*(W+1)+x+1]+row}}
@@ -137,7 +138,7 @@ function runCombo(a,b,mode,op,c){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmas
   reg=RG;rmask=rm0;parts.forEach(([nm],k)=>{if(k)comboLook(sp.M[k],a,nm)});(sp.seams||[sp]).forEach((q,k)=>comboSeam(q,sd+k*977));
   // the seam moved some ground under the scenes' paths (levelling, easing): each shape this run made takes the squares as they are now
   for(const q of OB)if(q.g&&q.u&&!OB0.has(q))obFreeze(q)}finally{reg=reg0;rmask=rm0}
- applyLook(a);render();autosave()}
+ applyLook(a);{const cs=parts.map(p=>(SLOOK[p[0]]||[])[5]).find(Boolean);if(cs&&!(SLOOK[a]||[])[5])lookChasm(cs)}render();autosave()}
 // The second list repeats the scenes (less the cave, which has no outdoor seam to share) with "Nothing" first.
 {const s2=$('#gsn2');if(s2){s2.innerHTML='<option value="">Nothing</option>'+$('#gsn').innerHTML;const cv=s2.querySelector('option[value="cave"]');if(cv){const g=cv.parentNode;cv.remove();if(g.tagName==='OPTGROUP'&&!g.children.length)g.remove()}s2.value='';const s3=$('#gsn3');if(s3){s3.innerHTML=s2.innerHTML;s3.value=''}}}
 const comboOn=()=>{const s2=$('#gsn2');return s2&&s2.value&&$('#gsn').value!=='cave'?s2.value:''},comboThird=()=>{const s3=$('#gsn3');return comboOn()&&s3&&s3.value?s3.value:''};

@@ -33,8 +33,19 @@ Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.h
   - **Chasms:** dark drop (default), sea of cloud (soft billows with cool hollows), or lava (dark crust plates with
     glowing cracks and pools). The Cliff road look picks the sea of cloud, and the next scene puts it back.
 - Railings along a chasm edge are no longer removed by the clean-up that drops walls along cliffs.
+- Review fixes:
+  - Barns (no floor inside) and other buildings keep plank walls; only free-standing timber walls become palisades.
+  - Battlements go only on tall stone walls that are not part of a building, so a town house on a terrace edge has none.
+  - A blend in a region too small for the 13-square margin falls back to the old margin and still moves off the river.
+  - The plateau fortress's castle never digs its moat through the switchback on a cramped mesa, and later steps get the
+    scene's full layout radius back.
+  - A sea fort in a small part tries a smaller castle at the part's deepest point when the first does not fit; the jetty
+    and rocks follow the castle that was built.
+  - In an outlined or combined region a castle shrinks until its walls and the ground round them lie inside the outline.
+  - The chasm look a scene set is saved with the UI state, and the next scene puts back the style it replaced (not
+    always the dark drop). A Cliff road in a later part of a combination sets the sea of cloud too.
 - Tests: the four scenes on both seeds; three-way combinations (a castle in a quarter of the map, a blend with a
-  third part, a plateau fortress beside a harbour and a camp), each part's built scene must build; the cliff road's
+  third part, a plateau fortress beside a harbour and a camp, a sea fort in a quarter), each part's built scene must build; the cliff road's
   railing and its chasm look.
 
 ## v48 — combine controls, straighter walls, wider stairways

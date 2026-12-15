@@ -98,7 +98,7 @@ for (const nm of scenes) for (const [si, sd] of SEEDS.entries()) {
 // may straddle the winding line between the two parts; blended, the first scene's water must survive the centrepiece.
 // With a third scene (the fourth entry), every part that holds a built scene (castle, town...) must have built in it.
 const COMBOS = [['swamp', 'cross', 's'], ['ford', 'castle', 's'], ['ford', 'castle', 'b'], ['cove', 'hill', 's'], ['cove', 'hill', 'b'], ['forest', 'htown', 's'],
-  ['cove', 'town', 's', 'castle'], ['ford', 'castle', 'b', 'village'], ['pfort', 'harbour', 's', 'camp']]
+  ['cove', 'town', 's', 'castle'], ['ford', 'castle', 'b', 'village'], ['pfort', 'harbour', 's', 'camp'], ['cove', 'town', 's', 'seafort']]
   .filter(([a, b, m, c]) => { const nm = `combo-${a}-${b}${c ? '-' + c : ''}-${m}`; return !ONLY || ONLY.has(nm) || ONLY.has('combo'); });
 for (const [a, b, m, c] of COMBOS) for (const [si, sd] of SEEDS.entries()) {
   errs.length = 0; const nm = `combo-${a}-${b}${c ? '-' + c : ''}-${m}`;
@@ -172,12 +172,13 @@ if (!ONLY || ONLY.has('combo') || ONLY.has('combo-options')) { errs.length = 0; 
 if (!ONLY || ONLY.has('cliff-look')) { errs.length = 0; const r = {scene: 'Cliff road look and railing', seed: 3, problems: [], ms: 0};
   try {
     const o = await page.evaluate(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 3; $('#scl').checked = true;
-      runScene('cliff'); const chs = $('#chs').value; let rail = 0;
+      runScene('cliff'); const chs = $('#chs').value, saved = uiGet().lookChs; let rail = 0;
       for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) { const v = S.hw[y * W + x]; if ((v & 128) && (S.t[(y - 1) * W + x] === 5) !== (S.t[y * W + x] === 5)) rail++; }
       for (let y = 0; y < H; y++) for (let x = 1; x < W; x++) { const v = S.vw[y * (W + 1) + x]; if ((v & 128) && (S.t[y * W + x - 1] === 5) !== (S.t[y * W + x] === 5)) rail++; }
-      const shrine = BL.length; runScene('forest'); return {chs, rail, shrine, after: $('#chs').value}; });
+      const shrine = BL.length; runScene('forest'); return {chs, rail, shrine, saved, after: $('#chs').value}; });
     if (o.chs !== '1') r.problems.push(`chasm style after the cliff road is ${o.chs}, expected 1 (sea of cloud)`);
     if (o.after !== '0') r.problems.push(`chasm style after the next scene is ${o.after}, expected 0`);
+    if (o.saved !== true) r.problems.push('the cliff road\'s chasm look is not saved with the UI state');
     if (o.rail < 30) r.problems.push(`only ${o.rail} railing edges along the drop`);
     if (o.shrine < 1) r.problems.push('no shrine');
   } catch (e) { r.problems.push('threw: ' + (e.message || e)); }

@@ -146,7 +146,12 @@ SCF.fort=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,571);G
 SCF.castle=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,631);GEN.keep=GEN.keep||[];
  const WK=wK(),wet=L.sea||(!L.pf&&WK>=.13),mw=L.sea?3:wet?cl(Math.round(2*WK),1,4):2,gs=Math.abs(Math.cos(L.a0))>Math.abs(Math.sin(L.a0))?(Math.cos(L.a0)>0?1:3):(Math.sin(L.a0)>0?2:0),
   cx=Math.round(L.cx),cy=Math.round(L.cy),fit=4+mw;
- let hx=Math.round(cl(L.rc*1.05,8,14)),hy=Math.round(cl(L.rc*.85,7,11));hx=Math.min(hx,cx-RG[0]-fit,RG[2]+1-cx-fit);hy=Math.min(hy,cy-RG[1]-fit,RG[3]+1-cy-fit);if(hx<7||hy<6)return;
+ let hx=Math.round(cl(L.rc*1.05,8,14)),hy=Math.round(cl(L.rc*.85,7,11));hx=Math.min(hx,cx-RG[0]-fit,RG[2]+1-cx-fit);hy=Math.min(hy,cy-RG[1]-fit,RG[3]+1-cy-fit);
+ // in an outlined or combined region the walls and the strip of ground round them also keep inside its outline (the moat
+ // may be cut by its edge): shrink until they do
+ if(rmask){const okR=(a,b)=>{for(let y=cy-b-3;y<cy+b+3;y++)for(let x=cx-a-3;x<cx+a+3;x++)if(x<0||y<0||x>=W||y>=H||!inReg(x,y))return false;return true};
+  while((hx>=7&&hy>=6)&&!okR(hx,hy)){if(hx-7>=hy-6)hx--;else hy--}}
+ if(hx<7||hy<6)return;
  const A=gs%2?hy:hx,B=gs%2?hx:hy,W2=(lx,ly)=>gs===0?[cx+lx,cy+ly]:gs===2?[cx-1-lx,cy-1-ly]:gs===1?[cx-1-ly,cy+lx]:[cx+ly,cy-1-lx],WS=s=>(s+gs)%4,
   x0=cx-hx,x1=cx+hx-1,y0=cy-hy,y1=cy+hy-1,base=cl(e[cy*W+cx],-2,L.pf?16:wmax()),yd=base,ww=yd+6,tt=ww+2,inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H,
   role=new Int8Array(W*H),moat=new Uint8Array(W*H),setL=(lx,ly,ro)=>{const [x,y]=W2(lx,ly);if(inB(x,y))role[y*W+x]=ro},
@@ -154,8 +159,8 @@ SCF.castle=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,631)
  // ground: the bailey level, a berm round the wall, the moat, then cleared ground easing back into the land
  const ext=Math.ceil(m1)+10;for(let y=y0-ext;y<=y1+ext;y++)for(let x=x0-ext;x<=x1+ext;x++){if(!inB(x,y)||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;
   const dx=Math.max(x0-x-.5,0,x+.5-x1-1),dy=Math.max(y0-y-.5,0,y+.5-y1-1),inside=dx===0&&dy===0,d=Math.hypot(dx,dy)+(inside?0:(vn(x*.25,y*.25,sd+632)-.5)*.9),kz=m1+5+2*vn(x*.15,y*.15,sd+633);
-  // plateau mode: ground off the mesa (lower than the moat's floor) is left to the plateau
-  if(!inside&&(d>kz+3||(L.pf&&e[i]<base-2)))continue;GEN.keep.push(i);S.r[i]=0;S.c[i]&=~48;S.f[i]=0;
+  // plateau mode: ground off the mesa (lower than the moat's floor) and the switchback (L.pfKeep) are left to the plateau
+  if(!inside&&(d>kz+3||(L.pf&&(e[i]<base-2||(L.pfKeep&&L.pfKeep.has(i))))))continue;GEN.keep.push(i);S.r[i]=0;S.c[i]&=~48;S.f[i]=0;
   if(inside){e[i]=yd;t[i]=vn(x*.3,y*.3,sd+635)>.62?0:1}
   else if(d<m0){e[i]=base;t[i]=L.sea&&vn(x*.4,y*.4,sd+636)>.5?2:0}
   else if(L.sea){if(d<m1){e[i]=Math.min(e[i],base-1);t[i]=3}if(t[i]===3)moat[i]=1}
@@ -171,7 +176,7 @@ SCF.castle=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,631)
  for(let y=y0-3;y<=y1+3;y++)for(let x=x0-3;x<=x1+3;x++){if(!inB(x,y))continue;const i=y*W+x,ro=role[i];if(!ro||S.l[i])continue;
   if(ro===2){e[i]=ww;t[i]=2;S.f[i]=2}else if(ro===3){e[i]=tt;t[i]=2;S.f[i]=2}else if(ro===4){e[i]=yd;t[i]=2;S.f[i]=2}else if(ro===6){e[i]=yd+2;t[i]=1;S.r[i]=8}}
  // the bridge over the moat, then the road away from it
- for(let k=1;k<=mw+4;k++){if(L.pf&&[-1,0].some(lx=>{const [x,y]=W2(lx,-B-2-k);return inB(x,y)&&e[y*W+x]<base-2}))break;for(const lx of [-1,0]){const [x,y]=W2(lx,-B-2-k);if(!inB(x,y))continue;const i=y*W+x;if(S.l[i])continue;e[i]=base;t[i]=1;S.r[i]=0;if(moat[i]){role[i]=7;S.f[i]=1}else S.c[i]|=32}}
+ for(let k=1;k<=mw+4;k++){if(L.pf&&[-1,0].some(lx=>{const [x,y]=W2(lx,-B-2-k);return inB(x,y)&&(e[y*W+x]<base-2||(L.pfKeep&&L.pfKeep.has(y*W+x)))}))break;for(const lx of [-1,0]){const [x,y]=W2(lx,-B-2-k);if(!inB(x,y))continue;const i=y*W+x;if(S.l[i])continue;e[i]=base;t[i]=1;S.r[i]=0;if(moat[i]){role[i]=7;S.f[i]=1}else S.c[i]|=32}}
  // where the bridge ends and which way it runs, for scenes that carry it on (Sea fort: across to the shore)
  {const k=mw+4,a=W2(-1,-B-2-k),b=W2(0,-B-2-k),c=W2(-1,-B-3-k);L.cgate={p:[a,b],dx:c[0]-a[0],dy:c[1]-a[1],base}}
  if(!L.sea){const [x,y]=W2(-1,-B-2-(mw+5));if(inB(x,y))markRoute(route(y*W+x,rimGoal(RG),sd+636),32)}
