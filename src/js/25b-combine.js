@@ -16,16 +16,22 @@ function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0]
   formA=pick(A,n=>STEP_FORM.has(n)),landA=formA.some(f=>f[0]!=='causeway'&&f[0]!=='bridge'),coreB=pick(B,n=>core(n)&&!(landA&&STEP_FORM.has(n)&&n!=='causeway'&&n!=='bridge'));
  return [...pick(A,n=>STEP_LAND.has(n)),...formA,...(landA?[['recentre',0,0]]:[]),...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...(landA?[['reland',0,0]]:[]),...pick(A,n=>STEP_DRESS.has(n)),...TAIL(set,ln?ln[2]:0)]}
 // Blend step after a landform (a ford's river, a cove's sea, a pass's lake): the centrepiece moves to the nearest place where a
-// square about the size of a castle with its moat is driest and clearest of roads (water near the middle counts double), so a castle or a town is not built across the river or its bridge.
-SCF.recentre=RG=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,{t}=S,E=Math.max(L.rc,8),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);let best=null;
- for(let cy=y0;cy<=y1;cy+=2)for(let cx=x0;cx<=x1;cx+=2){let bad=0;for(let y=Math.floor(cy-R);y<=cy+R;y++)for(let x=Math.floor(cx-R);x<=cx+R;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x,w=Math.hypot(x+.5-cx,y+.5-cy)<L.rc?2:1;if(t[i]===3||t[i]>=4)bad+=10*w;else if(S.c[i]&48)bad+=3*w}
-  const sc=bad*4+Math.hypot(cx-L.cx,cy-L.cy);if(!best||sc<best[0])best=[sc,cx,cy]}
+// square about the size of a castle with its moat is driest, clearest of roads and inside the outline (water near the middle counts double), so a castle or a town is not built across the river or its bridge.
+SCF.recentre=RG=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,R2=L.rc*.886,{t}=S,E=Math.max(L.rc,8),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);
+ // a summed-area table of how bad each square is (water, rock and squares outside the outline 10, roads 3), so each candidate's
+ // square costs four lookups: the castle-sized square, plus a square the size of the castle itself counted again
+ const A=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){const i=y*W+x;row+=t[i]===3||t[i]>=4||!inReg(x,y)?10:S.c[i]&48?3:0;A[(y+1)*(W+1)+x+1]=A[y*(W+1)+x+1]+row}}
+ const box=(cx,cy,r)=>{const a=cl(Math.floor(cx-r),0,W),b=cl(Math.floor(cx+r)+1,0,W),c=cl(Math.floor(cy-r),0,H),d=cl(Math.floor(cy+r)+1,0,H);return A[d*(W+1)+b]-A[c*(W+1)+b]-A[d*(W+1)+a]+A[c*(W+1)+a]};let best=null;
+ for(let cy=y0;cy<=y1;cy+=2)for(let cx=x0;cx<=x1;cx+=2){if(!inReg(cx,cy))continue;const sc=(box(cx,cy,R)+box(cx,cy,R2))*4+Math.hypot(cx-L.cx,cy-L.cy);if(!best||sc<best[0])best=[sc,cx,cy]}
  if(best){L.cx=best[1];L.cy=best[2]}L.wet={e:S.e.slice(),t:S.t.slice(),r:S.r.slice()}};
 // After the centrepiece: water it took away outside its own grounds (and the square round them) comes back, so a river runs
 // on up to a castle or into its moat instead of stopping short of it.
-SCF.reland=()=>{const L=LAY;if(!L||!L.wet)return;const {e,t,r}=L.wet,K=new Uint8Array(W*H);for(const i of (GEN.keep||[]))K[i]=1;const near=i=>{const x=i%W,y=i/W|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&K[Y*W+X])return true}return false};
- for(let i=0;i<W*H;i++)if(t[i]===3&&S.t[i]!==3&&!S.f[i]&&!S.l[i]&&!(S.c[i]&32)&&inReg(i%W,i/W|0)&&!near(i)){S.e[i]=e[i];S.t[i]=3;S.r[i]=r[i]}
- const B=new Set();for(const b of BL)for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)B.add(y*W+x);PR=PR.filter(p=>p.bid||p.o||S.t[cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1)]!==3||p.t==='l');delete L.wet};
+SCF.reland=()=>{const L=LAY;if(!L||!L.wet)return;const {e,t,r}=L.wet,K=new Uint8Array(W*H);for(const i of (GEN.keep||[]))K[i]=1;for(const q of ST)K[q.y*W+q.x]=2;
+ const near=i=>{const x=i%W,y=i/W|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&K[Y*W+X]===1)return true}return false},
+  walled=i=>{const x=i%W,y=i/W|0;return S.hw[y*W+x]||S.hw[(y+1)*W+x]||S.vw[y*(W+1)+x]||S.vw[y*(W+1)+x+1]},back=new Set();
+ // not under floors, locks, stairs, roads, paths, retaining walls or wall edges the centrepiece put there
+ for(let i=0;i<W*H;i++)if(t[i]===3&&S.t[i]!==3&&!S.f[i]&&!S.l[i]&&K[i]!==2&&!(S.c[i]&(16|32|64))&&!walled(i)&&inReg(i%W,i/W|0)&&!near(i)){S.e[i]=e[i];S.t[i]=3;S.r[i]=r[i];back.add(i)}
+ if(back.size)PR=PR.filter(p=>p.bid||p.o||p.t==='l'||!back.has(cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1)));delete L.wet};
 // The map (or the outlined region) cut in two across its long side along a winding line. s(u) is where the line crosses
 // row (or column) u: it swings about a fifth of the width either way in long bends, with smaller meanders and a ragged
 // edge, never closer than a quarter of the width to either side. side[i]: 0 for the first scene's ground, 1 for the
@@ -68,12 +74,12 @@ function comboLevel(sp){const {hz,s,side}=sp,{e,t}=S,box=[[],[]],near=[[],[]];
 function comboSeam(sp,sd){const {hz,s,side,RG}=sp,{e,t}=S,B=5,stm=new Set(ST.map(q=>q.y*W+q.x)),fixed=i=>S.f[i]||S.l[i]||stm.has(i)||t[i]>=4||(S.c[i]&(32|64)),
   dist=i=>{const x=i%W,y=i/W|0;return Math.abs((hz?x:y)+.5-s(hz?y:x))};
  comboLevel(sp);
- // feather the seam: a square near the line may take the cover, biome, litter, plants and rocks of its mirror image across it,
+ // feather the seam (never onto a path, which keeps its ground clear): a square near the line may take the cover, biome, litter, plants and rocks of its mirror image across it,
  // more often the closer it is, and trees and bushes thin out along the line
  {const FB=3.5,r0=S.r.slice(),b0=S.b.slice(),g0=S.g.slice(),c0=S.c.slice(),tk=new Map();
   for(let i=0;i<W*H;i++){if(side[i]<0||fixed(i))continue;const d=dist(i);if(d>=FB)continue;const x=i%W,y=i/W|0,u=hz?y:x,v=hz?x:y,m=Math.floor(2*s(u)-(v+.5));
-   const j=hz?u*W+m:m*W+u;if(m<0||m>=(hz?W:H)||side[j]<0||side[j]===side[i]||fixed(j)||S.t[j]>=3||S.t[i]>=3)continue;if(hash(x,y,sd+2240)>.6*(1-d/FB))continue;
-   S.r[i]=r0[j];S.b[i]=b0[j];S.g[i]=(g0[i]&~1024)|(g0[j]&1024);S.c[i]=(c0[i]&~3)|(c0[j]&3);tk.set(i,j)}
+   const j=hz?u*W+m:m*W+u;if(m<0||m>=(hz?W:H)||side[j]<0||side[j]===side[i]||fixed(j)||S.t[j]>=3||S.t[i]>=3||(c0[i]&16))continue;if(hash(x,y,sd+2240)>.6*(1-d/FB))continue;
+   setRough(i,r0[j]);S.b[i]=b0[j];S.g[i]=(g0[i]&~1024)|(g0[j]&1024);S.c[i]=(c0[i]&~3)|(c0[j]&3);tk.set(i,j)}
   const nat=p=>p.g&&!p.bid&&!p.o&&!isCamp(p)&&!isFurn(p)&&p.t!=='l',cellOf=p=>cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1),add=[];
   for(const p of PR){if(!nat(p))continue;const j=cellOf(p),x=j%W,y=j/W|0,u=hz?y:x,su=s(u),q=Object.assign({},p);if(hz)q.x=2*su-p.x;else q.y=2*su-p.y;
    if(q.x<0||q.y<0||q.x>=W||q.y>=H)continue;const i=cellOf(q);if(tk.get(i)===j)add.push(q)}
@@ -92,8 +98,9 @@ function comboSeam(sp,sd){const {hz,s,side,RG}=sp,{e,t}=S,B=5,stm=new Set(ST.map
  connect(RG,sd+2230);return joined}
 // Side by side, each part keeps its own look: when the second scene's theme differs from the first's (which becomes the map
 // theme), its part is painted with the matching biome (snow for a winter scene), so its ground, plants and rocks take its colours.
-function comboLook(sp,a,b){const L=k=>SLOOK[k]||['meadow'],ta=L(a)[0],tb=L(b)[3]==='w'?'snow':L(b)[0];if(tb===ta)return;const bi=BK.indexOf(tb)+1;if(bi<=0)return;
- for(let i=0;i<W*H;i++)if(sp.side[i]===1){S.b[i]=bi;S.g[i]|=1024}}
+function comboLook(sp,a,b){const L=k=>SLOOK[k]||['meadow'],bix=k=>BK.indexOf(k==='verdant'?'meadow':k)+1,ia=bix(L(a)[0]),bi=bix(L(b)[3]==='w'?'snow':L(b)[0]);if(bi<=0||bi===ia)return;
+ // only ground still bare or in the first scene's land: the second scene's own patches (a beach, snow on peaks) and locked squares stay
+ for(let i=0;i<W*H;i++)if(sp.side[i]===1&&!S.l[i]&&(!S.b[i]||S.b[i]===ia)){S.b[i]=bi;S.g[i]|=1024}}
 function runCombo(a,b,mode){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmask,RG=reg||[0,0,W-1,H-1];
  if(mode==='b'){runScene(a,{list:blendRecipe(a,b)});return}
  // the old map's generated walls and stairs go first, so the guards cannot put them back outside a scene's part

@@ -104,21 +104,23 @@ for (const [a, b, m] of COMBOS) for (const [si, sd] of SEEDS.entries()) {
   try {
     const o = await page.evaluate(([a, b, m, sd]) => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null;
       $('#gsd').value = sd; $('#tod').value = 'd'; und = []; red = [];
-      const t = performance.now(); runCombo(a, b, m); inval = 2; paint(); const ms = Math.round(performance.now() - t);
+      const rc0 = SCF.recentre; let cen = null; SCF.recentre = RG => { rc0(RG); cen = [LAY.cx, LAY.cy, LAY.rc]; };
+      const t = performance.now(); try { runCombo(a, b, m); } finally { SCF.recentre = rc0; } inval = 2; paint(); const ms = Math.round(performance.now() - t);
       const cross = [];
       if (m === 's') { const sp = comboSplit([0, 0, W - 1, H - 1], sd, null);
         for (const B of BL) { const k = new Set(); for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) if (x >= 0 && y >= 0 && x < W && y < H) k.add(sp.side[y * W + x]);
           if (k.size > 1) cross.push(`${B.k} ${B.x0},${B.y0}-${B.x1},${B.y1}`); } }
       let water = 0; for (let i = 0; i < W * H; i++) if (S.t[i] === 3) water++;
-      let walls = 0; for (const k of ['hw', 'vw']) if (S[k]) for (let i = 0; i < S[k].length; i++) if (S[k][i]) walls++;
-      return {ms, cross, water, undo: und.length, bl: BL.length + walls}; }, [a, b, m, sd]);
+      // the centrepiece: floors, buildings or wall edges within its radius of where the blend put it
+      let built = 0; if (m === 'b' && cen) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x + .5 - cen[0], y + .5 - cen[1]) < cen[2] + 4 && (S.f[y * W + x] || S.hw[y * W + x] || S.vw[y * (W + 1) + x])) built++;
+      return {ms, cross, water, undo: und.length, built}; }, [a, b, m, sd]);
     r.ms = o.ms;
     for (const [rule, fn] of Object.entries(RULES)) { const bad = await page.evaluate(`(${fn})()`);
       if (bad.length) r.problems.push(`${rule}: ${bad.length} (${bad.slice(0, 3).join('; ')}${bad.length > 3 ? '; …' : ''})`); }
     if (o.cross.length) r.problems.push(`buildings across the winding line: ${o.cross.length} (${o.cross.slice(0, 3).join('; ')})`);
     if (o.undo !== 1) r.problems.push(`added ${o.undo} undo steps, expected 1`);
     if (m === 'b' && o.water < 60) r.problems.push(`only ${o.water} water squares left after the centrepiece`);
-    if (m === 'b' && !o.bl) r.problems.push('the centrepiece built nothing');
+    if (m === 'b' && o.built < 10) r.problems.push(`the centrepiece built only ${o.built} squares near its centre`);
     if (si === 0) {
       await page.evaluate(() => { fit(); inval = 2; paint(); });
       await page.waitForTimeout(150);

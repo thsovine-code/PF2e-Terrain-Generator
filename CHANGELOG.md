@@ -12,6 +12,11 @@ Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.h
   square (moat included) has the least water and road on it, with water near the middle counting double, so a ford's
   river and bridge, or a cove's shore, are no longer built over. Water the centrepiece clears outside its own ground is
   put back.
+- Review fixes: the feathered seam never puts cover, bushes or rocks back on a footpath, and mud traded across it
+  keeps its dip (or loses it) as when painted. A part's own look only repaints ground still bare or in the first
+  scene's land, so the second scene's own patches and locked squares stay; a verdant scene gets its look too. The
+  centrepiece of a blend stays inside an outlined region, and placing it is quick on big maps. Water put back after
+  the centrepiece stays off its stairs, paths and walls, and only props on the squares put back are removed.
 - The panel note for side by side reads "each in its own part, meeting along a winding, blended seam".
 - Tests: six combined pairings on both seeds, checking the map rules, one undo step, that no building straddles the
   winding line, and that a blend keeps its water and builds its centrepiece; each has a reference screenshot.
