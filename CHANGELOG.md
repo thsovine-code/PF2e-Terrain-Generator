@@ -29,6 +29,15 @@ Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.h
   - New check for the phone sheet.
   - Four new combinations: chasm + castle, frozen lake + village, oasis + camp (side by side), and a stone circle
     blended into a river ford.
+- Review fixes:
+  - Moving the phone sheet between half and full height re-fits the map once the sheet stops moving, not part-way
+    through.
+  - Blending a frozen lake or a chasm in second after a scene with its own landform (a ford, a cove...) keeps the lake
+    or chasm instead of dropping it.
+  - The fallen stone bridge's broken ends are left open for the leap.
+  - The frozen lake always lies in a hollow; its shore trees are conifers.
+  - The stone circle's trail comes in through the gap, round the stones.
+  - Fallen and altar standing stones reserve room for their full length.
 
 ## v50 — panels reworked
 - **Encounter notes move to Map ▸ Encounter notes**, closed by default. They describe the scenes actually on the map

@@ -2,7 +2,7 @@
 // Tents, carts, crates, barrels and fire pits for camps; giant ribcages, monster skulls and scattered bones for boneyards.
 // Inked vectors in the map's style, shaded from the sun direction, rotated by p.a (radians), casting shadows like other props.
 const CAMP='TCXBFRKOGYWVEANQ',isCamp=p=>p.t.length===1&&CAMP.indexOf(p.t)>=0,
- campR=p=>p.s*({T:1.5,C:1.3,X:.38,B:.3,F:.55,R:2.4,K:1.3,O:.45,G:.35,Y:.5,W:3.2,V:1.1,E:.55,A:1.15,N:.32,Q:.42}[p.t]||.4),
+ campR=p=>p.s*(p.t==='Q'?[.42,1,.65][p.v|0]||.42:{T:1.5,C:1.3,X:.38,B:.3,F:.55,R:2.4,K:1.3,O:.45,G:.35,Y:.5,W:3.2,V:1.1,E:.55,A:1.15,N:.32}[p.t]||.4),
  BONE=['#ebe2cb','#c2b190'],
  litC=(col,f,lk)=>f>0?mixH(col,'#fff8e6',Math.min(.5,f*(.12+.3*lk))):mixH(col,'#000000',Math.min(.5,-f*(.1+.28*lk)));
 // Ribs of a giant ribcage in the prop's own frame (spine along y, head toward -y): [x0,y0,cx,cy,x1,y1,w0,w1] each.

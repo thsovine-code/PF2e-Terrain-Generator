@@ -40,7 +40,8 @@ SCF.frozen=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,751)
   dl=(x,y)=>Math.hypot((x+.5-cx)/Rx,(y+.5-cy)/Ry)*(1+(vn(x*.13,y*.13,sd+752)-.5)*.35),ice=new Uint8Array(W*H);
  for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y))continue;const d=dl(x,y);
   if(d<1){t[i]=0;e[i]=base-1;S.r[i]=6;S.b[i]=0;ice[i]=1;GEN.keep.push(i)}
-  else if(d<1.45){e[i]=Math.max(base,Math.round(base+(e[i]-base)*sm(1,1.45,d)));if(t[i]>=3)t[i]=0;S.r[i]=vn(x*.25,y*.25,sd+753)>.58?9:0}}
+  else{e[i]=Math.max(base,d<1.45?Math.round(base+(e[i]-base)*sm(1,1.45,d)):e[i]);// no ground lower than the shore, so the ice lies in a hollow
+   if(d<1.45){if(t[i]>=3)t[i]=0;S.r[i]=vn(x*.25,y*.25,sd+753)>.58?9:0}}}
  // holes in the ice: open black water, a ragged ring of cracked ice round each
  // the fishing camp on the ice: a hut, tents, a fire pit, barrels and a sled-cart, round a point off the middle
  const ac=r()*6.283,mx=cx+Math.cos(ac)*Rx*.35,my=cy+Math.sin(ac)*Ry*.35;
@@ -55,7 +56,7 @@ SCF.frozen=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,751)
   for(let k=0;k<3+am;k++){const x=fx+(r()-.5)*5,y=fy+(r()-.5)*5,o={x,y,t:'B',s:.75,a:r()*6.283};if(onIce(x,y)&&sFree(x,y,.5))put(o)}}
  // pines and dead trees along the shore, boulders frozen in at its edge
  for(let k=0,tr=0;k<14+am*3&&tr<400;tr++){const a=r()*6.283,f=1.06+r()*.3,x=cx+Math.cos(a)*Rx*f,y=cy+Math.sin(a)*Ry*f,i=(y|0)*W+(x|0);
-  if(x<0||y<0||x>=W||y>=H||!inReg(x|0,y|0)||t[i]>=3||ice[i]||!sFree(x,y,1.2))continue;PR.push({x,y,t:r()<.2?'k':'t',s:.8+.4*r(),sd:(r()*1e6)|0,g:1});k++}
+  if(x<0||y<0||x>=W||y>=H||!inReg(x|0,y|0)||t[i]>=3||ice[i]||!sFree(x,y,1.2))continue;{const k2=r()<.2;PR.push({x,y,t:k2?'k':'t',s:.8+.4*r(),sd:(r()*1e6)|0,g:1,...(k2?{}:{sp:'c'})})}k++}
  for(let k=0;k<4+am;k++){const a=r()*6.283,x=cx+Math.cos(a)*Rx*.98,y=cy+Math.sin(a)*Ry*.98;if(x>=0&&y>=0&&x<W&&y<H&&sFree(x,y,.7))put({x,y,t:'r',s:.6+.6*r()})}
  // the track: shore to shore across the ice, past the camp (trails clear the ice they cross)
  const a0=ac+Math.PI/2,s0=rimCell(RG,a0),s1=rimCell(RG,a0+Math.PI),near=(i,X,Y,R)=>Math.hypot(i%W+.5-X,(i/W|0)+.5-Y)<R;
@@ -74,7 +75,8 @@ SCF.chasm=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,761),
  // which squares of the span are built. Rails (wood) or low walls (stone) along both sides.
  const span=(u0,fl,keep)=>{const cells=[];for(let w=0;w<Vn;w++){let any=false;for(const u of [u0,u0+1])if(u>=U0&&u<=U1&&inCh(u,w))any=true;if(!any)continue;
    if(!keep(w))continue;for(const u of [u0,u0+1]){if(u<U0||u>U1)continue;const v=vOf(w),i=ix(u,v);if(S.l[i]||!inR(u,v))continue;e[i]=base;t[i]=fl===1?1:2;S.f[i]=fl;S.r[i]=0;GEN.keep.push(i);cells.push([u,v])}}
-  for(const [u,v] of cells){const [x,y]=xy(u,v);for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H||t[Y*W+X]!==5)continue;sEdge(x,y,dx,dy,(fl===1?2:3)|128)}}return cells};
+  // only along the sides: a span's ends stay open (the fallen bridge's broken ends face the gap)
+  for(const [u,v] of cells){const [x,y]=xy(u,v);for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if((F.hz?dy:dx)||X<0||Y<0||X>=W||Y>=H||t[Y*W+X]!==5)continue;sEdge(x,y,dx,dy,(fl===1?2:3)|128)}}return cells};
  // the chasm's squares at u, nearest first from w=0
  const chW=u=>{const o=[];for(let w=0;w<Vn;w++)if(inCh(u,w))o.push(w);return o};
  const main=span(ub,1,()=>true);
@@ -115,4 +117,6 @@ SCF.circle=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,771)
  // tall grass round the rise, dead trees and bushes beyond it
  for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y)||t[i]>=3)continue;const d=Math.hypot(x+.5-cx,y+.5-cy);if(d>Rr&&d<Rr+12&&!S.r[i]&&vn(x*.22,y*.22,sd+772)>.55)S.r[i]=2}
  for(let k=0,tr=0;k<3+am&&tr<100;tr++){const a=r()*6.283,d=Rr+3+r()*8,x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d,i=(y|0)*W+(x|0);if(x<0||y<0||x>=W||y>=H||!inReg(x|0,y|0)||t[i]>=3||!sFree(x,y,1))continue;PR.push({x,y,t:'k',s:.8+.4*r(),sd:(r()*1e6)|0,g:1});k++}
- markRoute(route(rimCell(RG,a0+6.283*(gap+.5)/n),i=>Math.hypot(i%W+.5-cx,(i/W|0)+.5-cy)<Rc+1.6,sd+773),16)};
+ // the trail comes in through the gap, round the stones
+ const av=new Uint8Array(W*H);for(const p of PR)if(p.t==='Q'){const R=propR(p)+.3;for(let y=Math.floor(p.y-R);y<=p.y+R;y++)for(let x=Math.floor(p.x-R);x<=p.x+R;x++)if(x>=0&&y>=0&&x<W&&y<H)av[y*W+x]=1}
+ markRoute(route(rimCell(RG,a0+6.283*(gap+.5)/n),i=>!av[i]&&Math.hypot(i%W+.5-cx,(i/W|0)+.5-cy)<Rc-1,sd+773,av),16)};

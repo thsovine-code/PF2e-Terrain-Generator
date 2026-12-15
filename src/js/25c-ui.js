@@ -73,7 +73,9 @@ let fitV=null;const phone=()=>matchMedia('(max-width:820px)').matches;
 function sheetMode(){const a=$('#insp');return a.classList.contains('min')?'min':a.classList.contains('full')?'full':'half'}
 function sheetOcc(){return phone()?$('#insp').getBoundingClientRect().height:0}
 function sheetSet(m){const a=$('#insp'),fitted=fitV&&view.z===fitV.z&&view.x===fitV.x&&view.y===fitV.y;a.style.height='';a.classList.toggle('min',m==='min');a.classList.toggle('full',m==='full');
- $('#pcol').textContent=m==='min'?'▴':'▾';$('#pcol').title=m==='min'?'Show panel':'Hide panel';sheetVar();if(fitted)requestAnimationFrame(fit)}
+ $('#pcol').textContent=m==='min'?'▴':'▾';$('#pcol').title=m==='min'?'Show panel':'Hide panel';sheetVar();
+ // half and full animate their height: re-fit once it has settled (closed is height:auto, which does not animate)
+ if(fitted){let done=false;const go=()=>{if(done)return;done=true;a.removeEventListener('transitionend',go);fit()};a.addEventListener('transitionend',go);setTimeout(go,260)}}
 // --shv: how much of the map the sheet covers, so the preview bar and messages sit above it; --tb: the tools strip
 function sheetVar(){const r=document.documentElement.style;r.setProperty('--shv',sheetOcc()+'px');r.setProperty('--tb',(phone()?$('#tools').getBoundingClientRect().height:0)+'px')}
 new ResizeObserver(sheetVar).observe($('#insp'));new ResizeObserver(sheetVar).observe($('#tools'));

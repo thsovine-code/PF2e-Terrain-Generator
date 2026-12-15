@@ -217,8 +217,10 @@ if (!ONLY || ONLY.has('ui')) { errs.length = 0; const r = {scene: 'Panels: notes
       newTab(); P.tabRows = gRows; TABS.splice(1); ct = 0; tabLoad(TABS[0]); tabsUI();
       $('#gtier').value = '3'; $('#gs').click(); $('#gtier').value = '1'; $('#pvr').click(); P.pvSum = $('#goptS').textContent.includes('low'); $('#pvc').click(); $('#gtier').value = '2'; lookUI();
       const lc = document.createElement('canvas'); lc.width = 4; lc.height = 1; const lg = lc.getContext('2d'); lg.fillStyle = '#20c040'; lg.fillRect(0, 0, 2, 1); grayLayer(lc); const ld = lg.getImageData(0, 0, 4, 1).data; P.grayLayer = ld[0] === ld[1] && ld[1] === ld[2] && ld[3] === 255 && ld[11] === 0;
+      const br = blendRecipe('ford', 'frozen').map(q => q[0]); P.blendForm = br.includes('frozen') && !br.includes('ford');
+      const bc = blendRecipe('ford', 'castle').map(q => q[0]); P.blendKeep = bc.includes('ford') && bc.includes('castle');
       return P; });
-    const want = {region: 'castle,camp:r', regionNote: true, unknown: '0,true', tabRows: 0, pvSum: true, grayLayer: true, one: 'castle', ways: true, undo: 'castle', row2: true, row3: true, addHidden: true, shift: 'camp,true', combo: 'castle,village:s', how: true, saved: 'castle,village', newTab: true, back: 'castle,village,true',
+    const want = {blendForm: true, blendKeep: true, region: 'castle,camp:r', regionNote: true, unknown: '0,true', tabRows: 0, pvSum: true, grayLayer: true, one: 'castle', ways: true, undo: 'castle', row2: true, row3: true, addHidden: true, shift: 'camp,true', combo: 'castle,village:s', how: true, saved: 'castle,village', newTab: true, back: 'castle,village,true',
       print: true, night: true, paint: true, out: '225°|70%', grid: true, menuOpen: true, menuShut: true, lines: true, ascii: true, grayCol: 0};
     for (const k in want) if (o[k] !== want[k]) r.problems.push(`${k}: got ${JSON.stringify(o[k])}, expected ${JSON.stringify(want[k])}`);
     if (!/Nothing generated/.test(o.empty)) r.problems.push('empty map note: ' + o.empty);
@@ -244,9 +246,12 @@ if (!ONLY || ONLY.has('phone')) { const r = {scene: 'Phone bottom sheet', seed: 
     await pp.mouse.move(x, y); await pp.mouse.down(); for (let k = 1; k <= 12; k++) await pp.mouse.move(x, y - k * 30); await pp.mouse.up(); await pp.waitForTimeout(300);
     o.drag = await pp.evaluate(() => sheetMode());
     await pp.locator('#grab').tap(); await pp.waitForTimeout(300); o.tap = await pp.evaluate(() => sheetMode());
+    await pp.evaluate(() => { sheetSet('half'); }); await pp.waitForTimeout(400); await pp.evaluate(() => fit()); await pp.evaluate(() => sheetSet('full')); await pp.waitForTimeout(400); await pp.evaluate(() => sheetSet('half')); await pp.waitForTimeout(400);
+    o.animFit = await pp.evaluate(() => Math.abs(view.y + H * view.z - (ch - sheetOcc())) < 2 || Math.abs(view.x * 2 + W * view.z - cw) < 2 && view.y + H * view.z <= ch - sheetOcc() + 1);
+    await pp.evaluate(() => sheetSet('min')); await pp.waitForTimeout(100);
     await pp.locator('.ptab[data-p="gen"]').tap(); await pp.locator('#gs').tap(); await pp.waitForTimeout(500);
     o.gen = await pp.evaluate(() => sheetMode() + ',' + !$('#pvb').hidden + ',' + ($('#pvb').getBoundingClientRect().bottom <= $('#insp').getBoundingClientRect().top));
-    const want = {start: 'min', fitBelow: true, tab: 'half', refit: true, drag: 'full', tap: 'min', gen: 'min,true,true'};
+    const want = {start: 'min', fitBelow: true, tab: 'half', refit: true, drag: 'full', tap: 'min', animFit: true, gen: 'min,true,true'};
     for (const k in want) if (o[k] !== want[k]) r.problems.push(`${k}: got ${JSON.stringify(o[k])}, expected ${JSON.stringify(want[k])}`);
   } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
   if (pe.length) r.problems.push('page errors: ' + [...new Set(pe)].join(' | '));
