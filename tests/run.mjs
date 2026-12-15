@@ -94,6 +94,48 @@ for (const nm of scenes) for (const [si, sd] of SEEDS.entries()) {
   console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${nm} #${sd} ${r.ms} ms${r.diff !== undefined ? ` (${(r.diff * 100).toFixed(2)}% px, avg ${r.mean.toFixed(2)})` : r.ref ? ` (ref ${r.ref})` : ''}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`);
 }
 
+// Combined scenes (Generate > Combine with): each runs on the seeds and keeps the rules. Side by side, no building
+// may straddle the winding line between the two parts; blended, the first scene's water must survive the centrepiece.
+const COMBOS = [['swamp', 'cross', 's'], ['ford', 'castle', 's'], ['ford', 'castle', 'b'], ['cove', 'hill', 's'], ['cove', 'hill', 'b'], ['forest', 'htown', 's']]
+  .filter(([a, b, m]) => !ONLY || ONLY.has(`combo-${a}-${b}-${m}`) || ONLY.has('combo'));
+for (const [a, b, m] of COMBOS) for (const [si, sd] of SEEDS.entries()) {
+  errs.length = 0; const nm = `combo-${a}-${b}-${m}`;
+  const r = {scene: nm, seed: sd, problems: [], ms: 0};
+  try {
+    const o = await page.evaluate(([a, b, m, sd]) => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null;
+      $('#gsd').value = sd; $('#tod').value = 'd'; und = []; red = [];
+      const t = performance.now(); runCombo(a, b, m); inval = 2; paint(); const ms = Math.round(performance.now() - t);
+      const cross = [];
+      if (m === 's') { const sp = comboSplit([0, 0, W - 1, H - 1], sd, null);
+        for (const B of BL) { const k = new Set(); for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) if (x >= 0 && y >= 0 && x < W && y < H) k.add(sp.side[y * W + x]);
+          if (k.size > 1) cross.push(`${B.k} ${B.x0},${B.y0}-${B.x1},${B.y1}`); } }
+      let water = 0; for (let i = 0; i < W * H; i++) if (S.t[i] === 3) water++;
+      let walls = 0; for (const k of ['hw', 'vw']) if (S[k]) for (let i = 0; i < S[k].length; i++) if (S[k][i]) walls++;
+      return {ms, cross, water, undo: und.length, bl: BL.length + walls}; }, [a, b, m, sd]);
+    r.ms = o.ms;
+    for (const [rule, fn] of Object.entries(RULES)) { const bad = await page.evaluate(`(${fn})()`);
+      if (bad.length) r.problems.push(`${rule}: ${bad.length} (${bad.slice(0, 3).join('; ')}${bad.length > 3 ? '; …' : ''})`); }
+    if (o.cross.length) r.problems.push(`buildings across the winding line: ${o.cross.length} (${o.cross.slice(0, 3).join('; ')})`);
+    if (o.undo !== 1) r.problems.push(`added ${o.undo} undo steps, expected 1`);
+    if (m === 'b' && o.water < 60) r.problems.push(`only ${o.water} water squares left after the centrepiece`);
+    if (m === 'b' && !o.bl) r.problems.push('the centrepiece built nothing');
+    if (si === 0) {
+      await page.evaluate(() => { fit(); inval = 2; paint(); });
+      await page.waitForTimeout(150);
+      const shot = half(PNG.sync.read(await page.locator('#cv').screenshot()));
+      const refP = join(REF, `${nm}.png`), newP = join(OUT, `${nm}.png`);
+      writeFileSync(newP, PNG.sync.write(shot));
+      if (UPDATE || !existsSync(refP)) { writeFileSync(refP, PNG.sync.write(shot)); r.ref = UPDATE ? 'updated' : 'new'; }
+      else { const {frac, mean, img} = diffPng(PNG.sync.read(readFileSync(refP)), shot); r.diff = frac; r.mean = mean;
+        if (img) writeFileSync(join(OUT, `${nm}-diff.png`), PNG.sync.write(img));
+        if (frac > FRAC || mean > MEAN) r.problems.push(`screenshot: ${(frac * 100).toFixed(2)}% of pixels changed, average shift ${mean.toFixed(2)}`); }
+    }
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r);
+  console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${nm} #${sd} ${r.ms} ms${r.diff !== undefined ? ` (${(r.diff * 100).toFixed(2)}% px, avg ${r.mean.toFixed(2)})` : r.ref ? ` (ref ${r.ref})` : ''}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`);
+}
+
 // The Flight tool, driven by the mouse: a turn, a flight laid on release, undo and redo.
 { errs.length = 0; const r = {scene: 'Flight tool (mouse)', seed: '', problems: [], ms: 0};
   try {

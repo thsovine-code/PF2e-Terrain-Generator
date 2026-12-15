@@ -2,6 +2,20 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v47 — combined scenes, polished
+- Side by side: each part keeps its own look. When the second scene belongs to another land (a swamp beside a forest,
+  a canyon beside woods) its part is painted with its own ground; a winter scene's part gets snow.
+- The seam is feathered: ground cover, undergrowth, litter, ground type and small props trade places across the line in
+  a band about three and a half squares wide, and trees thin out near it, so the two lands mix instead of meeting at an
+  edge.
+- Blended: the centrepiece now goes where the first scene leaves the most room. It looks for the spot whose castle-sized
+  square (moat included) has the least water and road on it, with water near the middle counting double, so a ford's
+  river and bridge, or a cove's shore, are no longer built over. Water the centrepiece clears outside its own ground is
+  put back.
+- The panel note for side by side reads "each in its own part, meeting along a winding, blended seam".
+- Tests: six combined pairings on both seeds, checking the map rules, one undo step, that no building straddles the
+  winding line, and that a blend keeps its water and builds its centrepiece; each has a reference screenshot.
+
 ## v46 — combined scenes, finer ink
 - Generate ▸ Scenes ▸ Combine with: a second scene on the same map, side by side or blended.
 - Side by side: the map (or the outlined region) is cut in two across its long side along a winding line, which swings

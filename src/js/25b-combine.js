@@ -14,7 +14,18 @@ function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0]
   fa=A.find(s=>s[0]==='feats'),ln=B.find(s=>s[0]==='lanes'),set=fa?fa[3]:'open',
   // the second scene's own landform is dropped when the first brings one (two rivers or two seas would fight over the middle)
   formA=pick(A,n=>STEP_FORM.has(n)),landA=formA.some(f=>f[0]!=='causeway'&&f[0]!=='bridge'),coreB=pick(B,n=>core(n)&&!(landA&&STEP_FORM.has(n)&&n!=='causeway'&&n!=='bridge'));
- return [...pick(A,n=>STEP_LAND.has(n)),...formA,...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...pick(A,n=>STEP_DRESS.has(n)),...TAIL(set,ln?ln[2]:0)]}
+ return [...pick(A,n=>STEP_LAND.has(n)),...formA,...(landA?[['recentre',0,0]]:[]),...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...(landA?[['reland',0,0]]:[]),...pick(A,n=>STEP_DRESS.has(n)),...TAIL(set,ln?ln[2]:0)]}
+// Blend step after a landform (a ford's river, a cove's sea, a pass's lake): the centrepiece moves to the nearest place where a
+// square about the size of a castle with its moat is driest and clearest of roads (water near the middle counts double), so a castle or a town is not built across the river or its bridge.
+SCF.recentre=RG=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,{t}=S,E=Math.max(L.rc,8),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);let best=null;
+ for(let cy=y0;cy<=y1;cy+=2)for(let cx=x0;cx<=x1;cx+=2){let bad=0;for(let y=Math.floor(cy-R);y<=cy+R;y++)for(let x=Math.floor(cx-R);x<=cx+R;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x,w=Math.hypot(x+.5-cx,y+.5-cy)<L.rc?2:1;if(t[i]===3||t[i]>=4)bad+=10*w;else if(S.c[i]&48)bad+=3*w}
+  const sc=bad*4+Math.hypot(cx-L.cx,cy-L.cy);if(!best||sc<best[0])best=[sc,cx,cy]}
+ if(best){L.cx=best[1];L.cy=best[2]}L.wet={e:S.e.slice(),t:S.t.slice(),r:S.r.slice()}};
+// After the centrepiece: water it took away outside its own grounds (and the square round them) comes back, so a river runs
+// on up to a castle or into its moat instead of stopping short of it.
+SCF.reland=()=>{const L=LAY;if(!L||!L.wet)return;const {e,t,r}=L.wet,K=new Uint8Array(W*H);for(const i of (GEN.keep||[]))K[i]=1;const near=i=>{const x=i%W,y=i/W|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&K[Y*W+X])return true}return false};
+ for(let i=0;i<W*H;i++)if(t[i]===3&&S.t[i]!==3&&!S.f[i]&&!S.l[i]&&!(S.c[i]&32)&&inReg(i%W,i/W|0)&&!near(i)){S.e[i]=e[i];S.t[i]=3;S.r[i]=r[i]}
+ const B=new Set();for(const b of BL)for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)B.add(y*W+x);PR=PR.filter(p=>p.bid||p.o||S.t[cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1)]!==3||p.t==='l');delete L.wet};
 // The map (or the outlined region) cut in two across its long side along a winding line. s(u) is where the line crosses
 // row (or column) u: it swings about a fifth of the width either way in long bends, with smaller meanders and a ragged
 // edge, never closer than a quarter of the width to either side. side[i]: 0 for the first scene's ground, 1 for the
@@ -57,6 +68,16 @@ function comboLevel(sp){const {hz,s,side}=sp,{e,t}=S,box=[[],[]],near=[[],[]];
 function comboSeam(sp,sd){const {hz,s,side,RG}=sp,{e,t}=S,B=5,stm=new Set(ST.map(q=>q.y*W+q.x)),fixed=i=>S.f[i]||S.l[i]||stm.has(i)||t[i]>=4||(S.c[i]&(32|64)),
   dist=i=>{const x=i%W,y=i/W|0;return Math.abs((hz?x:y)+.5-s(hz?y:x))};
  comboLevel(sp);
+ // feather the seam: a square near the line may take the cover, biome, litter, plants and rocks of its mirror image across it,
+ // more often the closer it is, and trees and bushes thin out along the line
+ {const FB=3.5,r0=S.r.slice(),b0=S.b.slice(),g0=S.g.slice(),c0=S.c.slice(),tk=new Map();
+  for(let i=0;i<W*H;i++){if(side[i]<0||fixed(i))continue;const d=dist(i);if(d>=FB)continue;const x=i%W,y=i/W|0,u=hz?y:x,v=hz?x:y,m=Math.floor(2*s(u)-(v+.5));
+   const j=hz?u*W+m:m*W+u;if(m<0||m>=(hz?W:H)||side[j]<0||side[j]===side[i]||fixed(j)||S.t[j]>=3||S.t[i]>=3)continue;if(hash(x,y,sd+2240)>.6*(1-d/FB))continue;
+   S.r[i]=r0[j];S.b[i]=b0[j];S.g[i]=(g0[i]&~1024)|(g0[j]&1024);S.c[i]=(c0[i]&~3)|(c0[j]&3);tk.set(i,j)}
+  const nat=p=>p.g&&!p.bid&&!p.o&&!isCamp(p)&&!isFurn(p)&&p.t!=='l',cellOf=p=>cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1),add=[];
+  for(const p of PR){if(!nat(p))continue;const j=cellOf(p),x=j%W,y=j/W|0,u=hz?y:x,su=s(u),q=Object.assign({},p);if(hz)q.x=2*su-p.x;else q.y=2*su-p.y;
+   if(q.x<0||q.y<0||q.x>=W||q.y>=H)continue;const i=cellOf(q);if(tk.get(i)===j)add.push(q)}
+  PR=PR.filter(p=>{if(!nat(p))return true;const i=cellOf(p);if(tk.has(i))return false;return !((p.t==='t'||p.t==='b')&&dist(i)<2&&hash(Math.round(p.x*7),Math.round(p.y*7),sd+2241)<.3*(1-dist(i)/2))}).concat(add)}
  // ease heights across the line (big drops stay as cliffs, which connect then ramps or the climbers use)
  const f=Float32Array.from(e),band=[];for(let i=0;i<W*H;i++)if(side[i]>=0&&!fixed(i)&&dist(i)<B)band.push(i);
  for(let it=0;it<6;it++){const n=f.slice();for(const i of band){const w=1-dist(i)/B,x=i%W,y=i/W|0;let sm=0,c=0;
@@ -69,19 +90,23 @@ function comboSeam(sp,sd){const {hz,s,side,RG}=sp,{e,t}=S,B=5,stm=new Set(ST.map
  for(const q of near[from].sort((a,b)=>a[1]-b[1])){if(seeds.every(p=>Math.abs(p[0]-q[0])>=10))seeds.push(q);if(seeds.length>=2)break}
  let joined=0;for(const q of seeds){const p=route(q[2],i=>side[i]===to&&(S.c[i]&48)>0,sd+2220+q[0]);if(p&&p.length<4*B+sp.span){markRoute(p,16);joined++}}
  connect(RG,sd+2230);return joined}
+// Side by side, each part keeps its own look: when the second scene's theme differs from the first's (which becomes the map
+// theme), its part is painted with the matching biome (snow for a winter scene), so its ground, plants and rocks take its colours.
+function comboLook(sp,a,b){const L=k=>SLOOK[k]||['meadow'],ta=L(a)[0],tb=L(b)[3]==='w'?'snow':L(b)[0];if(tb===ta)return;const bi=BK.indexOf(tb)+1;if(bi<=0)return;
+ for(let i=0;i<W*H;i++)if(sp.side[i]===1){S.b[i]=bi;S.g[i]|=1024}}
 function runCombo(a,b,mode){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmask,RG=reg||[0,0,W-1,H-1];
  if(mode==='b'){runScene(a,{list:blendRecipe(a,b)});return}
  // the old map's generated walls and stairs go first, so the guards cannot put them back outside a scene's part
  push();clearStruct();const sp=comboSplit(RG,sd,rm0);
  try{reg=sp.box[0];rmask=sp.M[0];comboGuard(sp.M[0],()=>runScene(a,{noPush:1,noLook:1,sd,cen:sp.cen[0]}));
   reg=sp.box[1];rmask=sp.M[1];comboGuard(sp.M[1],()=>runScene(b,{noPush:1,noLook:1,keepStruct:1,sd:seedOf(sd,'combo:'+b),cen:sp.cen[1]}));
-  reg=RG;rmask=rm0;comboSeam(sp,sd)}finally{reg=reg0;rmask=rm0}
+  reg=RG;rmask=rm0;comboLook(sp,a,b);comboSeam(sp,sd)}finally{reg=reg0;rmask=rm0}
  applyLook(a);render();autosave()}
 // The second list repeats the scenes (less the cave, which has no outdoor seam to share) with "Nothing" first.
 {const s2=$('#gsn2');if(s2){s2.innerHTML='<option value="">Nothing</option>'+$('#gsn').innerHTML;const cv=s2.querySelector('option[value="cave"]');if(cv){const g=cv.parentNode;cv.remove();if(g.tagName==='OPTGROUP'&&!g.children.length)g.remove()}s2.value=''}}
 const comboOn=()=>{const s2=$('#gsn2');return s2&&s2.value&&$('#gsn').value!=='cave'?s2.value:''};
 const comboUI=()=>{const b=comboOn(),m=$('#gcmL');if(m)m.style.display=b?'':'none';const n=$('#snote');if(!n)return;const a=$('#gsn').value;
- n.textContent=b?($('#gcm').value==='b'?'Blended: the land, water and look of '+sname(a)+' round the centrepiece of '+sname(b)+'. ':'Side by side: '+sname(a)+' and '+sname(b)+' share the map, each in its own half, joined along a blended seam. ')+'First: '+(SNOTE[a]||'')+' Second: '+(SNOTE[b]||''):(SNOTE[a]||'')};
+ n.textContent=b?($('#gcm').value==='b'?'Blended: the land, water and look of '+sname(a)+' round the centrepiece of '+sname(b)+'. ':'Side by side: '+sname(a)+' and '+sname(b)+' share the map, each in its own part, meeting along a winding, blended seam. ')+'First: '+(SNOTE[a]||'')+' Second: '+(SNOTE[b]||''):(SNOTE[a]||'')};
 const sname=v=>{const o=$('#gsn').querySelector('option[value="'+v+'"]');return o?o.textContent:v};
 $('#gsn').onchange=$('#gsn2')?($('#gsn2').onchange=$('#gcm').onchange=comboUI):snoteUI;
 $('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),m=$('#gcm')?$('#gcm').value:'s';lastGen=b?()=>runCombo(a,b,m):()=>runScene(a);pvRun(lastGen)};

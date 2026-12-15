@@ -87,6 +87,9 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
   leads from ground about level with its foot onto higher ground.
 - **Screenshots.** On the first seed, a screenshot is compared with `tests/ref/<scene>.png`. The test fails if more
   than 0.5% of pixels change noticeably, or if the whole picture shifts in colour or tone.
+- **Combined scenes.** Six pairings (side by side and blended) keep the map rules and add one undo step. Side by side,
+  no building straddles the winding line; blended, the first scene's water survives and the centrepiece is built.
+  Each has a reference screenshot, `tests/ref/combo-<a>-<b>-<s|b>.png`.
 - **The Flight tool.** A drag with the mouse lays a turning flight, and undo and redo work.
 - **The Shape brush.** Painted strokes change the squares they mostly cover, survive a save and load, and undo.
 - **Shapes.** A road, a terrace and a flight are drawn, picked, reshaped by their handles, changed in the panel,
