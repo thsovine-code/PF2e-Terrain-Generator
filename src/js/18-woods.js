@@ -163,7 +163,7 @@ const SNOTE={
  seafort:'A castle on a rocky islet, walls rising from a narrow shore, a long timber bridge to the mainland and a jetty at the back. Enemies on the walls and towers, archers covering the bridge. Ways in: over the bridge (a long, exposed chokepoint), by boat to the jetty or the shore (Athletics to swim, slow), or up the walls from the water. Rule idea: the tide comes in after a few rounds and the shore under the walls floods.',
  pfort:'A castle on a mesa ringed by cliffs, a terrace part way down and a switchback road up. Enemies on the walls, sentries on the terrace above the ramps. Ways in: up the switchback (long, under fire the whole way), or climb the cliffs to the terrace and the top (Athletics, two climbs). Rule idea: defenders roll rocks down the ramps; anyone on a ramp makes a Reflex save or is knocked prone and slides back.',
  harbour:'A quay along the sea with piers running out, boats tied up, cargo stacked by a row of warehouses. Enemies among the crates and in the warehouses, a lookout on a pier. Ways in: along the quay road (open), through the alleys (narrow, hidden), or by boat to a pier. Rule idea: a stack of crates can be toppled onto a square next to it (Athletics), making it difficult terrain and knocking those there prone.'};
-const snoteUI=()=>{const n=$('#snote');if(n)n.textContent=SNOTE[$('#gsn').value]||''};
+const snoteUI=()=>notesUI();
 // Scene sliders: height variation, water and difficult terrain, 0 to 2 (1 is the scene as designed). They only act while a
 // scene is being generated (SCN), so the manual Build generators keep their own Scale and Amount.
 let SCN=false;const scK=id=>SCN?+$('#'+id).value:1,hK=()=>scK('gsh'),wK=()=>scK('gsw'),dK=()=>scK('gsf');

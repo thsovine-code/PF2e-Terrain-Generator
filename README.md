@@ -41,6 +41,7 @@ CHANGELOG.md         what changed in each numbered version
 | 20-buildings, 21-furniture-roofs | buildings, settlements, furniture, roofs, the building tools |
 | 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, the scenes (24b: cliff road, sea fort, plateau fortress, harbour), `runScene` |
 | 25b-combine | combined scenes: two or three scenes side by side with blended seams, or one scene's land round another's centrepiece (with an optional third part); Generate and the scene lists |
+| 25c-ui | panel helpers: encounter notes for the scenes on the map (`ONMAP`), Look presets and section summaries, slider readouts, the File menu, the grid button |
 | 26-app | tabs, saved UI state, generator preview, copy/paste, exports, storage, start-up |
 
 The script files are **not** ES modules: they're joined into one `<script>` and share its global scope, just as the
@@ -95,6 +96,10 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
   the drop survives the wall clean-up; the shrine is built.
 - **Combine options.** A 70/30 split across the short side gives the first scene about 70% of the map on top, and the
   paths joined across the seam are recorded shapes that run from one part into the other.
+- **Panels.** The encounter notes follow what is on the map through undo, a new tab, a tab switch and a save, and the
+  scene lists follow the map back. Scene rows add and remove (the third moves up when the second goes). The Look
+  presets set their controls and show which is active, Grayscale leaves no colour, the grid button flips Show grid,
+  the File menu opens and Esc closes it, and the notes page text for the print PDF is wrapped plain ASCII.
 - **Winter undergrowth.** A forest in winter paints without errors and matches `tests/ref/winter-forest.png`.
 - **The building Edit panel.** A click selects a village house; each dropdown changes it as one undo step, and undo
   brings it back exactly.

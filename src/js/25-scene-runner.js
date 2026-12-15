@@ -18,7 +18,7 @@ let lookSsn=false,lookWx=false,lookChs=false,chsPrev='0';
 function lookChasm(v){if(!$('#scl').checked)return;if(v){if(!lookChs)chsPrev=$('#chs').value;$('#chs').value=v;lookChs=true}else if(lookChs){$('#chs').value=chsPrev;lookChs=false}}
 function applyLook(nm){const L=SLOOK[nm];if(!L||!$('#scl').checked)return;$('#thm').value=L[0];$('#tod').value=L[2]||'d';if(L[3]){$('#ssn').value=L[3];lookSsn=true}else if(lookSsn){$('#ssn').value='s';lookSsn=false}
  if(L[4]){$('#wx').value=L[4];lookWx=true}else if(lookWx){$('#wx').value='none';lookWx=false}
- lookChasm(L[5]);wxUI();setTheme();$('#sty').value=L[1]}
+ lookChasm(L[5]);wxUI();setTheme();$('#sty').value=L[1];lookUI()}
 // Biomes a generator painted carry flag 1024 in S.g, so the next scene can take them away again.
 // Buildings a scene made go with it; ones drawn by hand are taken down first and put up again on the new ground afterwards.
 // o (for combined scenes, 25b-combine): list, a recipe in place of SC2[nm]; sd, the seed; noPush, part of a bigger undo step;
@@ -38,13 +38,14 @@ function runScene(nm,o){o=o||{};if(!o.noPush)push();const sd=o.sd!=null?o.sd|0:(
  for(let i=0;i<W*H;i++)if((S.c[i]&16)&&S.r[i]&&!S.l[i]&&inReg(i%W,i/W|0))setRough(i,0);
  PR=PR.filter(p=>p.o||p.bid||(p.t!=='r'&&p.t!=='b')||!(S.c[(p.y|0)*W+(p.x|0)]&16));
  // the roads and trails the scene laid can be edited from here on: each keeps its squares as the scene left them
- obRebase();for(const q of OB)if(q.g&&!q.fz)obFreeze(q);if(!o.noLook)applyLook(nm);render();autosave()}
+ obRebase();for(const q of OB)if(q.g&&!q.fz)obFreeze(q);if(!o.noLook)applyLook(nm);ONMAP=o.scn||{s:[nm]};notesUI();render();autosave()}
 let lastGen=null;
-const G1=ty=>{lastGen=()=>gen(ty,+$('#gsc').value,+$('#gam').value,(+$('#gsd').value)|0);pvRun(lastGen)};
+const G1=ty=>{lastGen=()=>gen(ty,+$('#gsc').value,+$('#gam').value,(+$('#gsd').value)|0);lastGen.man=1;pvRun(lastGen)};
 $('#gb').onclick=()=>G1($('#gbase').value);$('#ga').onclick=()=>G1($('#gadd').value);
 // Generate and the scene lists are wired in 25b-combine (a scene on its own, or combined with a second)
-$('#rnd').onclick=()=>{$('#gsd').value=Math.random()*9999|0;if(lastGen)pvRun(lastGen)};
-$('#clr').onclick=()=>{push();BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));clearStruct();obDropGen();for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=0}render();autosave()};
+// the dice: a new seed, then the scenes chosen above again (or the last manual build, if that came last)
+$('#rnd').onclick=()=>{$('#gsd').value=Math.random()*9999|0;if(lastGen&&lastGen.man)pvRun(lastGen);else $('#gs').onclick()};
+$('#clr').onclick=()=>{push();if(!reg){ONMAP=null;notesUI()}BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));clearStruct();obDropGen();for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=0}render();autosave()};
 $('#rgx').onclick=()=>{reg=null;rmask=null;render()};
 $('#cfb').onclick=()=>{push();for(let i=0;i<W*H;i++){if(S.l[i]||!(S.g[i]&67)||!inReg(i%W,i/W|0))continue;S.e[i]=0;S.g[i]&=~67}render();autosave()};
 $('#cft').onclick=()=>{push();clearAdd($('#gadd').value);render();autosave()};

@@ -134,6 +134,8 @@ function draw(c,z,ox,oy,x0,y0,x1,y1,G){
  // with canopies hidden (Look option, or the VTT ground layer) trees show as trunks and roots: the roots under the undergrowth above, the trunks here; their shadows stay
  drawProps(c,z,ox,oy,x0,y0,x1,y1,'notrees');if(noCan)natTrunks(c,z,ox,oy,x0,y0,x1,y1,'d');drawWalls(c,z,ox,oy,x0,y0,x1,y1);drawRoofs(c,z,ox,oy,x0,y0,x1,y1,G);if(!noCan)drawProps(c,z,ox,oy,x0,y0,x1,y1,'trees');// tree canopies overhang walls
  if(G.on&&G.ly==='t')drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);drawPaper(c,z,ox,oy,x0,y0,x1,y1);grade(c,z,ox,oy,x0,y0,x1,y1);drawGlow(c,z,ox,oy,x0,y0,x1,y1);if(!G.nowx)drawWeather(c,z,ox,oy,x0,y0,x1,y1);
+ // Grayscale (Look ▸ Atmosphere): a grey fill in saturation mode keeps each pixel's lightness and drops its colour
+ if(G.gray){c.save();c.globalCompositeOperation='saturation';c.fillStyle='#808080';c.fillRect(ox+x0*z,oy+y0*z,(x1-x0)*z,(y1-y0)*z);c.restore()}
  gmOverlay(c,z,ox,oy,x0,y0,x1,y1,G,sg)}
 // Grid lines in one of five styles. Dashes are centred on each square's edge so corners stay open; hand-drawn lines waver slightly.
 function drawGrid(c,z,ox,oy,x0,y0,x1,y1,G){const st=G.st||'s',lw=G.w*Math.max(1,z/35);c.save();c.globalAlpha=G.op;c.strokeStyle=G.col;c.fillStyle=G.col;c.lineWidth=lw;c.beginPath();
@@ -144,7 +146,7 @@ function drawGrid(c,z,ox,oy,x0,y0,x1,y1,G){const st=G.st||'s',lw=G.w*Math.max(1,
  else{if(st==='d'){c.setLineDash([z*.55,z*.45]);c.lineDashOffset=-z*.225}else if(st==='o'){c.setLineDash([.01,z/4]);c.lineDashOffset=-z/8;c.lineCap='round';c.lineWidth=lw*1.8}
   for(let x=x0;x<=x1;x++)V(x);for(let y=y0;y<=y1;y++)Hh(y);c.stroke()}
  c.restore()}
-const gridOpts=()=>({on:$('#gon').checked,op:+$('#gop').value,col:$('#gcol').value,w:+$('#gth').value,st:$('#gst').value,ly:$('#gly').value,gm:$('#gmo').value,dif:$('#dif').checked});
+const gridOpts=()=>({on:$('#gon').checked,op:+$('#gop').value,col:$('#gcol').value,w:+$('#gth').value,st:$('#gst').value,ly:$('#gly').value,gm:$('#gmo').value,dif:$('#dif').checked,gray:$('#gry').checked});
 let raf=0,inval=2,drect=null,mv=null,approx=false,settleT=0;const mc=[document.createElement('canvas'),document.createElement('canvas')];
 const sched=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})};
 // render(): map data or look changed, redraw everything. renderView(): only pan/zoom changed. renderRect(): cells x0..x1,y0..y1 changed. renderOv(): only hover/selection overlays changed.

@@ -1,5 +1,5 @@
 // ===== Combined scenes =====
-// Scenes > Combine with: two scenes on one map (or three: see comboSplit3 and runCombo).
+// Generate ▸ + Add scene: two scenes on one map (or three: see comboSplit3 and runCombo).
 //  Side by side: the map is cut across its long side along a winding line; each scene is built in its own part (the first
 //   takes the side the seed picks) and kept to it, then the seam is blended: the sides are levelled to meet, heights are
 //   eased across the line, paths near it are joined across, and every patch of ground is made reachable.
@@ -130,7 +130,7 @@ function comboDeep(M,c){const d=new Float32Array(W*H),R2=1.414;for(let i=0;i<W*H
 // c: a third scene. Side by side, the three each get a part (comboSplit3); blended, the first two blend in the first
 // part and the third has the other part to itself.
 function runCombo(a,b,mode,op,c){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmask,RG=reg||[0,0,W-1,H-1];
- if(mode==='b'&&!c){runScene(a,{list:blendRecipe(a,b)});return}
+ if(mode==='b'&&!c){runScene(a,{list:blendRecipe(a,b),scn:{s:[a,b],m:'b'}});return}
  const parts=!c?[[a],[b]]:mode==='b'?[[a,blendRecipe(a,b)],[c]]:[[a],[b],[c]];
  // the old map's generated walls and stairs go first, so the guards cannot put them back outside a scene's part
  push();clearStruct();const sp=parts.length===3?comboSplit3(RG,sd,rm0,op):comboSplit(RG,sd,rm0,op),OB0=new Set(OB);
@@ -138,14 +138,23 @@ function runCombo(a,b,mode,op,c){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmas
   reg=RG;rmask=rm0;parts.forEach(([nm],k)=>{if(k)comboLook(sp.M[k],a,nm)});(sp.seams||[sp]).forEach((q,k)=>comboSeam(q,sd+k*977));
   // the seam moved some ground under the scenes' paths (levelling, easing): each shape this run made takes the squares as they are now
   for(const q of OB)if(q.g&&q.u&&!OB0.has(q))obFreeze(q)}finally{reg=reg0;rmask=rm0}
- applyLook(a);{const cs=parts.map(p=>(SLOOK[p[0]]||[])[5]).find(Boolean);if(cs&&!(SLOOK[a]||[])[5])lookChasm(cs)}render();autosave()}
-// The second list repeats the scenes (less the cave, which has no outdoor seam to share) with "Nothing" first.
-{const s2=$('#gsn2');if(s2){s2.innerHTML='<option value="">Nothing</option>'+$('#gsn').innerHTML;const cv=s2.querySelector('option[value="cave"]');if(cv){const g=cv.parentNode;cv.remove();if(g.tagName==='OPTGROUP'&&!g.children.length)g.remove()}s2.value='';const s3=$('#gsn3');if(s3){s3.innerHTML=s2.innerHTML;s3.value=''}}}
-const comboOn=()=>{const s2=$('#gsn2');return s2&&s2.value&&$('#gsn').value!=='cave'?s2.value:''},comboThird=()=>{const s3=$('#gsn3');return comboOn()&&s3&&s3.value?s3.value:''};
-const comboOp=()=>({f:+($('#gsp')||{}).value||.5,side:($('#gsi')||{}).value||'',cut:($('#gct')||{}).value||'l'});
-const comboUI=()=>{const b=comboOn(),c=comboThird(),bl=$('#gcm').value==='b',m=$('#gcmL'),so=$('#gsoL'),l3=$('#gsn3L');if(m)m.style.display=b?'':'none';if(l3)l3.style.display=b?'':'none';if(so)so.style.display=b&&(!bl||c)?'':'none';const n=$('#snote');if(!n)return;const a=$('#gsn').value;
- n.textContent=b?(bl?'Blended: the land, water and look of '+sname(a)+' round the centrepiece of '+sname(b)+(c?', with '+sname(c)+' in its own part beside them. ':'. '):c?'Side by side: '+sname(a)+' takes one side of the map; '+sname(b)+' and '+sname(c)+' share the other, each in its own part, all meeting along winding, blended seams. ':'Side by side: '+sname(a)+' and '+sname(b)+' share the map, each in its own part, meeting along a winding, blended seam. ')+'First: '+(SNOTE[a]||'')+' Second: '+(SNOTE[b]||'')+(c?' Third: '+(SNOTE[c]||''):''):(SNOTE[a]||'')};
+ applyLook(a);{const cs=parts.map(p=>(SLOOK[p[0]]||[])[5]).find(Boolean);if(cs&&!(SLOOK[a]||[])[5])lookChasm(cs)}ONMAP={s:c?[a,b,c]:[a,b],m:mode};notesUI();render();autosave()}
+// The added scene lists repeat the scenes, less the cave (it has no outdoor seam to share). A list counts only while its row is showing.
+{const s2=$('#gsn2');s2.innerHTML=$('#gsn').innerHTML;const cv=s2.querySelector('option[value="cave"]');if(cv){const g=cv.parentNode;cv.remove();if(g.tagName==='OPTGROUP'&&!g.children.length)g.remove()}$('#gsn3').innerHTML=s2.innerHTML}
+let gRows=0;
+const comboOn=()=>gRows>0&&$('#gsn').value!=='cave'?$('#gsn2').value:'',comboThird=()=>comboOn()&&gRows>1?$('#gsn3').value:'';
+const comboOp=()=>({f:+$('#gsp').value||.5,side:$('#gsi').value,cut:$('#gct').value||'l'});
+const comboUI=()=>{const cave=$('#gsn').value==='cave',b=comboOn(),c=comboThird(),bl=$('#gcm').value==='b';
+ $('#gsn2R').hidden=cave||gRows<1;$('#gsn3L').hidden=cave||gRows<2;$('#gaddb').hidden=cave||gRows>1;$('#gaddb').textContent=gRows?'+ Add a third scene':'+ Add scene';
+ $('#gcmL').hidden=!b;$('#gsoL').hidden=!(b&&(!bl||c))};
 const sname=v=>{const o=$('#gsn').querySelector('option[value="'+v+'"]');return o?o.textContent:v};
-$('#gsn').onchange=$('#gsn2')?($('#gsn2').onchange=$('#gcm').onchange=$('#gsn3').onchange=comboUI):snoteUI;
-$('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),c=comboThird(),m=$('#gcm')?$('#gcm').value:'s';lastGen=b?()=>runCombo(a,b,m,comboOp(),c):()=>runScene(a);pvRun(lastGen)};
+// a new row starts on a scene that is not already chosen, with the settlements and sites first
+const gPick=(...not)=>['village','castle','camp','town','ruins','forest','ford'].find(v=>!not.includes(v));
+$('#gaddb').onclick=()=>{if(gRows>1)return;gRows++;if(gRows===1)$('#gsn2').value=gPick($('#gsn').value);else $('#gsn3').value=gPick($('#gsn').value,$('#gsn2').value);comboUI()};
+$('#gx2').onclick=()=>{if(gRows>1)$('#gsn2').value=$('#gsn3').value;gRows--;comboUI()};
+$('#gx3').onclick=()=>{gRows=1;comboUI()};
+$('#gsn').onchange=$('#gsn2').onchange=$('#gcm').onchange=$('#gsn3').onchange=comboUI;
+// what is on the map goes back into the lists (switching tabs, loading a file)
+function scnToSel(){const q=ONMAP;if(!q||!q.s||!q.s.length)return;$('#gsn').value=q.s[0];if($('#gsn').selectedIndex<0)$('#gsn').selectedIndex=0;gRows=q.s.length-1;if(q.s[1])$('#gsn2').value=q.s[1];if(q.s[2])$('#gsn3').value=q.s[2];if(q.m)$('#gcm').value=q.m;comboUI()}
+$('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),c=comboThird(),m=$('#gcm').value;lastGen=b?()=>runCombo(a,b,m,comboOp(),c):()=>runScene(a);pvRun(lastGen)};
 comboUI();

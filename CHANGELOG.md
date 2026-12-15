@@ -2,6 +2,31 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v50 — panels reworked
+- **Encounter notes move to Map ▸ Encounter notes**, closed by default. They describe the scenes actually on the map
+  (all two or three of a combined map, with how they are arranged) rather than whatever is picked in the list. They
+  are kept with undo, tabs and saved files, and File ▸ Print PDF can add them as a last page.
+- **Generate:**
+  - One row holds the scene list, a dice button (new seed, generate again) and Generate.
+  - Combining is now **+ Add scene**: up to two extra rows, each with a × to remove it.
+  - The way they are put together (As, Split, First, Cut) sits in one Arrange box that only shows when it applies.
+  - A line under it says what is on the map now. Switching tabs or loading a file sets the lists back to the map's
+    scenes.
+  - Layout, Complexity, Party level and the three sliders are in a collapsible Options section.
+  - Clean up's big changes (Clear all generated, Invert heights) are marked in red.
+- **Look:**
+  - Presets: Painterly (the default look), Clean print (light ink, no watercolour or vignette), Night (fires and
+    lanterns glowing) and Grayscale VTT (grey tones, no grid or vignette). The active preset is highlighted.
+  - Theme, Season and Time of day are at the top.
+  - The other controls are in collapsible sections, each showing a one-line summary while closed (e.g. "sun 225°,
+    medium").
+  - Every slider shows its value.
+  - New: Atmosphere ▸ Grayscale. It applies to exports and prints too.
+- **File menu** in the top bar: Save, Load, Export image, Export layers and Print PDF, with their options. The Map
+  panel keeps size, notes and performance.
+- **Grid button (#)** on the map, next to Fit, shows or hides the grid.
+- Fix: a new empty tab no longer shows the previous tab's notes.
+
 ## v49 — new scenes, three-way combinations, battlements and chasm styles
 - New scenes:
   - **Cliff road & shrine.** A road along a ledge between a sheer drop and cliffs stepping up the other way. A

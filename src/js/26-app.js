@@ -1,8 +1,8 @@
 let TABS=[{name:'Map 1'}],ct=0;
 const flash=t=>{say(t);setTimeout(()=>say(''),2500)};
 function tabSave(t){t.snap=snap();t.und=und;t.red=red;t.ui=uiGet();t.th=$('#thm').value;t.wm=wmax();t.view={...view};t.reg=reg;t.rmask=rmask;t.ser=null}
-function tabLoad(t){pvEnd(true);if(t.snap){loadSnap(t.snap);und=t.und||[];red=t.red||[];uiSet(t.ui);applyThemeName(t.th||'meadow');$('#wmx').value=t.wm;wmu();reg=t.reg||null;rmask=t.rmask||null;if(t.view)view={...t.view};else fit()}
- else{W=80;H=60;S=mk(W,H);PR=[];ST=[];BL=[];OB=[];GEN=genCopy(null);und=[];red=[];reg=null;rmask=null;$('#gw').value=W;$('#gh').value=H;fit()}
+function tabLoad(t){pvEnd(true);if(t.snap){loadSnap(t.snap);und=t.und||[];red=t.red||[];uiSet(t.ui);applyThemeName(t.th||'meadow');$('#wmx').value=t.wm;wmu();reg=t.reg||null;rmask=t.rmask||null;if(t.view)view={...t.view};else fit();scnToSel()}
+ else{W=80;H=60;S=mk(W,H);PR=[];ST=[];BL=[];OB=[];GEN=genCopy(null);ONMAP=null;notesUI();und=[];red=[];reg=null;rmask=null;$('#gw').value=W;$('#gh').value=H;fit()}
  render()}
 function newTab(name,copy){tabSave(TABS[ct]);const t={name:name||'Map '+(TABS.length+1)};
  if(copy){const o=TABS[ct];t.snap=o.snap;t.und=[];t.red=[];t.ui=o.ui;t.th=o.th;t.wm=o.wm;t.view={...o.view};t.reg=null;t.rmask=null}
@@ -19,11 +19,11 @@ function tabsUI(){const bar=$('#tabs');bar.textContent='';
  del.onclick=()=>{if(TABS.length<2){flash('You need at least one map.');return}if(!armed){armed=1;del.textContent='Close?';setTimeout(()=>{armed=0;if(del.isConnected)del.textContent='×'},2500);return}
   TABS.splice(ct,1);ct=Math.min(ct,TABS.length-1);tabLoad(TABS[ct]);tabsUI();autosave()};
  bar.append(add,dup,del)}
-const UIK=['strn','slnd','stop','gpu','vig','wx','wxa','ssn','tod','csh','csl','aos','ink','pol','pnt','ptx','la','lk','gon','gop','gcol','gth','gst','gly','gmo','cti','dif','sty','ssk','ncn','chs','cwl','pal','scl','xg','xo','prs','ppg','rty','wmt','wkd','hst','glay','gtier','glvl','gsh','gsw','gsf','rfm','bkind','bfur','swd','srd','slot'];
+const UIK=['strn','slnd','stop','gpu','vig','wx','wxa','ssn','tod','csh','csl','aos','ink','pol','pnt','ptx','gry','xnt','la','lk','gon','gop','gcol','gth','gst','gly','gmo','cti','dif','sty','ssk','ncn','chs','cwl','pal','scl','xg','xo','prs','ppg','rty','wmt','wkd','hst','glay','gtier','glvl','gsh','gsw','gsf','rfm','bkind','bfur','swd','srd','slot'];
 const uiGet=()=>({...Object.fromEntries(UIK.map(k=>{const el=$('#'+k);return[k,el.type==='checkbox'?el.checked:el.value]})),lookChs,chsPrev});
 // Older saves: Auto season, slope-mark styles and separate contour/number toggles map onto the new controls.
 const uiSet=o=>{if(!o)return;o={...o};if(o.ssn==='a')o.ssn='s';if(typeof o.ssk==='string')o.ssk=o.ssk!=='none';if(o.gmo===undefined&&(o.ctr!==undefined||o.enm!==undefined))o.gmo=o.ctr?'c':o.enm?'h':'off';if(o.xo===undefined&&(o.xc||o.xn))o.xo=true;
- UIK.forEach(k=>{if(o[k]===undefined)return;const el=$('#'+k);if(el.type==='checkbox')el.checked=!!o[k];else{el.value=o[k];if(el.tagName==='SELECT'&&el.selectedIndex<0)el.selectedIndex=0}});if(o.lookChs!==undefined){lookChs=!!o.lookChs;chsPrev=o.chsPrev||'0'}hstApply();gmUI();wxUI();sliUI()};
+ UIK.forEach(k=>{if(o[k]===undefined)return;const el=$('#'+k);if(el.type==='checkbox')el.checked=!!o[k];else{el.value=o[k];if(el.tagName==='SELECT'&&el.selectedIndex<0)el.selectedIndex=0}});if(o.lookChs!==undefined){lookChs=!!o.lookChs;chsPrev=o.chsPrev||'0'}hstApply();gmUI();wxUI();sliUI();lookUI()};
 function showPane(p){if(p==='map')setTimeout(gpuNote,0);document.querySelectorAll('.ptab').forEach(b=>b.classList.toggle('on',b.dataset.p===p));document.querySelectorAll('.pane').forEach(x=>x.hidden=x.id!=='p-'+p);$('#insp').classList.remove('min');$('#pcol').textContent='▾'}
 document.querySelectorAll('.ptab').forEach(b=>b.onclick=()=>showPane(b.dataset.p));
 $('#pcol').onclick=()=>{const m=$('#insp').classList.toggle('min');$('#pcol').textContent=m?'▴':'▾'};
@@ -91,10 +91,10 @@ $('#xl').onclick=async()=>{const px=+$('#xpx').value;if(tooBig(px)){flash('That 
  if($('#wx').value!=='none')jobs.push(['weather',c=>drawWeather(c,px,0,0,0,0,W,H)]);if(G.gm!=='off'||G.dif)jobs.push(['overlay',c=>gmOverlay(c,px,0,0,0,0,W,H,G)]);
  for(const [nm,f] of jobs){const c=document.createElement('canvas');c.width=W*px;c.height=H*px;f(c.getContext('2d'));const [b,ext]=await encImg(c);if(!b){say('This browser couldn’t create the image.');return}await give(fnameD(ext,'_'+nm),b)}};
 $('#xpr').onclick=async()=>{const inch=+$('#prs').value,[pw,ph]=$('#ppg').value==='a'?[595.28,841.89]:[612,792],mar=24,sq=72*inch,cols=Math.max(1,Math.floor((pw-2*mar)/sq)),rows=Math.max(1,Math.floor((ph-2*mar-12)/sq)),pxs=Math.max(30,Math.round(110*inch)),
- RG=reg||[0,0,W-1,H-1],nx=Math.ceil((RG[2]-RG[0]+1)/cols),ny=Math.ceil((RG[3]-RG[1]+1)/rows),N=nx*ny,G=exOpts(pxs);
+ RG=reg||[0,0,W-1,H-1],nx=Math.ceil((RG[2]-RG[0]+1)/cols),ny=Math.ceil((RG[3]-RG[1]+1)/rows),N=nx*ny,G=exOpts(pxs),NT=$('#xnt').checked?notesLines(Math.floor((pw-2*mar)/5)):null,NP=NT&&NT.length?1:0;
  if(N>150){flash('That would be '+N+' pages. Pick a larger square size or set a Region first.');return}
  const enc=new TextEncoder(),parts=[],xr=[];let off=0;const wr=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);off+=u.length},ob=(n,t)=>{xr[n]=off;wr(n+' 0 obj\n'+t+'\nendobj\n')};
- wr('%PDF-1.4\n');ob(1,'<< /Type /Catalog /Pages 2 0 R >>');ob(2,'<< /Type /Pages /Count '+N+' /Kids ['+[...Array(N)].map((_,i)=>(4+3*i)+' 0 R').join(' ')+'] >>');ob(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+ wr('%PDF-1.4\n');ob(1,'<< /Type /Catalog /Pages 2 0 R >>');ob(2,'<< /Type /Pages /Count '+(N+NP)+' /Kids ['+[...Array(N+NP)].map((_,i)=>(4+3*i)+' 0 R').join(' ')+'] >>');ob(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
  for(let i=0;i<N;i++){const cx=i%nx,cy=i/nx|0,a=RG[0]+cx*cols,b=RG[1]+cy*rows,x1=Math.min(RG[2]+1,a+cols),y1=Math.min(RG[3]+1,b+rows),c=document.createElement('canvas');c.width=(x1-a)*pxs;c.height=(y1-b)*pxs;
   draw(c.getContext('2d'),pxs,-a*pxs,-b*pxs,a,b,x1,y1,G);const blob=await toBlob(c,'image/jpeg',.88);if(!blob){say('This browser can’t encode JPEG.');return}
   const by=new Uint8Array(await blob.arrayBuffer()),w=(x1-a)*sq,h=(y1-b)*sq,txt='Page '+(i+1)+' of '+N+' - column '+(cx+1)+', row '+(cy+1)+' - squares '+(a+1)+'-'+x1+' x '+(b+1)+'-'+y1,
@@ -103,17 +103,20 @@ $('#xpr').onclick=async()=>{const inch=+$('#prs').value,[pw,ph]=$('#ppg').value=
   ob(5+3*i,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
   xr[6+3*i]=off;wr((6+3*i)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+by.length+' >>\nstream\n');wr(by);wr('\nendstream\nendobj\n');
   say('Rendering print page '+(i+1)+' of '+N+'…');await new Promise(r=>setTimeout(r))}
- const xo=off,M=3*N+4;wr('xref\n0 '+M+'\n0000000000 65535 f \n');for(let n=1;n<M;n++)wr(String(xr[n]).padStart(10,'0')+' 00000 n \n');wr('trailer\n<< /Size '+M+' /Root 1 0 R >>\nstartxref\n'+xo+'\n%%EOF');
+ // the encounter notes go on a last page in plain text: Helvetica 10 pt, a page of lines at most
+ if(NP){const P=4+3*N,lh=13,cs='BT /F1 10 Tf '+lh+' TL '+mar+' '+(ph-mar-10)+' Td '+NT.slice(0,Math.floor((ph-2*mar)/lh)).map(l=>'('+pdfTxt(l)+') Tj T*').join(' ')+' ET';
+  ob(P,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(P+1)+' 0 R >>');ob(P+1,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream')}
+ const xo=off,M=3*N+4+2*NP;wr('xref\n0 '+M+'\n0000000000 65535 f \n');for(let n=1;n<M;n++)wr(String(xr[n]).padStart(10,'0')+' 00000 n \n');wr('trailer\n<< /Size '+M+' /Root 1 0 R >>\nstartxref\n'+xo+'\n%%EOF');
  say('');await give(fnameD('pdf','_print_'+inch+'in'),new Blob(parts,{type:'application/pdf'}))};
 const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t)},unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function zip(u){if(!window.CompressionStream)return'b:'+b64(u);try{return'z:'+b64(new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()))}catch(_){return'b:'+b64(u)}}
 async function unzip(t){const r=unb64(t.slice(2));if(t[0]==='b')return r;return new Uint8Array(await new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
 function thumb(){try{const w=200,z=w/W,c=document.createElement('canvas');c.width=w;c.height=Math.max(1,Math.round(H*z));draw(c.getContext('2d'),z,0,0,0,0,W,H,{on:false,op:0,col:'#000',w:1,gm:'off'});return c.toDataURL('image/webp',.6)}catch(_){return''}}
-async function dump(){const o={app:'tactical-map-painter',v:5,name:TABS[ct].name,saved:new Date().toISOString(),W,H,wm:wmax(),pr:PR,st:ST,bl:BL,ob:OB,ui:uiGet(),th:$('#thm').value,gen:GEN,enc:'gzip-base64',thumb:thumb()};for(const k of K)o[k]=await zip(new Uint8Array(S[k].buffer,S[k].byteOffset,S[k].byteLength));if(gmArr())o.gm=await zip(S.gm);return JSON.stringify(o)}
+async function dump(){const o={app:'tactical-map-painter',v:5,name:TABS[ct].name,saved:new Date().toISOString(),W,H,sc:ONMAP,wm:wmax(),pr:PR,st:ST,bl:BL,ob:OB,ui:uiGet(),th:$('#thm').value,gen:GEN,enc:'gzip-base64',thumb:thumb()};for(const k of K)o[k]=await zip(new Uint8Array(S[k].buffer,S[k].byteOffset,S[k].byteLength));if(gmArr())o.gm=await zip(S.gm);return JSON.stringify(o)}
 async function undump(t){const o=JSON.parse(t);if(o.v>5)throw'newer';
  if(typeof o.e==='string')for(const k of K){if(typeof o[k]!=='string')continue;const u=await unzip(o[k]);o[k]=new S[k].constructor(u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength))}
  if(!(o.W>0&&o.H>0&&o.e.length===o.W*o.H&&o.hw.length===o.W*(o.H+1)&&o.vw.length===(o.W+1)*o.H))throw'bad';
- const n=mk(o.W,o.H);K.forEach(k=>o[k]&&n[k].set(o[k]));if(typeof o.gm==='string'){const g=await unzip(o.gm);if(g.length===o.W*GMR*o.H*GMR)n.gm=g}W=o.W;H=o.H;S=n;GMV++;OB=o.ob||[];OSEL=null;PR=o.pr||[];ST=o.st||[];BL=o.bl||[];BSEL=null;GEN=genCopy(o.gen&&o.gen.hw?o.gen:null);reg=null;rmask=null;if(o.wm!==undefined){$('#wmx').value=o.wm;wmu()}uiSet(o.ui);$('#gw').value=W;$('#gh').value=H;applyThemeName(o.th||'meadow');fit()}
+ const n=mk(o.W,o.H);K.forEach(k=>o[k]&&n[k].set(o[k]));if(typeof o.gm==='string'){const g=await unzip(o.gm);if(g.length===o.W*GMR*o.H*GMR)n.gm=g}W=o.W;H=o.H;S=n;GMV++;OB=o.ob||[];OSEL=null;PR=o.pr||[];ST=o.st||[];BL=o.bl||[];BSEL=null;GEN=genCopy(o.gen&&o.gen.hw?o.gen:null);reg=null;rmask=null;ONMAP=o.sc||null;notesUI();scnToSel();if(o.wm!==undefined){$('#wmx').value=o.wm;wmu()}uiSet(o.ui);$('#gw').value=W;$('#gh').value=H;applyThemeName(o.th||'meadow');fit()}
 $('#sv').onclick=async()=>{try{say('Preparing file…');await give(fnameD('json'),new Blob([await dump()],{type:'application/json'}))}catch(_){flash('Could not prepare the file.')}};
 $('#ld').onclick=()=>$('#lf').click();
 $('#lf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();newTab(f.name.replace(/[.]json$/i,'').replace(/_\d+x\d+$/,'')||undefined);try{await undump(txt);flash('Map loaded in a new tab.');autosave()}catch(err){TABS.splice(ct,1);ct=Math.max(0,ct-1);tabLoad(TABS[ct]);tabsUI();flash(err==='newer'?'That file was made by a newer version of the painter.':'That file isn’t a valid map.')}e.target.value=''};
@@ -122,12 +125,12 @@ const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const
  async get(k){const d=await this.open();return new Promise((res,rej)=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}};
 const svi=m=>{const el=$('#svi');el.textContent=m==='saving'?'Saving…':m==='err'?'Not saved':'Saved';el.className='svi '+m};
 let saveT=0,pend=null;
-const serTab=t=>({name:t.name,gen:t.snap.gen,W:t.snap.W,H:t.snap.H,pr:t.snap.pr,st:t.snap.st,bl:t.snap.bl||[],ui:t.ui,th:t.th,wm:t.wm,...Object.fromEntries(K.map(k=>[k,t.snap[k]]))});
+const serTab=t=>({name:t.name,sc:t.snap.sc||null,gen:t.snap.gen,W:t.snap.W,H:t.snap.H,pr:t.snap.pr,st:t.snap.st,bl:t.snap.bl||[],ui:t.ui,th:t.th,wm:t.wm,...Object.fromEntries(K.map(k=>[k,t.snap[k]]))});
 function autosave(){try{tabSave(TABS[ct]);const payload={v:2,cur:ct,tabs:TABS.map((t,i)=>i===ct?serTab(t):(t.ser||(t.ser=serTab(t))))};svi('saving');
  pend=async()=>{pend=null;try{await IDB.set('maps',payload);svi('ok')}catch(_){try{localStorage.setItem('tmp2',JSON.stringify({cur:payload.cur,tabs:payload.tabs.map(x=>({...x,...Object.fromEntries(K.map(k=>[k,[...x[k]]]))}))}));svi('ok')}catch(__){svi('err');flash('Autosave failed. Use Save map to keep your work.')}}};
  clearTimeout(saveT);saveT=setTimeout(()=>pend&&pend(),350)}catch(_){svi('err')}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&pend){clearTimeout(saveT);pend()}});
-const fromSaved=x=>{const m=mk(x.W,x.H);K.forEach(k=>x[k]&&m[k].set(x[k]));return{name:x.name,snap:{W:x.W,H:x.H,gen:x.gen||null,pr:x.pr||[],st:x.st||[],bl:x.bl||[],rg:null,rm:null,...m},und:[],red:[],ui:x.ui,th:x.th||'meadow',wm:x.wm===undefined?4:x.wm,view:null,reg:null,rmask:null}};
+const fromSaved=x=>{const m=mk(x.W,x.H);K.forEach(k=>x[k]&&m[k].set(x[k]));return{name:x.name,snap:{W:x.W,H:x.H,sc:x.sc||null,gen:x.gen||null,pr:x.pr||[],st:x.st||[],bl:x.bl||[],rg:null,rm:null,...m},und:[],red:[],ui:x.ui,th:x.th||'meadow',wm:x.wm===undefined?4:x.wm,view:null,reg:null,rmask:null}};
 try{const s2=localStorage.getItem('tmp2');if(s2){const o=JSON.parse(s2);TABS=o.tabs.map(fromSaved);ct=Math.min(o.cur||0,TABS.length-1);tabLoad(TABS[ct])}else{const s1=localStorage.getItem('tmp1');if(s1)undump(s1).catch(()=>{})}}catch(_){}
 try{IDB.get('maps').then(o=>{if(o&&o.tabs&&o.tabs.length){TABS=o.tabs.map(fromSaved);ct=Math.min(o.cur||0,TABS.length-1);tabLoad(TABS[ct]);tabsUI();fit();svi('ok')}}).catch(()=>{})}catch(_){}
 setTheme();ctx();say('');tabsUI();size();fit();

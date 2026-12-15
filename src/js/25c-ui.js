@@ -1,0 +1,62 @@
+// ---- Panel helpers: encounter notes for what is on the map, Look presets and section summaries, slider readouts,
+// the File menu and the grid button. Functions here are declarations so loadSnap (01-core) can call notesUI early.
+
+// The scenes on the map (ONMAP), as names and as an arrangement sentence.
+function scnNames(q){return q&&q.s?q.s.map(sname):[]}
+function scnHow(q){const n=scnNames(q);if(n.length<2)return'';
+ if(q.m==='b')return'Blended: the land, water and look of '+n[0]+' round the centrepiece of '+n[1]+(n[2]?', with '+n[2]+' in its own part beside them.':'.');
+ return n[2]?'Side by side: '+n[0]+' takes one side of the map; '+n[1]+' and '+n[2]+' share the other, meeting along winding, blended seams.':'Side by side: '+n[0]+' and '+n[1]+' share the map, each in its own part, meeting along a winding, blended seam.'}
+// Each note reads: what the place is, who holds it, then "Ways in:" and "Rule idea:", which get their own lines.
+const noteParts=t=>(t||'').split(/ (?=Ways in:|Rule idea:)/);
+function notesUI(){const q=ONMAP,n=scnNames(q),om=$('#onmap'),box=$('#snote'),sum=$('#encS');if(!box)return;
+ const lbl=n.join(' + ')+(n.length>1?(q.m==='b'?' (blended)':' (side by side)'):'');
+ if(om)om.textContent=n.length?'On the map: '+lbl:'Nothing generated on this map yet.';
+ if(sum)sum.textContent=n.length?n.join(' + '):'none yet';
+ box.textContent='';
+ if(!n.length){const p=document.createElement('p');p.className='note';p.textContent='Generate a scene and its notes appear here: who holds the ground, the ways in, and a rule idea.';box.append(p);return}
+ const how=scnHow(q);if(how){const p=document.createElement('p');p.className='note';p.textContent=how;box.append(p)}
+ q.s.forEach((k,i)=>{const h=document.createElement('h4');h.textContent=n[i];box.append(h);
+  noteParts(SNOTE[k]).forEach(t=>{const p=document.createElement('p'),m=/^(Ways in:|Rule idea:)\s*/.exec(t);if(m){const b=document.createElement('b');b.textContent=m[1]+' ';p.append(b,t.slice(m[0].length))}else p.textContent=t;box.append(p)})})}
+// The notes as plain lines of at most w characters, for the print PDF.
+function notesLines(w){const q=ONMAP,n=scnNames(q);if(!n.length)return[];const out=['Encounter notes - '+n.join(' + '),''],wrap=t=>{let l='';for(const word of t.split(/\s+/)){if(l&&(l+' '+word).length>w){out.push(l);l=word}else l=l?l+' '+word:word}if(l)out.push(l)};
+ const how=scnHow(q);if(how){wrap(how);out.push('')}
+ q.s.forEach((k,i)=>{out.push(n[i].toUpperCase());noteParts(SNOTE[k]).forEach(wrap);out.push('')});return out}
+// PDF string text: plain ASCII, with the characters PDF strings treat specially escaped.
+const pdfTxt=t=>t.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/…/g,'...').normalize('NFD').replace(/[^\x20-\x7e]/g,'').replace(/[\\()]/g,'\\$&');
+
+// ---- Look: readouts on every slider, one-line summaries on each closed section, and presets.
+const pct=v=>Math.round(+v*100)+'%',OUTF={la:v=>v+'°',gth:v=>v+' px'};
+const optT=id=>{const s=$('#'+id);return s.options[s.selectedIndex]?s.options[s.selectedIndex].textContent:''};
+const LSUM={lkT:()=>(+$('#sty').value<.35?'terraced':+$('#sty').value>.65?'smooth slopes':'between')+', '+optT('chs').toLowerCase()+' chasms'+($('#ncn').checked?', no canopies':''),
+ lkL:()=>'sun '+$('#la').value+'°, '+(+$('#lk').value<.05?'overcast':+$('#lk').value<.4?'soft':+$('#lk').value<.75?'medium':'strong'),
+ lkP:()=>'ink '+pct($('#ink').value)+', watercolour '+pct($('#pnt').value),
+ lkA:()=>($('#wx').value==='none'?'clear':optT('wx').toLowerCase())+', vignette '+pct($('#vig').value)+($('#gry').checked?', grayscale':''),
+ lkG:()=>$('#gon').checked?optT('gst').toLowerCase()+', '+pct($('#gop').value):'off',
+ lkM:()=>$('#gmo').value==='off'?($('#dif').checked?'difficult terrain':'off'):optT('gmo').toLowerCase()+($('#dif').checked?', difficult terrain':'')};
+// Presets set only the controls they list. Painterly, Clean print and Grayscale also bring a night map back to day.
+const LPRE={paint:{ink:.7,pol:.5,pnt:.6,ptx:.4,vig:.35,csh:.7,aos:.6,gry:false,gon:true,gop:.35,gcol:'#000000'},
+ print:{ink:.35,pol:.35,pnt:0,ptx:.15,vig:0,csh:.45,aos:.35,gry:false,gon:true,gop:.5,gcol:'#000000',wx:'none'},
+ night:{tod:'n',ink:.6,pol:.5,pnt:.5,ptx:.3,vig:.6,csh:.6,aos:.6,gry:false},
+ gray:{gry:true,gon:false,vig:0,ink:.7,pnt:.3,ptx:.3,wx:'none'}};
+const lpSame=(k,v)=>{const el=$('#'+k);return el.type==='checkbox'?el.checked===v:typeof v==='number'?Math.abs(+el.value-v)<1e-6:el.value===v};
+const lpOn=p=>Object.entries(LPRE[p]).every(([k,v])=>lpSame(k,v))&&(p==='night'||$('#tod').value!=='n');
+function lookUI(){document.querySelectorAll('#p-look input[type=range]').forEach(r=>{const o=$('#'+r.id+'o');if(o)o.textContent=(OUTF[r.id]||pct)(r.value)});
+ for(const id in LSUM){const s=document.querySelector('#'+id+'>summary>.sum');if(s)s.textContent=LSUM[id]()}
+ const g=$('#gon').checked,b=$('#grdb');b.classList.toggle('on',g);b.setAttribute('aria-pressed',g);
+ document.querySelectorAll('#lpre button').forEach(x=>x.classList.toggle('on',lpOn(x.dataset.l)));
+ const os=$('#goptS');if(os)os.textContent=[optT('glay').replace(/ \(.*/,''),optT('gtier').replace(/ \(.*/,''),'level '+$('#glvl').value.replace(/^1$/,'1–4').replace(/^2$/,'5–10').replace(/^3$/,'11–20')].join(', ').toLowerCase()}
+document.querySelectorAll('#lpre button').forEach(x=>x.onclick=()=>{const P=LPRE[x.dataset.l];if(x.dataset.l!=='night'&&$('#tod').value==='n')$('#tod').value='d';
+ for(const [k,v] of Object.entries(P)){const el=$('#'+k);if(el.type==='checkbox')el.checked=v;else el.value=v}wxUI();lookUI();inval=2;render();autosave()});
+document.querySelectorAll('#p-look input,#p-look select,#goptD select').forEach(el=>{el.addEventListener('input',lookUI);el.addEventListener('change',lookUI)});
+
+// ---- Grid button on the map: the same switch as Look ▸ Grid ▸ Show grid.
+$('#grdb').onclick=()=>{$('#gon').checked=!$('#gon').checked;lookUI();render();autosave()};
+
+// ---- File menu.
+const fmOpen=o=>{$('#fmenu').hidden=!o;$('#fmb').setAttribute('aria-expanded',o);$('#fmb').classList.toggle('on',o)};
+$('#fmb').onclick=e=>{e.stopPropagation();fmOpen($('#fmenu').hidden)};
+addEventListener('pointerdown',e=>{if(!$('#fmenu').hidden&&!$('#fmw').contains(e.target))fmOpen(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fmenu').hidden){fmOpen(false);$('#fmb').focus()}});
+['sv','ld','xp','xl','xpr'].forEach(i=>$('#'+i).addEventListener('click',()=>fmOpen(false)));
+document.querySelectorAll('#fmenu select,#fmenu input[type=checkbox]').forEach(el=>el.addEventListener('change',()=>autosave()));
+notesUI();lookUI();

@@ -185,6 +185,41 @@ if (!ONLY || ONLY.has('cliff-look')) { errs.length = 0; const r = {scene: 'Cliff
   if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
 
+// Panels (v50): the notes follow what is on the map (through undo, tabs and saves), the scene rows add and remove,
+// Look presets and grayscale, the grid button and the File menu.
+if (!ONLY || ONLY.has('ui')) { errs.length = 0; const r = {scene: 'Panels: notes, scene rows, presets, File menu', seed: 3, problems: [], ms: 0};
+  try {
+    const o = await page.evaluate(async () => { const P = {}; W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; ONMAP = null; notesUI(); $('#gsd').value = 3;
+      P.empty = $('#onmap').textContent;
+      runScene('castle'); P.one = ONMAP && ONMAP.s.join(); P.onmap = $('#onmap').textContent; P.ways = $('#snote').textContent.includes('Ways in:'); P.sum = $('#encS').textContent;
+      runScene('forest'); $('#un').click(); P.undo = ONMAP && ONMAP.s.join();
+      showPane('gen'); $('#gsn').value = 'castle'; gRows = 0; comboUI(); $('#gaddb').click(); P.row2 = !$('#gsn2R').hidden; $('#gsn2').value = 'village'; $('#gaddb').click(); P.row3 = !$('#gsn3L').hidden; P.addHidden = $('#gaddb').hidden;
+      $('#gsn3').value = 'camp'; $('#gx2').click(); P.shift = $('#gsn2').value + ',' + $('#gsn3L').hidden; $('#gx2').click(); P.none = $('#gsn2R').hidden && !$('#gcmL').hidden === false;
+      $('#gaddb').click(); $('#gsn2').value = 'village'; comboUI(); $('#gs').click(); $('#pvk').click(); P.combo = ONMAP && ONMAP.s.join() + ':' + ONMAP.m; P.how = $('#snote').textContent.includes('Side by side');
+      const saved = JSON.parse(await dump()); P.saved = saved.sc && saved.sc.s.join();
+      newTab(); P.newTab = ONMAP === null && $('#onmap').textContent.includes('Nothing'); $('#gsn').value = 'forest'; gRows = 0; comboUI(); switchTab(0); P.back = $('#gsn').value + ',' + $('#gsn2').value + ',' + !$('#gsn2R').hidden;
+      TABS.splice(1); ct = 0; tabsUI();
+      const pre = k => document.querySelector('#lpre [data-l="' + k + '"]');
+      pre('print').click(); P.print = +$('#pnt').value === 0 && pre('print').classList.contains('on') && !pre('paint').classList.contains('on');
+      pre('night').click(); P.night = $('#tod').value === 'n' && pre('night').classList.contains('on');
+      pre('paint').click(); P.paint = $('#tod').value === 'd' && pre('paint').classList.contains('on') && +$('#pnt').value === .6;
+      P.out = $('#lao').textContent + '|' + $('#inko').textContent; P.lsum = document.querySelector('#lkL .sum').textContent;
+      const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'); draw(g, 2, 0, 0, 0, 0, W, H, {...gridOpts(), gray: true});
+      const d = g.getImageData(0, 0, 160, 120).data; let col = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - d[i + 1]) > 2 || Math.abs(d[i + 1] - d[i + 2]) > 2) col++; P.grayCol = col;
+      const g0 = $('#gon').checked; $('#grdb').click(); P.grid = $('#gon').checked !== g0 && $('#grdb').classList.contains('on') === $('#gon').checked; $('#grdb').click();
+      $('#fmb').click(); P.menuOpen = !$('#fmenu').hidden; document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); P.menuShut = $('#fmenu').hidden;
+      const L = notesLines(60); P.lines = L.length > 5 && L.every(l => l.length <= 60); P.ascii = L.map(pdfTxt).every(l => /^[\x20-\x7e]*$/.test(l));
+      return P; });
+    const want = {one: 'castle', ways: true, undo: 'castle', row2: true, row3: true, addHidden: true, shift: 'camp,true', combo: 'castle,village:s', how: true, saved: 'castle,village', newTab: true, back: 'castle,village,true',
+      print: true, night: true, paint: true, out: '225°|70%', grid: true, menuOpen: true, menuShut: true, lines: true, ascii: true, grayCol: 0};
+    for (const k in want) if (o[k] !== want[k]) r.problems.push(`${k}: got ${JSON.stringify(o[k])}, expected ${JSON.stringify(want[k])}`);
+    if (!/Nothing generated/.test(o.empty)) r.problems.push('empty map note: ' + o.empty);
+    if (!/On the map: Castle/.test(o.onmap)) r.problems.push('on-map line: ' + o.onmap);
+    if (!/^sun 225°/.test(o.lsum)) r.problems.push('light summary: ' + o.lsum);
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
 if (!ONLY || ONLY.has('winter-forest')) { errs.length = 0; const r = {scene: 'winter-forest', seed: 3, problems: [], ms: 0};
   try {
     await page.evaluate(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 3; $('#tod').value = 'd';
