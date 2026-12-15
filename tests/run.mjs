@@ -209,8 +209,13 @@ if (!ONLY || ONLY.has('ui')) { errs.length = 0; const r = {scene: 'Panels: notes
       const g0 = $('#gon').checked; $('#grdb').click(); P.grid = $('#gon').checked !== g0 && $('#grdb').classList.contains('on') === $('#gon').checked; $('#grdb').click();
       $('#fmb').click(); P.menuOpen = !$('#fmenu').hidden; document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); P.menuShut = $('#fmenu').hidden;
       const L = notesLines(60); P.lines = L.length > 5 && L.every(l => l.length <= 60); P.ascii = L.map(pdfTxt).every(l => /^[\x20-\x7e]*$/.test(l));
+      runScene('castle'); reg = [0, 0, 20, 15]; runScene('camp'); reg = null; P.region = ONMAP.s.join() + ':' + ONMAP.m; P.regionNote = $('#onmap').textContent.includes('in regions');
+      ONMAP = {s: ['castle', 'nosuchscene'], m: 's'}; gRows = 2; scnToSel(); P.unknown = gRows + ',' + $('#gsn2R').hidden;
+      newTab(); P.tabRows = gRows; TABS.splice(1); ct = 0; tabLoad(TABS[0]); tabsUI();
+      $('#gtier').value = '3'; $('#gs').click(); $('#gtier').value = '1'; $('#pvr').click(); P.pvSum = $('#goptS').textContent.includes('low'); $('#pvc').click(); $('#gtier').value = '2'; lookUI();
+      const lc = document.createElement('canvas'); lc.width = 4; lc.height = 1; const lg = lc.getContext('2d'); lg.fillStyle = '#20c040'; lg.fillRect(0, 0, 2, 1); grayLayer(lc); const ld = lg.getImageData(0, 0, 4, 1).data; P.grayLayer = ld[0] === ld[1] && ld[1] === ld[2] && ld[3] === 255 && ld[11] === 0;
       return P; });
-    const want = {one: 'castle', ways: true, undo: 'castle', row2: true, row3: true, addHidden: true, shift: 'camp,true', combo: 'castle,village:s', how: true, saved: 'castle,village', newTab: true, back: 'castle,village,true',
+    const want = {region: 'castle,camp:r', regionNote: true, unknown: '0,true', tabRows: 0, pvSum: true, grayLayer: true, one: 'castle', ways: true, undo: 'castle', row2: true, row3: true, addHidden: true, shift: 'camp,true', combo: 'castle,village:s', how: true, saved: 'castle,village', newTab: true, back: 'castle,village,true',
       print: true, night: true, paint: true, out: '225°|70%', grid: true, menuOpen: true, menuShut: true, lines: true, ascii: true, grayCol: 0};
     for (const k in want) if (o[k] !== want[k]) r.problems.push(`${k}: got ${JSON.stringify(o[k])}, expected ${JSON.stringify(want[k])}`);
     if (!/Nothing generated/.test(o.empty)) r.problems.push('empty map note: ' + o.empty);

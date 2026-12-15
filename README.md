@@ -99,7 +99,9 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
 - **Panels.** The encounter notes follow what is on the map through undo, a new tab, a tab switch and a save, and the
   scene lists follow the map back. Scene rows add and remove (the third moves up when the second goes). The Look
   presets set their controls and show which is active, Grayscale leaves no colour, the grid button flips Show grid,
-  the File menu opens and Esc closes it, and the notes page text for the print PDF is wrapped plain ASCII.
+  the File menu opens and Esc closes it, and the notes page text for the print PDF is wrapped plain ASCII. A scene generated
+  into a Region joins the notes, an unknown scene name drops its row, a preview re-roll keeps the Options summary
+  right, and a layer greyed for export keeps its transparency.
 - **Winter undergrowth.** A forest in winter paints without errors and matches `tests/ref/winter-forest.png`.
 - **The building Edit panel.** A click selects a village house; each dropdown changes it as one undo step, and undo
   brings it back exactly.

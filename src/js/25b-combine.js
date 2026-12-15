@@ -155,6 +155,9 @@ $('#gx2').onclick=()=>{if(gRows>1)$('#gsn2').value=$('#gsn3').value;gRows--;comb
 $('#gx3').onclick=()=>{gRows=1;comboUI()};
 $('#gsn').onchange=$('#gsn2').onchange=$('#gcm').onchange=$('#gsn3').onchange=comboUI;
 // what is on the map goes back into the lists (switching tabs, loading a file)
-function scnToSel(){const q=ONMAP;if(!q||!q.s||!q.s.length)return;$('#gsn').value=q.s[0];if($('#gsn').selectedIndex<0)$('#gsn').selectedIndex=0;gRows=q.s.length-1;if(q.s[1])$('#gsn2').value=q.s[1];if(q.s[2])$('#gsn3').value=q.s[2];if(q.m)$('#gcm').value=q.m;comboUI()}
+// Scenes generated into Regions (m 'r') were not combined, so only the first goes back into the list. A name this
+// build does not know drops its row.
+function scnToSel(){const q=ONMAP;gRows=0;if(q&&q.s&&q.s.length){const set=(id,v)=>{const el=$('#'+id);el.value=v;return el.selectedIndex>=0};if(!set('gsn',q.s[0]))$('#gsn').selectedIndex=0;
+ if(q.m!=='r'){if(q.s[1]&&set('gsn2',q.s[1])){gRows=1;if(q.s[2]&&set('gsn3',q.s[2]))gRows=2}if(q.m==='s'||q.m==='b')$('#gcm').value=q.m}}comboUI()}
 $('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),c=comboThird(),m=$('#gcm').value;lastGen=b?()=>runCombo(a,b,m,comboOp(),c):()=>runScene(a);pvRun(lastGen)};
 comboUI();

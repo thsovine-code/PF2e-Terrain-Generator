@@ -26,6 +26,14 @@ Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.h
   panel keeps size, notes and performance.
 - **Grid button (#)** on the map, next to Fit, shows or hides the grid.
 - Fix: a new empty tab no longer shows the previous tab's notes.
+- Review fixes:
+  - Export layers with Grayscale on now greys the shadow, canopy, grid and weather layers too, not just the ground.
+  - The dice always generates the scenes in the lists. The preview bar's Re-roll re-rolls what is being previewed.
+  - A scene generated into a Region joins the notes ("in regions") instead of replacing them.
+  - The closed Options summary stays right after a preview re-roll.
+  - The notes in the print PDF wrap narrower, so lines stay inside the margin, and run onto more pages if needed.
+  - Opening a map whose second or third scene this version doesn't know drops that row. A new tab starts with no
+    extra scene rows.
 
 ## v49 — new scenes, three-way combinations, battlements and chasm styles
 - New scenes:

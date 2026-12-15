@@ -4,12 +4,17 @@
 // The scenes on the map (ONMAP), as names and as an arrangement sentence.
 function scnNames(q){return q&&q.s?q.s.map(sname):[]}
 function scnHow(q){const n=scnNames(q);if(n.length<2)return'';
+ if(q.m==='r')return'Generated into parts of the map with the Region tool: '+n.join(', ')+'.';
  if(q.m==='b')return'Blended: the land, water and look of '+n[0]+' round the centrepiece of '+n[1]+(n[2]?', with '+n[2]+' in its own part beside them.':'.');
  return n[2]?'Side by side: '+n[0]+' takes one side of the map; '+n[1]+' and '+n[2]+' share the other, meeting along winding, blended seams.':'Side by side: '+n[0]+' and '+n[1]+' share the map, each in its own part, meeting along a winding, blended seam.'}
+// A scene generated into a Region joins what is on the map (at most four names, latest last); otherwise it replaces it.
+function scnAdd(nm,inRegion){const q=ONMAP;if(!inRegion||!q||!q.s||!q.s.length)return{s:[nm]};const s=q.s.filter(x=>x!==nm).concat(nm).slice(-4);return s.length>1?{s,m:'r'}:{s}}
+// Greys a layer canvas pixel by pixel, keeping its transparency (Export layers with Grayscale on).
+function grayLayer(c){const g=c.getContext('2d'),im=g.getImageData(0,0,c.width,c.height),d=im.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const v=Math.round(d[i]*.299+d[i+1]*.587+d[i+2]*.114);d[i]=d[i+1]=d[i+2]=v}g.putImageData(im,0,0)}
 // Each note reads: what the place is, who holds it, then "Ways in:" and "Rule idea:", which get their own lines.
 const noteParts=t=>(t||'').split(/ (?=Ways in:|Rule idea:)/);
 function notesUI(){const q=ONMAP,n=scnNames(q),om=$('#onmap'),box=$('#snote'),sum=$('#encS');if(!box)return;
- const lbl=n.join(' + ')+(n.length>1?(q.m==='b'?' (blended)':' (side by side)'):'');
+ const lbl=n.join(' + ')+(n.length>1?(q.m==='b'?' (blended)':q.m==='r'?' (in regions)':' (side by side)'):'');
  if(om)om.textContent=n.length?'On the map: '+lbl:'Nothing generated on this map yet.';
  if(sum)sum.textContent=n.length?n.join(' + '):'none yet';
  box.textContent='';

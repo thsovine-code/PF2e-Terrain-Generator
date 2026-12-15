@@ -33,7 +33,7 @@ function nudge(d){const id={elev:'elv',ramp:'elv',raise:'est',lower:'est',terr:'
 // Generators always preview: Keep, Re-roll or Cancel. Re-rolling or generating again replaces the preview; Keep leaves one undo step.
 // Undoing a preview puts the map's look back, but not the generator settings (Layout, Complexity, Party level and the
 // height, water and difficult-terrain sliders): those are what the person just chose for the next roll.
-const GSET=['glay','gtier','glvl','gsh','gsw','gsf'],pvUI=o=>{const k=GSET.map(n=>$('#'+n).value);uiSet(o);GSET.forEach((n,j)=>$('#'+n).value=k[j]);sliUI()};
+const GSET=['glay','gtier','glvl','gsh','gsw','gsf'],pvUI=o=>{const k=GSET.map(n=>$('#'+n).value);uiSet(o);GSET.forEach((n,j)=>$('#'+n).value=k[j]);sliUI();lookUI()};
 function pvEnd(keep){if(!pv)return;if(!keep){loadSnap(pv.s);pvUI(pv.l.ui);applyThemeName(pv.l.th);und.length=pv.u;red=[];render();autosave()}pv=null;$('#pvb').hidden=true}
 function pvRun(fn){if(pv){loadSnap(pv.s);und.length=pv.u;red=[];pvUI(pv.l.ui);applyThemeName(pv.l.th)}else pv={s:snap(),u:und.length,l:{ui:uiGet(),th:$('#thm').value}};
  gnOn=true;try{fn()}finally{gnOn=false}und.length=Math.min(und.length,pv.u+1);$('#pvb').hidden=false;render()}
@@ -69,7 +69,8 @@ function pastePrev(c){const C=CLIP,z=view.z,x0=Math.floor(hv.x)-(C.w>>1),y0=Math
 $('#cpy').onclick=()=>copyReg(false);$('#cut').onclick=()=>copyReg(true);$('#prt').onclick=()=>clipXf('r');$('#pfh').onclick=()=>clipXf('h');$('#pfv').onclick=()=>clipXf('v');$('#pdn').onclick=()=>setTool('sel');$('#pkb').onclick=()=>setTool(tool==='pick'?prevTool:'pick');
 function buildKb(){const t=TG.map(([,n,h])=>'<dt>'+h+'</dt><dd>'+n+'</dd>').join(''),m=[['R / L / M / J','Height: raise, lower, smooth, ramp'],['N','Paint: biome'],['F','Fill (Height or Paint)'],['Y','Props: scatter'],['K','Props: edit (select, move, turn, resize)'],['Del / Ctrl+D','Props: edit — delete / duplicate the selection'],['[ ] in Props: edit','Resize the selection (Shift turns it)'],['O','Walls: door'],['I','Pick from the map'],['U','Paste'],['V','Pan (toggle)'],['W A S D / arrows','Pan the map (Shift = faster)'],['[ ]','Elevation, or brush size with Shift'],['+ / −  or Ctrl+wheel','Change the tool’s main value'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo'],['Ctrl+C / X / V','Copy / cut region, paste'],['Esc','Leave paste or pick'],['Alt + paint','Remove instead of add (flips the Remove setting)'],['?','Show or hide this list']].map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');$('#kbl').innerHTML=t+m}
 const toggleKb=()=>{const o=$('#kbo');if(o.hidden)buildKb();o.hidden=!o.hidden};$('#kbb').onclick=toggleKb;$('#kbo').onclick=e=>{if(e.target===$('#kbo'))$('#kbo').hidden=true};
-$('#pvk').onclick=()=>pvEnd(true);$('#pvc').onclick=()=>pvEnd(false);$('#pvr').onclick=()=>$('#rnd').click();
+// the preview's Re-roll redoes what is being previewed with a new seed (the dice beside Generate always uses the scene lists)
+$('#pvk').onclick=()=>pvEnd(true);$('#pvc').onclick=()=>pvEnd(false);$('#pvr').onclick=()=>{$('#gsd').value=Math.random()*9999|0;if(lastGen)pvRun(lastGen)};
 function regUI(){const c=$('#regc');c.hidden=!reg;if(reg)c.firstElementChild.textContent=rmask?'Painted region limits generators':'Region '+(reg[2]-reg[0]+1)+'×'+(reg[3]-reg[1]+1)+' limits generators'}
 async function give(name,data){let d=null;try{d=window.claude&&await window.claude.use('downloads')}catch(_){}
  if(d){try{await d.save({filename:name,data});say('Saved '+name)}catch(err){say(err&&err.code==='declined'?'Save cancelled.':'Could not save: '+(err&&err.code||'error'))}return}
@@ -89,12 +90,12 @@ $('#xl').onclick=async()=>{const px=+$('#xpx').value;if(tooBig(px)){flash('That 
  jobs=[['ground',c=>draw(c,px,0,0,0,0,W,H,{...G,on:false,gm:'off',dif:false,nocs:true,notrees:true,nowx:true,noshadow:true})],['shadows',c=>shadowLayer(c,px)],['canopy',c=>{drawProps(c,px,0,0,0,0,W,H,'trees');layerGrade(c)}],
  ['grid',c=>drawGrid(c,px,0,0,0,0,W,H,G)]];
  if($('#wx').value!=='none')jobs.push(['weather',c=>drawWeather(c,px,0,0,0,0,W,H)]);if(G.gm!=='off'||G.dif)jobs.push(['overlay',c=>gmOverlay(c,px,0,0,0,0,W,H,G)]);
- for(const [nm,f] of jobs){const c=document.createElement('canvas');c.width=W*px;c.height=H*px;f(c.getContext('2d'));const [b,ext]=await encImg(c);if(!b){say('This browser couldn’t create the image.');return}await give(fnameD(ext,'_'+nm),b)}};
+ for(const [nm,f] of jobs){const c=document.createElement('canvas');c.width=W*px;c.height=H*px;f(c.getContext('2d'));if(G.gray&&nm!=='ground'&&nm!=='overlay')grayLayer(c);const [b,ext]=await encImg(c);if(!b){say('This browser couldn’t create the image.');return}await give(fnameD(ext,'_'+nm),b)}};
 $('#xpr').onclick=async()=>{const inch=+$('#prs').value,[pw,ph]=$('#ppg').value==='a'?[595.28,841.89]:[612,792],mar=24,sq=72*inch,cols=Math.max(1,Math.floor((pw-2*mar)/sq)),rows=Math.max(1,Math.floor((ph-2*mar-12)/sq)),pxs=Math.max(30,Math.round(110*inch)),
- RG=reg||[0,0,W-1,H-1],nx=Math.ceil((RG[2]-RG[0]+1)/cols),ny=Math.ceil((RG[3]-RG[1]+1)/rows),N=nx*ny,G=exOpts(pxs),NT=$('#xnt').checked?notesLines(Math.floor((pw-2*mar)/5)):null,NP=NT&&NT.length?1:0;
+ RG=reg||[0,0,W-1,H-1],nx=Math.ceil((RG[2]-RG[0]+1)/cols),ny=Math.ceil((RG[3]-RG[1]+1)/rows),N=nx*ny,G=exOpts(pxs),NT=$('#xnt').checked?notesLines(Math.floor((pw-2*mar)/5.6)):[],NL=Math.floor((ph-2*mar)/13),NP=Math.ceil(NT.length/NL);
  if(N>150){flash('That would be '+N+' pages. Pick a larger square size or set a Region first.');return}
  const enc=new TextEncoder(),parts=[],xr=[];let off=0;const wr=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);off+=u.length},ob=(n,t)=>{xr[n]=off;wr(n+' 0 obj\n'+t+'\nendobj\n')};
- wr('%PDF-1.4\n');ob(1,'<< /Type /Catalog /Pages 2 0 R >>');ob(2,'<< /Type /Pages /Count '+(N+NP)+' /Kids ['+[...Array(N+NP)].map((_,i)=>(4+3*i)+' 0 R').join(' ')+'] >>');ob(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+ wr('%PDF-1.4\n');ob(1,'<< /Type /Catalog /Pages 2 0 R >>');ob(2,'<< /Type /Pages /Count '+(N+NP)+' /Kids ['+[...Array(N)].map((_,i)=>(4+3*i)+' 0 R').concat([...Array(NP)].map((_,j)=>(4+3*N+2*j)+' 0 R')).join(' ')+'] >>');ob(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
  for(let i=0;i<N;i++){const cx=i%nx,cy=i/nx|0,a=RG[0]+cx*cols,b=RG[1]+cy*rows,x1=Math.min(RG[2]+1,a+cols),y1=Math.min(RG[3]+1,b+rows),c=document.createElement('canvas');c.width=(x1-a)*pxs;c.height=(y1-b)*pxs;
   draw(c.getContext('2d'),pxs,-a*pxs,-b*pxs,a,b,x1,y1,G);const blob=await toBlob(c,'image/jpeg',.88);if(!blob){say('This browser can’t encode JPEG.');return}
   const by=new Uint8Array(await blob.arrayBuffer()),w=(x1-a)*sq,h=(y1-b)*sq,txt='Page '+(i+1)+' of '+N+' - column '+(cx+1)+', row '+(cy+1)+' - squares '+(a+1)+'-'+x1+' x '+(b+1)+'-'+y1,
@@ -103,8 +104,8 @@ $('#xpr').onclick=async()=>{const inch=+$('#prs').value,[pw,ph]=$('#ppg').value=
   ob(5+3*i,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
   xr[6+3*i]=off;wr((6+3*i)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+by.length+' >>\nstream\n');wr(by);wr('\nendstream\nendobj\n');
   say('Rendering print page '+(i+1)+' of '+N+'…');await new Promise(r=>setTimeout(r))}
- // the encounter notes go on a last page in plain text: Helvetica 10 pt, a page of lines at most
- if(NP){const P=4+3*N,lh=13,cs='BT /F1 10 Tf '+lh+' TL '+mar+' '+(ph-mar-10)+' Td '+NT.slice(0,Math.floor((ph-2*mar)/lh)).map(l=>'('+pdfTxt(l)+') Tj T*').join(' ')+' ET';
+ // the encounter notes follow the map pages in plain text, Helvetica 10 pt, as many pages as they need
+ for(let j=0;j<NP;j++){const P=4+3*N+2*j,lh=13,cs='BT /F1 10 Tf '+lh+' TL '+mar+' '+(ph-mar-10)+' Td '+NT.slice(j*NL,(j+1)*NL).map(l=>'('+pdfTxt(l)+') Tj T*').join(' ')+' ET';
   ob(P,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(P+1)+' 0 R >>');ob(P+1,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream')}
  const xo=off,M=3*N+4+2*NP;wr('xref\n0 '+M+'\n0000000000 65535 f \n');for(let n=1;n<M;n++)wr(String(xr[n]).padStart(10,'0')+' 00000 n \n');wr('trailer\n<< /Size '+M+' /Root 1 0 R >>\nstartxref\n'+xo+'\n%%EOF');
  say('');await give(fnameD('pdf','_print_'+inch+'in'),new Blob(parts,{type:'application/pdf'}))};
