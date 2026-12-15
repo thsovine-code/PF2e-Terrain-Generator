@@ -110,6 +110,7 @@ function natTrunks(c,z,ox,oy,x0,y0,x1,y1,pt){// pt as in trunkArt: roots go unde
 // Underbrush: undergrowth squares and bush props merge into leafy masses. Built once per change in map units, in 16x16 tiles.
 function brushGeo(LX,LY){const F=brushGeo,{r,b,e}=S;let h=0;for(let i=0;i<r.length;i++){if(r[i]===4)h=(h*31+i*7+b[i]+1)|0;h=(h*7+e[i])|0}
  const TG=trailGeo(),TP=TG?TG.pts:[];for(const q of TP)h=(h*13+Math.round(q[0]*50)+Math.round(q[1]*70))|0;
+ for(const p of PR)if(p.t==='r'&&p.s>=.6)h=(h*37+Math.round(p.x*97)+Math.round(p.y*89)*3+Math.round(p.s*50))|0;
  for(const p of PR)if(p.t==='t')h=(h*29+Math.round(p.x*97)+Math.round(p.y*89)*5+Math.round(p.s*50))|0;
  for(const p of PR)if(p.t==='b')h=(h*31+Math.round(p.x*97)+Math.round(p.y*89)*7+Math.round(p.s*50)+(p.sd&1023)+Math.round((p.a||0)*40)*11)|0;
  const key=[h,th.k,W,H,LX.toFixed(3),LY.toFixed(3)].join();if(F.k===key)return F.v;if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<300)return F.v;
@@ -119,15 +120,17 @@ function brushGeo(LX,LY){const F=brushGeo,{r,b,e}=S;let h=0;for(let i=0;i<r.leng
    const mx=X+LX*R*.18,my=Y+LY*R*.18,mr=R*.7;g.md.moveTo(mx+mr,my);g.md.arc(mx,my,mr,0,7);const hx=X+LX*R*.34,hy=Y+LY*R*.34,hr=R*.38;g.hi.moveTo(hx+hr,hy);g.hi.arc(hx,hy,hr,0,7);
    for(let k=0;k<5;k++){const a=hash(sd,k,71)*6.283,d=Math.sqrt(hash(sd,k,72))*R*.8,ex=X+Math.cos(a)*d,ey=Y+Math.sin(a)*d,l=R*.16,P_=k%2?g.lk:g.ll;P_.moveTo(ex+l,ey);P_.ellipse(ex,ey,l,l*.45,hash(sd,k,73)*3.14,0,7)}};
  // Bushes keep clear of tree trunks (the canopy still covers them), of the middle of footpaths (they may overhang the edges) and of
- // height steps of 5 ft or more, so none sit across a ledge or cliff:
+ // height steps of 5 ft or more, so none sit across a ledge or cliff; nor do they hide a boulder (a rock of size .6 or more): they
+// may lap over its edge, but its middle stays clear:
  // a blob that would reach a trunk or a step shrinks, and one left too small is dropped.
- const TK=new Map();for(const p of PR){if(p.t!=='t')continue;const k=(p.y|0)*W+(p.x|0);let l=TK.get(k);if(!l)TK.set(k,l=[]);l.push(p)}
+ const TK=new Map(),RK=new Map();for(const p of PR){const M=p.t==='t'?TK:p.t==='r'&&p.s>=.6?RK:null;if(!M)continue;const k=(p.y|0)*W+(p.x|0);let l=M.get(k);if(!l)M.set(k,l=[]);l.push(p)}
  // footpath samples, listed under every square within reach of them
  const PK=new Map();for(const q of TP){for(let yy=Math.floor(q[1]-1);yy<=Math.floor(q[1]+1);yy++)for(let xx=Math.floor(q[0]-1);xx<=Math.floor(q[0]+1);xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;const k=yy*W+xx;let l=PK.get(k);if(!l)PK.set(k,l=[]);l.push(q)}}
  const fit=(X,Y,R)=>{const cx=Math.floor(X),cy=Math.floor(Y);if(cx<0||cy<0||cx>=W||cy>=H)return 0;const e0=e[cy*W+cx];
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;
    if((dx||dy)&&Math.abs(e[ny*W+nx]-e0)>=2){const qx=dx<0?X-cx:dx>0?cx+1-X:0,qy=dy<0?Y-cy:dy>0?cy+1-Y:0;R=Math.min(R,(dx&&dy?Math.hypot(qx,qy):dx?qx:qy)-.18)}
-   const l=TK.get(ny*W+nx);if(l)for(const p of l)R=Math.min(R,Math.hypot(X-p.x,Y-p.y)-p.s*TRF*.17*1.35-.05)}
+   const l=TK.get(ny*W+nx);if(l)for(const p of l)R=Math.min(R,Math.hypot(X-p.x,Y-p.y)-p.s*TRF*.17*1.35-.05);
+   const rl=RK.get(ny*W+nx);if(rl)for(const p of rl)R=Math.min(R,Math.hypot(X-p.x,Y-p.y)-p.s*.24*.75)}
   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(Math.abs(dx)<2&&Math.abs(dy)<2)continue;const l=TK.get((cy+dy)*W+cx+dx);if(l&&cx+dx>=0&&cx+dx<W)for(const p of l)R=Math.min(R,Math.hypot(X-p.x,Y-p.y)-p.s*TRF*.17*1.35-.05)}
   const pl=PK.get(cy*W+cx);if(pl)for(const q of pl)R=Math.min(R,Math.hypot(X-q[0],Y-q[1])-q[2]*.55);
   return R<.1?0:R},

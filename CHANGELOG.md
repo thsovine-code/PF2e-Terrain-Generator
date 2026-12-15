@@ -2,6 +2,24 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v48 — combine controls, straighter walls, wider stairways
+- Generate ▸ Combine with, side by side: new Split (even, or 60/40 or 70/30 either way), First (left or top, right or
+  bottom, or the seed decides) and Cut (across the long side, or across the short side to stack the parts). The winding
+  line swings less when one part is small. Re-roll keeps the choices.
+- The paths joined across the seam are now shapes, like a scene's own paths: pick one up with the Shapes tool and drag
+  it. Each scene's paths are recorded as the map is left after the seam is blended.
+- Bushes no longer hide a boulder (a rock of size .6 or more): they may lap over its edge, but its middle stays clear.
+- Retaining walls on a slant are straight instead of stepped: small notches and uneven steps of the square edges are
+  straightened before the corners are rounded; real corners stay.
+- Stairways through retaining walls are three squares wide wherever the ground beside them allows. A column beside a
+  stairway that is road on both levels was taken for a stair already and skipped; it is now widened onto. A stairway
+  no longer grows past three wide. Where a road meets a terrace edge at a corner or on a slant, the squares beside the
+  stair are on the other level, so it can stay narrower.
+- Hill towns and villages are less washed out: ground above the map's usual level lightens with a curve that eases off
+  at 18% (it rose straight to 32%), so high terraces keep their colour while each step still reads.
+- Tests: combine options (split share, cut direction, seam paths as shapes), a winter forest with undergrowth, and the
+  building Edit panel driven by mouse and dropdowns.
+
 ## v47 — combined scenes, polished
 - Side by side: each part keeps its own look. When the second scene belongs to another land (a swamp beside a forest,
   a canyon beside woods) its part is painted with its own ground; a winter scene's part gets snow.

@@ -138,6 +138,76 @@ for (const [a, b, m] of COMBOS) for (const [si, sd] of SEEDS.entries()) {
   console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${nm} #${sd} ${r.ms} ms${r.diff !== undefined ? ` (${(r.diff * 100).toFixed(2)}% px, avg ${r.mean.toFixed(2)})` : r.ref ? ` (ref ${r.ref})` : ''}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`);
 }
 
+// Side by side with the panel's options: the first scene takes about 70% of the map on top when the cut runs across the
+// short side; the paths joined across the seam are generated shapes that can be picked up (every one is recorded as
+// the scene left it), and at least one of them runs from one part into the other.
+if (!ONLY || ONLY.has('combo') || ONLY.has('combo-options')) { errs.length = 0; const r = {scene: 'Combine options', seed: 3, problems: [], ms: 0};
+  try {
+    const o = await page.evaluate(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 3; und = []; red = [];
+      const op = {f: .7, side: 'a', cut: 's'}; runCombo('forest', 'swamp', 's', op); const sp = comboSplit([0, 0, W - 1, H - 1], 3, null, op);
+      let n0 = 0, n = 0, top = 0; for (let i = 0; i < W * H; i++) if (sp.side[i] >= 0) { n++; if (sp.side[i] === 0) { n0++; top += (i / W | 0); } }
+      const sh = OB.filter(q => q.g && q.k === 'road'), both = sh.filter(q => new Set(q.cells.map(i => sp.side[i]).filter(k => k >= 0)).size > 1);
+      return {share: n0 / n, top: top / n0, hz: sp.hz, shapes: sh.length, unfrozen: sh.filter(q => !q.fz).length, both: both.length}; });
+    if (Math.abs(o.share - .7) > .08) r.problems.push(`first scene has ${(o.share * 100).toFixed(0)}% of the map, expected about 70%`);
+    if (o.top > 30) r.problems.push(`first scene's part is centred on row ${o.top.toFixed(0)}, expected the top of the map`);
+    if (o.hz) r.problems.push('the cut runs across the long side');
+    if (o.unfrozen) r.problems.push(`${o.unfrozen} generated paths were not recorded as the scene left them`);
+    if (!o.both) r.problems.push(`no generated path runs across the seam (${o.shapes} paths)`);
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
+// Winter undergrowth: a forest in winter paints without errors, its bushes keep off trunks and boulders, and it is
+// compared with tests/ref/winter-forest.png.
+if (!ONLY || ONLY.has('winter-forest')) { errs.length = 0; const r = {scene: 'winter-forest', seed: 3, problems: [], ms: 0};
+  try {
+    await page.evaluate(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 3; $('#tod').value = 'd';
+      runScene('forest'); $('#ssn').value = 'w'; $('#ssn').dispatchEvent(new Event('change')); fit(); inval = 2; paint(); });
+    await page.waitForTimeout(150);
+    const shot = half(PNG.sync.read(await page.locator('#cv').screenshot())), nm = 'winter-forest';
+    const refP = join(REF, `${nm}.png`); writeFileSync(join(OUT, `${nm}.png`), PNG.sync.write(shot));
+    if (UPDATE || !existsSync(refP)) { writeFileSync(refP, PNG.sync.write(shot)); r.ref = UPDATE ? 'updated' : 'new'; }
+    else { const {frac, mean, img} = diffPng(PNG.sync.read(readFileSync(refP)), shot); r.diff = frac; r.mean = mean;
+      if (img) writeFileSync(join(OUT, `${nm}-diff.png`), PNG.sync.write(img));
+      if (frac > FRAC || mean > MEAN) r.problems.push(`screenshot: ${(frac * 100).toFixed(2)}% of pixels changed, average shift ${mean.toFixed(2)}`); }
+    const u = await page.evaluate(() => { let n = 0; for (let i = 0; i < W * H; i++) if (S.r[i] === 4) n++; $('#ssn').value = 's'; $('#ssn').dispatchEvent(new Event('change')); return n; });
+    if (u < 20) r.problems.push(`only ${u} undergrowth squares in the forest`);
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.diff !== undefined ? ` (${(r.diff * 100).toFixed(2)}% px, avg ${r.mean.toFixed(2)})` : r.ref ? ` (ref ${r.ref})` : ''}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
+// The building Edit panel, driven by the mouse and its dropdowns: clicking a village house selects it, each dropdown
+// changes the house (and rebuilds it where that shows on the map) as one undo step, and undo takes every change back.
+if (!ONLY || ONLY.has('building-edit')) { errs.length = 0; const r = {scene: 'Building Edit panel (mouse)', seed: 3, problems: [], ms: 0};
+  try {
+    const q = (f, a) => page.evaluate(f, a);
+    const info = await q(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 3; runScene('village'); fit(); inval = 2; paint(); und = []; red = [];
+      const b = BL.filter(b => b.k !== 'ruin').sort((a, c) => (c.x1 - c.x0) * (c.y1 - c.y0) - (a.x1 - a.x0) * (a.y1 - a.y0))[0]; setTool('bedit');
+      return {id: b.id, cx: (b.x0 + b.x1 + 1) / 2, cy: (b.y0 + b.y1 + 1) / 2, z: view.z, vx: view.x, vy: view.y}; });
+    const sig = () => q(() => { let h = 0; for (const k of ['e', 't', 'c', 'f']) for (let i = 0; i < W * H; i++) h = (h * 31 + S[k][i]) | 0; for (const k of ['hw', 'vw']) for (let i = 0; i < S[k].length; i++) h = (h * 31 + S[k][i]) | 0;
+      return h + '/' + PR.filter(p => p.bid).map(p => p.t + p.x.toFixed(2) + p.y.toFixed(2)).join(); });
+    const box = await page.locator('#cv').boundingBox();
+    await page.mouse.click(box.x + info.vx + info.cx * info.z, box.y + info.vy + info.cy * info.z);
+    if (await q(() => BSEL) !== info.id) r.problems.push('clicking the house did not select it');
+    const s0 = await sig(), b0 = await q(id => JSON.stringify(bById(id)), info.id);
+    const steps = [['bdk', 'f', 'k'], ['bdr', 'v', 'rooms'], ['bdd', 'v', 'door'], ['bdm', 'v', 'mat'], ['bdfl', 'v', 'fl'], ['bdfu', 'v', 'fu'], ['bdrt', 'v', 'rt']];
+    let n = 0;
+    for (const [id, , field] of steps) {
+      const opts = await page.locator('#' + id + ' option').evaluateAll(os => os.map(o => o.value)), cur = await page.locator('#' + id).inputValue();
+      const pick = opts.find(v => v !== cur && v !== ''); if (pick === undefined) { r.problems.push(`#${id} has no other choice`); continue; }
+      const u0 = await q(() => und.length);
+      await page.locator('#' + id).selectOption(pick); await page.waitForTimeout(30);
+      const o = await q(([bid, field]) => { const b = bById(bid); return {v: b && b[field], u: und.length, ui: $('#bdsel').textContent}; }, [info.id, field]);
+      if (String(o.v) !== String(pick)) r.problems.push(`#${id} set to ${pick}, house has ${field} = ${o.v}`);
+      if (o.u !== u0 + 1) r.problems.push(`#${id} added ${o.u - u0} undo steps`); else n++;
+    }
+    if (await sig() === s0) r.problems.push('the dropdowns did not change the house on the map');
+    for (let k = 0; k < n; k++) await q(() => $('#un').click());
+    if (await sig() !== s0 || await q(id => JSON.stringify(bById(id)), info.id) !== b0) r.problems.push('undo did not bring the house back exactly');
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
 // The Flight tool, driven by the mouse: a turn, a flight laid on release, undo and redo.
 { errs.length = 0; const r = {scene: 'Flight tool (mouse)', seed: '', problems: [], ms: 0};
   try {

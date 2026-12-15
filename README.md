@@ -90,6 +90,11 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
 - **Combined scenes.** Six pairings (side by side and blended) keep the map rules and add one undo step. Side by side,
   no building straddles the winding line; blended, the first scene's water survives and the centrepiece is built.
   Each has a reference screenshot, `tests/ref/combo-<a>-<b>-<s|b>.png`.
+- **Combine options.** A 70/30 split across the short side gives the first scene about 70% of the map on top, and the
+  paths joined across the seam are recorded shapes that run from one part into the other.
+- **Winter undergrowth.** A forest in winter paints without errors and matches `tests/ref/winter-forest.png`.
+- **The building Edit panel.** A click selects a village house; each dropdown changes it as one undo step, and undo
+  brings it back exactly.
 - **The Flight tool.** A drag with the mouse lays a turning flight, and undo and redo work.
 - **The Shape brush.** Painted strokes change the squares they mostly cover, survive a save and load, and undo.
 - **Shapes.** A road, a terrace and a flight are drawn, picked, reshaped by their handles, changed in the panel,

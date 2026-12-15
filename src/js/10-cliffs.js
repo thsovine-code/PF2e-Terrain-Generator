@@ -19,6 +19,11 @@ function cliffGeo(J,nit,LX,LY,LK,RDn){const F=cliffGeo,{e,t}=S;let h=0;for(let i
   ext(false);ext(true);const closed=pts.length>3&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1];if(closed)pts.pop();
   const fe=q=>!closed&&q[0]>0&&q[1]>0&&q[0]<W&&q[1]<H,t0=fe(pts[0]),t1=fe(pts[pts.length-1]),JS=cliffJoints().set,j0=t0&&JS.has(pts[0][0]+','+pts[0][1]),j1=t1&&JS.has(pts[pts.length-1][0]+','+pts[pts.length-1][1]);
   if(pts.length>2){const n_=pts.length,md=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];pts=closed?pts.map((a,i)=>md(a,pts[(i+1)%n_])):[pts[0],...pts.slice(0,-1).map((a,i)=>md(a,pts[i+1])),pts[n_-1]]}
+  // a retaining wall is built, not worn: the stair-steps of the square edges are straightened (small notches and uneven
+  // steps on a slant go, real corners stay) before the corners are rounded
+  if(s0[11]&&pts.length>3){const tol=.62;if(!closed)pts=obSimplify(pts,tol);else{// split the loop at the two points farthest apart (corners of it, so no notch is kept just for being an end)
+    const fx=o=>{let f=o,fd=-1;for(let k=0;k<pts.length;k++){const d=Math.hypot(pts[k][0]-pts[o][0],pts[k][1]-pts[o][1]);if(d>fd){fd=d;f=k}}return f},f1=fx(fx(0)),f2=fx(f1),a=Math.min(f1,f2),b=Math.max(f1,f2);
+    const A=obSimplify(pts.slice(a,b+1),tol),B=obSimplify([...pts.slice(b),...pts.slice(0,a+1)],tol);pts=[...A.slice(0,-1),...B.slice(0,-1)]}}
   for(let it=0;it<nit;it++)pts=cha(pts,closed);
   chains.push({MW:s0[11],T:s0[6],B:s0[9],D:s0[10],t0,t1,j0,j1,pts,closed,sgn:Math.sign((s0[2]-s0[0])*s0[5]-(s0[3]-s0[1])*s0[4])||1,k0:(s0[0]*131+s0[1]*17)|0})}
  const TS=16,TW=Math.ceil(W/TS),TH_=Math.ceil(H/TS),tiles=new Map(),

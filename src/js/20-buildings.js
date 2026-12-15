@@ -94,10 +94,13 @@ function bStairs(cells,gen){const R=new Set(cells),e=S.e,has=new Set(ST.map(q=>q
   const b2=Y*W+X;if(R.has(b2)&&R.has(by*W+bx)&&e[b2]-e[a]>=CLF)X0.push([a,s,b2,e[b2]-e[a],X0.length+1])}}// found on the heights as they were
  // a stairway is at least three squares wide: widen it sideways where the ground on both levels allows
  const fit=i=>S.t[i]<3&&!S.f[i]&&(!S.l[i]||(S.c[i]&32))&&!bldAtXY(i%W,i/W|0);
- for(const [a,s,b2,D,id] of X0.slice()){const px=-BDY[s],py=BDX[s];for(const sg of [1,-1]){const x=a%W+px*sg,y=(a/W|0)+py*sg;if(x<1||y<1||x>=W-1||y>=H-1)continue;
-  const a2=y*W+x,b3=(y+BDY[s])*W+x+BDX[s],c3=(y-BDY[s])*W+x-BDX[s];if(R.has(a2)&&R.has(b3))continue;
+ // (a column beside it that is road on both levels is not yet a stair when its foot is not road, so it is widened onto too;
+ // a column added may widen again, until its stairway is three wide)
+ const SC=new Set(X0.map(q=>q[0]*4+q[1])),run=(a,s)=>{let n=1;for(const sg of [1,-1]){let x=a%W,y=a/W|0;for(;;){x-=BDY[s]*sg;y+=BDX[s]*sg;if(x<0||y<0||x>=W||y>=H||!SC.has((y*W+x)*4+s))break;n++}}return n};
+ for(let pass=0;pass<2;pass++)for(const [a,s,b2,D,id] of X0.slice()){const px=-BDY[s],py=BDX[s];for(const sg of [1,-1]){if(run(a,s)>=3)break;const x=a%W+px*sg,y=(a/W|0)+py*sg;if(x<1||y<1||x>=W-1||y>=H-1)continue;
+  const a2=y*W+x,b3=(y+BDY[s])*W+x+BDX[s],c3=(y-BDY[s])*W+x-BDX[s];if(SC.has(a2*4+s)||has.has(a2))continue;
   if(![a2,b3,c3].every(fit)||Math.abs(e[a2]-e[a])>=CLF||Math.abs(e[c3]-e[a])>=CLF||Math.abs(e[b3]-e[b2])>=CLF)continue;
-  for(const j of [a2,b3,c3]){if(!(S.c[j]&32)){S.c[j]=(S.c[j]|32)&~16;S.t[j]=S.t[a];S.r[j]=0}R.add(j)}X0.push([a2,s,b3,e[b3]-e[a2],id])}}
+  for(const j of [a2,b3,c3]){if(!(S.c[j]&32)){S.c[j]=(S.c[j]|32)&~16;S.t[j]=S.t[a];S.r[j]=0}R.add(j)}X0.push([a2,s,b3,e[b3]-e[a2],id]);SC.add(a2*4+s)}}
  // columns side by side that climb the same way onto the same terrace are one stairway (one flight id)
  const U=new Map(),fd=k=>{while(U.has(k)&&U.get(k)!==k)k=U.get(k);return k},XA=new Map(X0.map(q=>[q[0]*4+q[1],q]));
  for(const q of X0){const px=-BDY[q[1]],py=BDX[q[1]],x=q[0]%W+px,y=(q[0]/W|0)+py;if(x<0||y<0||x>=W||y>=H)continue;const o=XA.get((y*W+x)*4+q[1]);if(o&&Math.abs(e[o[2]]-e[q[2]])<CLF){const r1=fd(q[4]),r2=fd(o[4]);if(r1!==r2)U.set(r1,r2)}}

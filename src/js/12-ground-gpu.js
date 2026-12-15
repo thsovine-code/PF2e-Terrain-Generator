@@ -98,7 +98,7 @@ void main(){int X=int(gl_FragCoord.x),Y=uHpx-1-int(gl_FragCoord.y),P=uP,x=X/P,y=
    if(TR){if(FLAT)ec=ec*(1.-TW)+float(ei)*TW;else{float nz=(nA-.5)*.3+(nB-.5)*.05,md=0.,h=0.;vec2 mdv=mzAt(u,v);h=fieldAt(u+mdv.x,v+mdv.y)+nz;float hq=terr(h,wd),liq=0.,dq=terrD(h,wd);if(dq!=0.)liq=-dq*(gFx*uLX+gFy*uLY);
      float hq2=terr(fieldAt(u+mdv.x+uLX*.22,v+mdv.y+uLY*.22)+nz,wd);tsh=(clamp(liq*.035,-.3,.22)-clamp(hq2-hq,0.,1.)*.24)*LKg*TW;ec=ec*(1.-TW)+hq*TW;}}}}
  if(a==5)ec=0.;else if(a>=4){float gxx=fx-.5,gyy=fy-.5;int cx=gxx<0.?0:1,ry=gyy<0.?0:1;float tx=gxx<0.?gxx+1.:gxx,ty=gyy<0.?gyy+1.:gyy;int q0=ry*3+cx,q1=q0+3;ec=(n9[q0]*(1.-tx)+n9[q0+1]*tx)*(1.-ty)+(n9[q1]*(1.-tx)+n9[q1+1]*tx)*ty;}
- float ed=ec-uEM;float tk=ed>0.?min(.32,ed*uTK[bb]*.6):min(.3,-ed*.05);vec3 tg=ed>0.?uHI[bb]:vec3(0.);col+=(tg-col)*tk;
+ float ed=ec-uEM;float tk=ed>0.?.18*(1.-exp(-ed*uTK[bb]*.6/.18)):min(.3,-ed*.05);vec3 tg=ed>0.?uHI[bb]:vec3(0.);col+=(tg-col)*tk;
  if(a<=2){if(WW&&wvv>.2){float kb=sm(.22,.44,wvv)*.62;col+=(uBK[bb]-col)*kb;}float sh=clamp(Ab.x*(1.-.6*TW)+tsh,-.6,.45);if(sh>0.)col+=(vec3(255.)-col)*sh;else col*=1.+sh;
   uint ph=(uint(X)*73856093u)^(uint(Y)*19349663u);float gn=(1.-Ab.y)*(WW?1.-.1*sm(.42,.5,wvv):1.)*(1.+(float(ph%997u)/997.-.5)*.06);col*=gn;}
  else if(a==3){float WDv=Bb.x,shv=WW?sm(.5,.9,wvv):1.,t2=clamp(sm(.2,3.,WDv)*.85+.15*shv,0.,1.);
@@ -175,7 +175,8 @@ function groundFields(o){const lx=o.lx,ly=o.ly,LK=o.LK,CW=W+1,{t}=S,prev=o.e&&o.
  for(let k=0;k<q.length;k++){const i=q[k],x=i%W,y=i/W|0;if(wd[i]>=5)continue;for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;if(wd[j]>wd[i]+1){wd[j]=wd[i]+1;q.push(j)}}}
  for(let i=0;i<W*H;i++)if(wd[i]>5)wd[i]=5;
  // the map's usual ground level (median height of dry squares): the elevation tint lightens ground above it and darkens ground below it,
- // so a town on a hill isn't washed out just for standing high, and each terrace still reads as a step up or down
+ // so a town on a hill isn't washed out just for standing high, and each terrace still reads as a step up or down; the
+ // lightening eases off toward at most 18% (it was a straight rise to 32%), so terraces several steps up keep their colour
  {const hv=[];for(let i=0;i<W*H;i++)if(t[i]!==3)hv.push(S.e[i]);hv.sort((a,b)=>a-b);o.eMd=hv.length?hv[hv.length>>1]:0}
  const N=CW*(H+1),SH=new Float32Array(N),AO=new Float32Array(N),L=new Float32Array(N),L2=new Float32Array(N),WD=new Float32Array(N),FB=new Float32Array(N),WS=new Float32Array(N);
  for(let j=0;j<=H;j++)for(let i=0;i<=W;i++){const a=cc(i-1,j-1),bq=cc(i,j-1),c3=cc(i-1,j),dd=cc(i,j),k=j*CW+i,

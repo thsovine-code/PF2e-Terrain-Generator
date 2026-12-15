@@ -175,7 +175,7 @@ function groundFill(o,x0,y0,x1,y1){const {P,SH,AO,L,L2,WD,FB,nw,ww,cf}=o,r9=new 
         const hq2=terr(fieldAt(u+mdx+LXg*.22,v+mdy+LYg*.22)+nz,wd);tsh=(cl(liq*.035,-.3,.22)-cl(hq2-hq,0,1)*.24)*LKg*TW;ec=ec*(1-TW)+hq*TW}}}}
     // walls: height tint blended across squares, so a curved wall on uneven ground doesn't show square blocks; chasms are holes and take no height tint
     if(a===5)ec=0;else if(a>=4){const gxx=fx-.5,cx=gxx<0?0:1,tx=gxx<0?gxx+1:gxx,q0=ry*3+cx,q1=q0+3;ec=(n9[q0]*(1-tx)+n9[q0+1]*tx)*(1-ty)+(n9[q1]*(1-tx)+n9[q1+1]*tx)*ty}
-    const ed=ec-(o.eMd||0),tk=ed>0?Math.min(.32,ed*TK[bb]*.6):Math.min(.3,-ed*.05),tg=ed>0?HI[bb]:BLK;r+=(tg[0]-r)*tk;g+=(tg[1]-g)*tk;c+=(tg[2]-c)*tk;
+    const ed=ec-(o.eMd||0),tk=ed>0?.18*(1-Math.exp(-ed*TK[bb]*.6/.18)):Math.min(.3,-ed*.05),tg=ed>0?HI[bb]:BLK;r+=(tg[0]-r)*tk;g+=(tg[1]-g)*tk;c+=(tg[2]-c)*tk;
     const X=x*P+px;
     if(a<=2){if(WW&&wvv>.2){const kb=sm(.22,.44,wvv)*.62,q3=bb*3;r+=(BKC[q3]-r)*kb;g+=(BKC[q3+1]-g)*kb;c+=(BKC[q3+2]-c)*kb}const sh=cl((sL+(sR-sL)*fx)*(1-.6*TW)+tsh,-.6,.45);if(sh>0){r+=(255-r)*sh;g+=(255-g)*sh;c+=(255-c)*sh}else{r*=1+sh;g*=1+sh;c*=1+sh}
      const gn=(1-(aL+(aR-aL)*fx))*(WW?1-.1*sm(.42,.5,wvv):1)*(1+((((Math.imul(X,73856093)^Math.imul(Y,19349663))>>>0)%997)/997-.5)*.06);r*=gn;g*=gn;c*=gn}

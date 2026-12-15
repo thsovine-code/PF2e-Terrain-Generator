@@ -32,13 +32,16 @@ SCF.reland=()=>{const L=LAY;if(!L||!L.wet)return;const {e,t,r}=L.wet,K=new Uint8
  // not under floors, locks, stairs, roads, paths, retaining walls or wall edges the centrepiece put there
  for(let i=0;i<W*H;i++)if(t[i]===3&&S.t[i]!==3&&!S.f[i]&&!S.l[i]&&K[i]!==2&&!(S.c[i]&(16|32|64))&&!walled(i)&&inReg(i%W,i/W|0)&&!near(i)){S.e[i]=e[i];S.t[i]=3;S.r[i]=r[i];back.add(i)}
  if(back.size)PR=PR.filter(p=>p.bid||p.o||p.t==='l'||!back.has(cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1)));delete L.wet};
-// The map (or the outlined region) cut in two across its long side along a winding line. s(u) is where the line crosses
-// row (or column) u: it swings about a fifth of the width either way in long bends, with smaller meanders and a ragged
-// edge, never closer than a quarter of the width to either side. side[i]: 0 for the first scene's ground, 1 for the
-// second's, -1 outside. Each scene's centre is put deep in its own ground, away from the bends of the line.
-function comboSplit(RG,sd,base){const hz=(RG[2]-RG[0])>=(RG[3]-RG[1]),lo=hz?RG[0]:RG[1],hi=hz?RG[2]:RG[3],span=hi-lo+1,mid=(lo+hi+1)/2,
-  U0=hz?RG[1]:RG[0],U1=hz?RG[3]:RG[2],L=U1-U0+1,flip=hash(sd,5,2207)<.5,n=(u,f,k)=>cl((vn(u*f,sd*.001,k)-.5)*2.6,-1,1),
-  sv=new Float32Array(L);for(let u=U0;u<=U1;u++)sv[u-U0]=cl(mid+span*(.2*n(u,2.4/L,2211)+.07*n(u,7.5/L,2212))+.7*n(u,.5,2213),lo+span*.25,hi+1-span*.25);
+// The map (or the outlined region) cut in two along a winding line, across its long side unless op.cut is 's' (then
+// across its short side). s(u) is where the line crosses row (or column) u: it swings about a fifth of the width either
+// way in long bends, with smaller meanders and a ragged edge. op.f is the first scene's share (.5 even, up to .7 either
+// way; the swing narrows as a part gets smaller, and no part is under about a sixth of the width), op.side 'a' puts
+// the first scene left or on top, 'b' right or below, otherwise the seed decides. side[i]: 0 for the first scene's
+// ground, 1 for the second's, -1 outside. Each scene's centre is put deep in its own ground, away from the bends.
+function comboSplit(RG,sd,base,op){op=op||{};const lg=(RG[2]-RG[0])>=(RG[3]-RG[1]),hz=op.cut==='s'?!lg:lg,lo=hz?RG[0]:RG[1],hi=hz?RG[2]:RG[3],span=hi-lo+1,
+  flip=op.side==='a'?false:op.side==='b'?true:hash(sd,5,2207)<.5,f=cl(+op.f||.5,.3,.7),f0=flip?1-f:f,mid=lo+span*f0,sw=cl((Math.min(f0,1-f0)-.17)/.33,.35,1),
+  U0=hz?RG[1]:RG[0],U1=hz?RG[3]:RG[2],L=U1-U0+1,n=(u,f,k)=>cl((vn(u*f,sd*.001,k)-.5)*2.6,-1,1),
+  sv=new Float32Array(L);for(let u=U0;u<=U1;u++)sv[u-U0]=cl(mid+span*sw*(.2*n(u,2.4/L,2211)+.07*n(u,7.5/L,2212))+.7*n(u,.5,2213),lo+span*Math.min(.25,f0-.08),hi+1-span*Math.min(.25,1-f0-.08));
  const s=u=>sv[cl(u,U0,U1)-U0],side=new Int8Array(W*H).fill(-1),M=[new Uint8Array(W*H),new Uint8Array(W*H)],box=[[W,H,-1,-1],[W,H,-1,-1]],cs=[[0,0,0,0,0,0],[0,0,0,0,0,0]];
  for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(base&&!base[i])continue;const u=hz?y:x,v=hz?x:y,d=v+.5-s(u);let k=d<0?0:1;if(flip)k=1-k;
   side[i]=k;M[k][i]=1;const B=box[k];if(x<B[0])B[0]=x;if(y<B[1])B[1]=y;if(x>B[2])B[2]=x;if(y>B[3])B[3]=y;
@@ -94,27 +97,31 @@ function comboSeam(sp,sd){const {hz,s,side,RG}=sp,{e,t}=S,B=5,stm=new Set(ST.map
  const near=[[],[]];for(let i=0;i<W*H;i++){if(side[i]<0||!(S.c[i]&48))continue;const d=dist(i);if(d<7)near[side[i]].push([hz?i/W|0:i%W,d,i])}
  const from=near[0].length>=near[1].length?0:1,to=1-from,seeds=[];
  for(const q of near[from].sort((a,b)=>a[1]-b[1])){if(seeds.every(p=>Math.abs(p[0]-q[0])>=10))seeds.push(q);if(seeds.length>=2)break}
- let joined=0;for(const q of seeds){const p=route(q[2],i=>side[i]===to&&(S.c[i]&48)>0,sd+2220+q[0]);if(p&&p.length<4*B+sp.span){markRoute(p,16);joined++}}
+ // recorded as generated trails (shapes), so they can be picked up and reshaped like a scene's own paths
+ let joined=0;const sc0=SCN;SCN=true;try{for(const q of seeds){const p=route(q[2],i=>side[i]===to&&(S.c[i]&48)>0,sd+2220+q[0]);if(p&&p.length<4*B+sp.span){markRoute(p,16);joined++}}}finally{SCN=sc0}
  connect(RG,sd+2230);return joined}
 // Side by side, each part keeps its own look: when the second scene's theme differs from the first's (which becomes the map
 // theme), its part is painted with the matching biome (snow for a winter scene), so its ground, plants and rocks take its colours.
 function comboLook(sp,a,b){const L=k=>SLOOK[k]||['meadow'],bix=k=>BK.indexOf(k==='verdant'?'meadow':k)+1,ia=bix(L(a)[0]),bi=bix(L(b)[3]==='w'?'snow':L(b)[0]);if(bi<=0||bi===ia)return;
  // only ground still bare or in the first scene's land: the second scene's own patches (a beach, snow on peaks) and locked squares stay
  for(let i=0;i<W*H;i++)if(sp.side[i]===1&&!S.l[i]&&(!S.b[i]||S.b[i]===ia)){S.b[i]=bi;S.g[i]|=1024}}
-function runCombo(a,b,mode){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmask,RG=reg||[0,0,W-1,H-1];
+function runCombo(a,b,mode,op){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmask,RG=reg||[0,0,W-1,H-1];
  if(mode==='b'){runScene(a,{list:blendRecipe(a,b)});return}
  // the old map's generated walls and stairs go first, so the guards cannot put them back outside a scene's part
- push();clearStruct();const sp=comboSplit(RG,sd,rm0);
+ push();clearStruct();const sp=comboSplit(RG,sd,rm0,op);
  try{reg=sp.box[0];rmask=sp.M[0];comboGuard(sp.M[0],()=>runScene(a,{noPush:1,noLook:1,sd,cen:sp.cen[0]}));
   reg=sp.box[1];rmask=sp.M[1];comboGuard(sp.M[1],()=>runScene(b,{noPush:1,noLook:1,keepStruct:1,sd:seedOf(sd,'combo:'+b),cen:sp.cen[1]}));
-  reg=RG;rmask=rm0;comboLook(sp,a,b);comboSeam(sp,sd)}finally{reg=reg0;rmask=rm0}
+  reg=RG;rmask=rm0;comboLook(sp,a,b);comboSeam(sp,sd);
+  // the seam moved some ground under the scenes' paths (levelling, easing): each generated shape takes the squares as they are now
+  for(const q of OB)if(q.g&&q.u)obFreeze(q)}finally{reg=reg0;rmask=rm0}
  applyLook(a);render();autosave()}
 // The second list repeats the scenes (less the cave, which has no outdoor seam to share) with "Nothing" first.
 {const s2=$('#gsn2');if(s2){s2.innerHTML='<option value="">Nothing</option>'+$('#gsn').innerHTML;const cv=s2.querySelector('option[value="cave"]');if(cv){const g=cv.parentNode;cv.remove();if(g.tagName==='OPTGROUP'&&!g.children.length)g.remove()}s2.value=''}}
 const comboOn=()=>{const s2=$('#gsn2');return s2&&s2.value&&$('#gsn').value!=='cave'?s2.value:''};
-const comboUI=()=>{const b=comboOn(),m=$('#gcmL');if(m)m.style.display=b?'':'none';const n=$('#snote');if(!n)return;const a=$('#gsn').value;
+const comboOp=()=>({f:+($('#gsp')||{}).value||.5,side:($('#gsi')||{}).value||'',cut:($('#gct')||{}).value||'l'});
+const comboUI=()=>{const b=comboOn(),m=$('#gcmL'),so=$('#gsoL');if(m)m.style.display=b?'':'none';if(so)so.style.display=b&&$('#gcm').value==='s'?'':'none';const n=$('#snote');if(!n)return;const a=$('#gsn').value;
  n.textContent=b?($('#gcm').value==='b'?'Blended: the land, water and look of '+sname(a)+' round the centrepiece of '+sname(b)+'. ':'Side by side: '+sname(a)+' and '+sname(b)+' share the map, each in its own part, meeting along a winding, blended seam. ')+'First: '+(SNOTE[a]||'')+' Second: '+(SNOTE[b]||''):(SNOTE[a]||'')};
 const sname=v=>{const o=$('#gsn').querySelector('option[value="'+v+'"]');return o?o.textContent:v};
 $('#gsn').onchange=$('#gsn2')?($('#gsn2').onchange=$('#gcm').onchange=comboUI):snoteUI;
-$('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),m=$('#gcm')?$('#gcm').value:'s';lastGen=b?()=>runCombo(a,b,m):()=>runScene(a);pvRun(lastGen)};
+$('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),m=$('#gcm')?$('#gcm').value:'s',op=comboOp();lastGen=b?()=>runCombo(a,b,m,op):()=>runScene(a);pvRun(lastGen)};
 comboUI();
