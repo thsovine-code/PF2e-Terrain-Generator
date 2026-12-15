@@ -2,6 +2,41 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v49 — new scenes, three-way combinations, battlements and chasm styles
+- New scenes:
+  - **Cliff road & shrine.** A road along a ledge between a sheer drop and cliffs stepping up the other way. A
+    rope-and-post railing runs along the drop, with gaps from Standard up. A wooden shrine is cut back into the cliff,
+    with stone lanterns at its door and stairs up beside it. Boulders have fallen onto the road.
+  - **Sea fort.** A castle on a rocky islet, its walls rising from a narrow shore with the sea all round. A long timber
+    bridge runs from the gatehouse to a palm-fringed beach, and a jetty off the back has boats tied up. More boats are
+    drawn up on the sand.
+  - **Plateau fortress.** A castle on a mesa ringed by cliffs, with a terrace part way down. A switchback road climbs
+    it: one ramp along the terrace, then another back the other way down to the plain. The mesa shrinks to fit a
+    smaller part of a combined map.
+  - **Harbour.** A stone quay along the sea, with timber piers running out and boats moored alongside. Cargo is piled
+    on the quay, with a road behind it. A row of warehouses (sometimes with a tavern or a shop) faces the water, with
+    alleys between them and a road inland.
+- New props (Props ▸ Sites): rowboat, and stone lantern (it glows at dusk and night).
+- Three-way combinations: Generate ▸ Combine with now has a third list ("and").
+  - Side by side, the first scene keeps one side of the map, and the second and third share the other side, cut the
+    other way. Every seam winds and is blended.
+  - Blended, the first two scenes blend in one part and the third has its own part beside them.
+  - Split, First and Cut place the first cut. Each part's scene is centred on its deepest square, so a castle in a
+    quarter of the map gets all the room there is.
+  - A blend keeps its centrepiece far enough from the edges for a castle and its moat (13 squares).
+  - Put the biggest scene first: it gets half the map.
+- Look ▸ Terrain has three new options:
+  - **Castle walls:** crenellated (default) puts battlements along tall stone walls: three merlons a square, offset
+    toward the drop, lit and shaded. Plain parapet goes back to the old look.
+  - **Timber walls in the open:** palisade logs (default) draws a wooden wall with no floor on either side as a row of
+    sharpened logs. Planks keeps the old look. Walls of buildings, towers and bridges stay planks.
+  - **Chasms:** dark drop (default), sea of cloud (soft billows with cool hollows), or lava (dark crust plates with
+    glowing cracks and pools). The Cliff road look picks the sea of cloud, and the next scene puts it back.
+- Railings along a chasm edge are no longer removed by the clean-up that drops walls along cliffs.
+- Tests: the four scenes on both seeds; three-way combinations (a castle in a quarter of the map, a blend with a
+  third part, a plateau fortress beside a harbour and a camp), each part's built scene must build; the cliff road's
+  railing and its chasm look.
+
 ## v48 — combine controls, straighter walls, wider stairways
 - Generate ▸ Combine with, side by side: new Split (even, or 60/40 or 70/30 either way), First (left or top, right or
   bottom, or the seed decides) and Cut (across the long side, or across the short side to stack the parts). The winding

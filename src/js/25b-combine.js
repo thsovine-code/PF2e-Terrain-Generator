@@ -1,5 +1,5 @@
 // ===== Combined scenes =====
-// Scenes > Combine with: two scenes on one map.
+// Scenes > Combine with: two scenes on one map (or three: see comboSplit3 and runCombo).
 //  Side by side: the map is cut across its long side along a winding line; each scene is built in its own part (the first
 //   takes the side the seed picks) and kept to it, then the seam is blended: the sides are levelled to meet, heights are
 //   eased across the line, paths near it are joined across, and every patch of ground is made reachable.
@@ -17,7 +17,8 @@ function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0]
  return [...pick(A,n=>STEP_LAND.has(n)),...formA,...(landA?[['recentre',0,0]]:[]),...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...(landA?[['reland',0,0]]:[]),...pick(A,n=>STEP_DRESS.has(n)),...TAIL(set,ln?ln[2]:0)]}
 // Blend step after a landform (a ford's river, a cove's sea, a pass's lake): the centrepiece moves to the nearest place where a
 // square about the size of a castle with its moat is driest, clearest of roads and inside the outline (water near the middle counts double), so a castle or a town is not built across the river or its bridge.
-SCF.recentre=RG=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,R2=L.rc*.886,{t}=S,E=Math.max(L.rc,8),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);
+// Its centre stays far enough in from the edges for a castle and its moat to fit (a blend in one part of three has little room).
+SCF.recentre=RG=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,R2=L.rc*.886,{t}=S,E=Math.max(L.rc,13),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);
  // a summed-area table of how bad each square is (water, rock and squares outside the outline 10, roads 3), so each candidate's
  // square costs four lookups: the castle-sized square, plus a square the size of the castle itself counted again
  const A=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){const i=y*W+x;row+=t[i]===3||t[i]>=4||!inReg(x,y)?10:S.c[i]&48?3:0;A[(y+1)*(W+1)+x+1]=A[y*(W+1)+x+1]+row}}
@@ -107,26 +108,43 @@ function comboSeam(sp,sd){const {hz,s,side,RG}=sp,{e,t}=S,B=5,stm=new Set(ST.map
  connect(RG,sd+2230);return joined}
 // Side by side, each part keeps its own look: when the second scene's theme differs from the first's (which becomes the map
 // theme), its part is painted with the matching biome (snow for a winter scene), so its ground, plants and rocks take its colours.
-function comboLook(sp,a,b){const L=k=>SLOOK[k]||['meadow'],bix=k=>BK.indexOf(k==='verdant'?'meadow':k)+1,ia=bix(L(a)[0]),bi=bix(L(b)[3]==='w'?'snow':L(b)[0]);if(bi<=0||bi===ia)return;
+function comboLook(M,a,b){const L=k=>SLOOK[k]||['meadow'],bix=k=>BK.indexOf(k==='verdant'?'meadow':k)+1,ia=bix(L(a)[0]),bi=bix(L(b)[3]==='w'?'snow':L(b)[0]);if(bi<=0||bi===ia)return;
  // only ground still bare or in the first scene's land: the second scene's own patches (a beach, snow on peaks) and locked squares stay
- for(let i=0;i<W*H;i++)if(sp.side[i]===1&&!S.l[i]&&(!S.b[i]||S.b[i]===ia)){S.b[i]=bi;S.g[i]|=1024}}
-function runCombo(a,b,mode,op){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmask,RG=reg||[0,0,W-1,H-1];
- if(mode==='b'){runScene(a,{list:blendRecipe(a,b)});return}
+ for(let i=0;i<W*H;i++)if(M[i]&&!S.l[i]&&(!S.b[i]||S.b[i]===ia)){S.b[i]=bi;S.g[i]|=1024}}
+// Three scenes side by side: the first cut is made as for two (the first scene's share and side as chosen), then the rest
+// is cut in two the other way, so the first scene keeps a whole side and the other two share the opposite one. M, box and
+// cen hold the three parts in order; seams the two cuts, the inner one first (the outer seam then levels against both).
+// Each part's centre is its deepest square (farthest from the part's edges and the map's), so a castle in a quarter of
+// the map gets all the room there is.
+function comboSplit3(RG,sd,base,op){const sp=comboSplit(RG,sd,base,op),B=sp.box[1],lg2=(B[2]-B[0])>=(B[3]-B[1]),
+  sq=comboSplit(B,seedOf(sd,'combo3'),sp.M[1],{cut:lg2===!sp.hz?'l':'s',f:.5}),M=[sp.M[0],sq.M[0],sq.M[1]];
+ return {M,box:[sp.box[0],sq.box[0],sq.box[1]],cen:M.map((m,k)=>comboDeep(m,[sp.cen[0],sq.cen[0],sq.cen[1]][k])),seams:[sq,sp]}}
+// The deepest square of mask M (a two-pass chamfer distance to the nearest square outside it), ties going to the one
+// nearest c; c itself when M is empty.
+function comboDeep(M,c){const d=new Float32Array(W*H),R2=1.414;for(let i=0;i<W*H;i++)d[i]=M[i]?1e9:0;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!d[i])continue;let v=Math.min(d[i],x+1,y+1);if(x>0)v=Math.min(v,d[i-1]+1);if(y>0){v=Math.min(v,d[i-W]+1);if(x>0)v=Math.min(v,d[i-W-1]+R2);if(x<W-1)v=Math.min(v,d[i-W+1]+R2)}d[i]=v}
+ let best=null;for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;if(!d[i])continue;let v=Math.min(d[i],W-x,H-y);if(x<W-1)v=Math.min(v,d[i+1]+1);if(y<H-1){v=Math.min(v,d[i+W]+1);if(x<W-1)v=Math.min(v,d[i+W+1]+R2);if(x>0)v=Math.min(v,d[i+W-1]+R2)}d[i]=v;
+  const sc=v-.01*Math.hypot(x+.5-c[0],y+.5-c[1]);if(!best||sc>best[0])best=[sc,x+.5,y+.5]}
+ return best?[best[1],best[2]]:c}
+// c: a third scene. Side by side, the three each get a part (comboSplit3); blended, the first two blend in the first
+// part and the third has the other part to itself.
+function runCombo(a,b,mode,op,c){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmask,RG=reg||[0,0,W-1,H-1];
+ if(mode==='b'&&!c){runScene(a,{list:blendRecipe(a,b)});return}
+ const parts=!c?[[a],[b]]:mode==='b'?[[a,blendRecipe(a,b)],[c]]:[[a],[b],[c]];
  // the old map's generated walls and stairs go first, so the guards cannot put them back outside a scene's part
- push();clearStruct();const sp=comboSplit(RG,sd,rm0,op),OB0=new Set(OB);
- try{reg=sp.box[0];rmask=sp.M[0];comboGuard(sp.M[0],()=>runScene(a,{noPush:1,noLook:1,sd,cen:sp.cen[0]}));
-  reg=sp.box[1];rmask=sp.M[1];comboGuard(sp.M[1],()=>runScene(b,{noPush:1,noLook:1,keepStruct:1,sd:seedOf(sd,'combo:'+b),cen:sp.cen[1]}));
-  reg=RG;rmask=rm0;comboLook(sp,a,b);comboSeam(sp,sd);
+ push();clearStruct();const sp=parts.length===3?comboSplit3(RG,sd,rm0,op):comboSplit(RG,sd,rm0,op),OB0=new Set(OB);
+ try{parts.forEach(([nm,list],k)=>{reg=sp.box[k];rmask=sp.M[k];comboGuard(sp.M[k],()=>runScene(nm,{noPush:1,noLook:1,keepStruct:k>0,list,sd:k?seedOf(sd,'combo:'+(k>1?'3:':'')+nm):sd,cen:sp.cen[k]}))});
+  reg=RG;rmask=rm0;parts.forEach(([nm],k)=>{if(k)comboLook(sp.M[k],a,nm)});(sp.seams||[sp]).forEach((q,k)=>comboSeam(q,sd+k*977));
   // the seam moved some ground under the scenes' paths (levelling, easing): each shape this run made takes the squares as they are now
   for(const q of OB)if(q.g&&q.u&&!OB0.has(q))obFreeze(q)}finally{reg=reg0;rmask=rm0}
  applyLook(a);render();autosave()}
 // The second list repeats the scenes (less the cave, which has no outdoor seam to share) with "Nothing" first.
-{const s2=$('#gsn2');if(s2){s2.innerHTML='<option value="">Nothing</option>'+$('#gsn').innerHTML;const cv=s2.querySelector('option[value="cave"]');if(cv){const g=cv.parentNode;cv.remove();if(g.tagName==='OPTGROUP'&&!g.children.length)g.remove()}s2.value=''}}
-const comboOn=()=>{const s2=$('#gsn2');return s2&&s2.value&&$('#gsn').value!=='cave'?s2.value:''};
+{const s2=$('#gsn2');if(s2){s2.innerHTML='<option value="">Nothing</option>'+$('#gsn').innerHTML;const cv=s2.querySelector('option[value="cave"]');if(cv){const g=cv.parentNode;cv.remove();if(g.tagName==='OPTGROUP'&&!g.children.length)g.remove()}s2.value='';const s3=$('#gsn3');if(s3){s3.innerHTML=s2.innerHTML;s3.value=''}}}
+const comboOn=()=>{const s2=$('#gsn2');return s2&&s2.value&&$('#gsn').value!=='cave'?s2.value:''},comboThird=()=>{const s3=$('#gsn3');return comboOn()&&s3&&s3.value?s3.value:''};
 const comboOp=()=>({f:+($('#gsp')||{}).value||.5,side:($('#gsi')||{}).value||'',cut:($('#gct')||{}).value||'l'});
-const comboUI=()=>{const b=comboOn(),m=$('#gcmL'),so=$('#gsoL');if(m)m.style.display=b?'':'none';if(so)so.style.display=b&&$('#gcm').value==='s'?'':'none';const n=$('#snote');if(!n)return;const a=$('#gsn').value;
- n.textContent=b?($('#gcm').value==='b'?'Blended: the land, water and look of '+sname(a)+' round the centrepiece of '+sname(b)+'. ':'Side by side: '+sname(a)+' and '+sname(b)+' share the map, each in its own part, meeting along a winding, blended seam. ')+'First: '+(SNOTE[a]||'')+' Second: '+(SNOTE[b]||''):(SNOTE[a]||'')};
+const comboUI=()=>{const b=comboOn(),c=comboThird(),bl=$('#gcm').value==='b',m=$('#gcmL'),so=$('#gsoL'),l3=$('#gsn3L');if(m)m.style.display=b?'':'none';if(l3)l3.style.display=b?'':'none';if(so)so.style.display=b&&(!bl||c)?'':'none';const n=$('#snote');if(!n)return;const a=$('#gsn').value;
+ n.textContent=b?(bl?'Blended: the land, water and look of '+sname(a)+' round the centrepiece of '+sname(b)+(c?', with '+sname(c)+' in its own part beside them. ':'. '):c?'Side by side: '+sname(a)+' takes one side of the map; '+sname(b)+' and '+sname(c)+' share the other, each in its own part, all meeting along winding, blended seams. ':'Side by side: '+sname(a)+' and '+sname(b)+' share the map, each in its own part, meeting along a winding, blended seam. ')+'First: '+(SNOTE[a]||'')+' Second: '+(SNOTE[b]||'')+(c?' Third: '+(SNOTE[c]||''):''):(SNOTE[a]||'')};
 const sname=v=>{const o=$('#gsn').querySelector('option[value="'+v+'"]');return o?o.textContent:v};
-$('#gsn').onchange=$('#gsn2')?($('#gsn2').onchange=$('#gcm').onchange=comboUI):snoteUI;
-$('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),m=$('#gcm')?$('#gcm').value:'s';lastGen=b?()=>runCombo(a,b,m,comboOp()):()=>runScene(a);pvRun(lastGen)};
+$('#gsn').onchange=$('#gsn2')?($('#gsn2').onchange=$('#gcm').onchange=$('#gsn3').onchange=comboUI):snoteUI;
+$('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),c=comboThird(),m=$('#gcm')?$('#gcm').value:'s';lastGen=b?()=>runCombo(a,b,m,comboOp(),c):()=>runScene(a);pvRun(lastGen)};
 comboUI();

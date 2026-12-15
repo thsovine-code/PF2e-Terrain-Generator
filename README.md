@@ -39,8 +39,8 @@ CHANGELOG.md         what changed in each numbered version
 | 16-tools-ui | tool groups, the context panel, shortcuts |
 | 17-placement … 19-camp-bones | natural placement, woods, camp and bone props |
 | 20-buildings, 21-furniture-roofs | buildings, settlements, furniture, roofs, the building tools |
-| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, the scenes, `runScene` |
-| 25b-combine | combined scenes: two scenes side by side with a blended seam, or one scene's land round another's centrepiece; Generate and the scene lists |
+| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, the scenes (24b: cliff road, sea fort, plateau fortress, harbour), `runScene` |
+| 25b-combine | combined scenes: two or three scenes side by side with blended seams, or one scene's land round another's centrepiece (with an optional third part); Generate and the scene lists |
 | 26-app | tabs, saved UI state, generator preview, copy/paste, exports, storage, start-up |
 
 The script files are **not** ES modules: they're joined into one `<script>` and share its global scope, just as the
@@ -87,9 +87,12 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
   leads from ground about level with its foot onto higher ground.
 - **Screenshots.** On the first seed, a screenshot is compared with `tests/ref/<scene>.png`. The test fails if more
   than 0.5% of pixels change noticeably, or if the whole picture shifts in colour or tone.
-- **Combined scenes.** Six pairings (side by side and blended) keep the map rules and add one undo step. Side by side,
-  no building straddles the winding line; blended, the first scene's water survives and the centrepiece is built.
-  Each has a reference screenshot, `tests/ref/combo-<a>-<b>-<s|b>.png`.
+- **Combined scenes.** Six pairings and three three-way combinations (side by side and blended) keep the map rules
+  and add one undo step. Side by side, no building straddles a winding line; blended, the first scene's water survives
+  and the centrepiece is built; with three, every part holding a built scene (castle, town...) has built in it.
+  Each has a reference screenshot, `tests/ref/combo-<a>-<b>[-<c>]-<s|b>.png`.
+- **Cliff road.** Its look fills the chasm with cloud and the next scene puts the dark drop back; the railing along
+  the drop survives the wall clean-up; the shrine is built.
 - **Combine options.** A 70/30 split across the short side gives the first scene about 70% of the map on top, and the
   paths joined across the seam are recorded shapes that run from one part into the other.
 - **Winter undergrowth.** A forest in winter paints without errors and matches `tests/ref/winter-forest.png`.

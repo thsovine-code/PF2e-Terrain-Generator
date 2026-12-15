@@ -154,7 +154,8 @@ SCF.castle=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,631)
  // ground: the bailey level, a berm round the wall, the moat, then cleared ground easing back into the land
  const ext=Math.ceil(m1)+10;for(let y=y0-ext;y<=y1+ext;y++)for(let x=x0-ext;x<=x1+ext;x++){if(!inB(x,y)||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;
   const dx=Math.max(x0-x-.5,0,x+.5-x1-1),dy=Math.max(y0-y-.5,0,y+.5-y1-1),inside=dx===0&&dy===0,d=Math.hypot(dx,dy)+(inside?0:(vn(x*.25,y*.25,sd+632)-.5)*.9),kz=m1+5+2*vn(x*.15,y*.15,sd+633);
-  if(!inside&&d>kz+3)continue;GEN.keep.push(i);S.r[i]=0;S.c[i]&=~48;S.f[i]=0;
+  // plateau mode: ground off the mesa (lower than the moat's floor) is left to the plateau
+  if(!inside&&(d>kz+3||(L.pf&&e[i]<base-2)))continue;GEN.keep.push(i);S.r[i]=0;S.c[i]&=~48;S.f[i]=0;
   if(inside){e[i]=yd;t[i]=vn(x*.3,y*.3,sd+635)>.62?0:1}
   else if(d<m0){e[i]=base;t[i]=L.sea&&vn(x*.4,y*.4,sd+636)>.5?2:0}
   else if(L.sea){if(d<m1){e[i]=Math.min(e[i],base-1);t[i]=3}if(t[i]===3)moat[i]=1}
@@ -170,7 +171,7 @@ SCF.castle=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,631)
  for(let y=y0-3;y<=y1+3;y++)for(let x=x0-3;x<=x1+3;x++){if(!inB(x,y))continue;const i=y*W+x,ro=role[i];if(!ro||S.l[i])continue;
   if(ro===2){e[i]=ww;t[i]=2;S.f[i]=2}else if(ro===3){e[i]=tt;t[i]=2;S.f[i]=2}else if(ro===4){e[i]=yd;t[i]=2;S.f[i]=2}else if(ro===6){e[i]=yd+2;t[i]=1;S.r[i]=8}}
  // the bridge over the moat, then the road away from it
- for(let k=1;k<=mw+4;k++)for(const lx of [-1,0]){const [x,y]=W2(lx,-B-2-k);if(!inB(x,y))continue;const i=y*W+x;if(S.l[i])continue;e[i]=base;t[i]=1;S.r[i]=0;if(moat[i]){role[i]=7;S.f[i]=1}else S.c[i]|=32}
+ for(let k=1;k<=mw+4;k++){if(L.pf&&[-1,0].some(lx=>{const [x,y]=W2(lx,-B-2-k);return inB(x,y)&&e[y*W+x]<base-2}))break;for(const lx of [-1,0]){const [x,y]=W2(lx,-B-2-k);if(!inB(x,y))continue;const i=y*W+x;if(S.l[i])continue;e[i]=base;t[i]=1;S.r[i]=0;if(moat[i]){role[i]=7;S.f[i]=1}else S.c[i]|=32}}
  // where the bridge ends and which way it runs, for scenes that carry it on (Sea fort: across to the shore)
  {const k=mw+4,a=W2(-1,-B-2-k),b=W2(0,-B-2-k),c=W2(-1,-B-3-k);L.cgate={p:[a,b],dx:c[0]-a[0],dy:c[1]-a[1],base}}
  if(!L.sea){const [x,y]=W2(-1,-B-2-(mw+5));if(inB(x,y))markRoute(route(y*W+x,rimGoal(RG),sd+636),32)}

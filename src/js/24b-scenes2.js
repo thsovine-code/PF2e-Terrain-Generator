@@ -84,7 +84,9 @@ SCF.pfort=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,731);
  L.rc*=.85;const gs=Math.abs(Math.cos(L.a0))>Math.abs(Math.sin(L.a0))?(Math.cos(L.a0)>0?1:3):(Math.sin(L.a0)>0?2:0),cx=Math.round(L.cx),cy=Math.round(L.cy),
   hx=Math.round(cl(L.rc*1.05,8,14)),hy=Math.round(cl(L.rc*.85,7,11)),A=gs%2?hy:hx,B=gs%2?hx:hy,
   W2=(lx,ly)=>gs===0?[cx+lx,cy+ly]:gs===2?[cx-1-lx,cy-1-ly]:gs===1?[cx-1-ly,cy+lx]:[cx+ly,cy-1-lx],inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H,
-  m1=4.4,RX=A+m1+5,RY=B+m1+6,rr=5,st=cl(hgt(6),4,6),Tw=4,b0=cl(e[cl(cy,0,H-1)*W+cl(cx,0,W-1)],-2,2),PT=b0+2*st,TT=b0+st,ext=Math.ceil(Math.max(RX,RY))+Tw+9;
+  // room from the middle to the edge of the region along each local axis (the smaller side): the mesa shrinks to fit
+  room=(ax,ay)=>{let k=0;for(;k<60;k++){const [x,y]=W2(ax*k,ay*k),[x2,y2]=W2(-ax*k,-ay*k);if(!inB(x,y)||!inB(x2,y2)||!inReg(x,y)||!inReg(x2,y2))break}return k},
+  m1=4.4,Tw=4,RX=Math.max(A+3,Math.min(A+m1+5,room(1,0)-Tw-2)),RY=Math.max(B+3,Math.min(B+m1+6,room(0,1)-Tw-2)),rr=5,st=cl(hgt(6),4,6),b0=cl(e[cl(cy,0,H-1)*W+cl(cx,0,W-1)],-2,2),PT=b0+2*st,TT=b0+st,ext=Math.ceil(Math.max(RX,RY))+Tw+9;
  for(let ly=-ext;ly<=ext;ly++)for(let lx=-ext;lx<=ext;lx++){const [x,y]=W2(lx,ly);if(!inB(x,y)||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;
   const fx=lx+.5,fy=ly+.5,qx=Math.abs(fx)-(RX-rr),qy=Math.abs(fy)-(RY-rr),calm=fy<0&&Math.abs(fx)<12,
    de=Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-rr+(calm?0:(vn(x*.2,y*.2,sd+732)-.5)*2.6),n=vn(x*.35,y*.35,sd+733);

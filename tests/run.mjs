@@ -96,28 +96,36 @@ for (const nm of scenes) for (const [si, sd] of SEEDS.entries()) {
 
 // Combined scenes (Generate > Combine with): each runs on the seeds and keeps the rules. Side by side, no building
 // may straddle the winding line between the two parts; blended, the first scene's water must survive the centrepiece.
-const COMBOS = [['swamp', 'cross', 's'], ['ford', 'castle', 's'], ['ford', 'castle', 'b'], ['cove', 'hill', 's'], ['cove', 'hill', 'b'], ['forest', 'htown', 's']]
-  .filter(([a, b, m]) => !ONLY || ONLY.has(`combo-${a}-${b}-${m}`) || ONLY.has('combo'));
-for (const [a, b, m] of COMBOS) for (const [si, sd] of SEEDS.entries()) {
-  errs.length = 0; const nm = `combo-${a}-${b}-${m}`;
+// With a third scene (the fourth entry), every part that holds a built scene (castle, town...) must have built in it.
+const COMBOS = [['swamp', 'cross', 's'], ['ford', 'castle', 's'], ['ford', 'castle', 'b'], ['cove', 'hill', 's'], ['cove', 'hill', 'b'], ['forest', 'htown', 's'],
+  ['cove', 'town', 's', 'castle'], ['ford', 'castle', 'b', 'village'], ['pfort', 'harbour', 's', 'camp']]
+  .filter(([a, b, m, c]) => { const nm = `combo-${a}-${b}${c ? '-' + c : ''}-${m}`; return !ONLY || ONLY.has(nm) || ONLY.has('combo'); });
+for (const [a, b, m, c] of COMBOS) for (const [si, sd] of SEEDS.entries()) {
+  errs.length = 0; const nm = `combo-${a}-${b}${c ? '-' + c : ''}-${m}`;
   const r = {scene: nm, seed: sd, problems: [], ms: 0};
   try {
-    const o = await page.evaluate(([a, b, m, sd]) => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null;
+    const o = await page.evaluate(([a, b, m, sd, c]) => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null;
       $('#gsd').value = sd; $('#tod').value = 'd'; und = []; red = [];
       const rc0 = SCF.recentre; let cen = null; SCF.recentre = RG => { rc0(RG); cen = [LAY.cx, LAY.cy, LAY.rc]; };
-      const t = performance.now(); try { runCombo(a, b, m); } finally { SCF.recentre = rc0; } inval = 2; paint(); const ms = Math.round(performance.now() - t);
-      const cross = [];
-      if (m === 's') { const sp = comboSplit([0, 0, W - 1, H - 1], sd, null);
-        for (const B of BL) { const k = new Set(); for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) if (x >= 0 && y >= 0 && x < W && y < H) k.add(sp.side[y * W + x]);
-          if (k.size > 1) cross.push(`${B.k} ${B.x0},${B.y0}-${B.x1},${B.y1}`); } }
+      const t = performance.now(); try { runCombo(a, b, m, undefined, c); } finally { SCF.recentre = rc0; } inval = 2; paint(); const ms = Math.round(performance.now() - t);
+      const cross = [], bare = [];
+      // which part each square is in: two parts side by side, three with a third scene (blended + third: the blend and the third)
+      const part = new Int8Array(W * H).fill(-1);
+      if (c && m === 's') { const sp = comboSplit3([0, 0, W - 1, H - 1], sd, null, {}); sp.M.forEach((M, k) => { for (let i = 0; i < W * H; i++) if (M[i]) part[i] = k; }); }
+      else if (m === 's' || c) { const sp = comboSplit([0, 0, W - 1, H - 1], sd, null); part.set(sp.side); }
+      if (m === 's' || c) for (const B of BL) { const k = new Set(); for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) if (x >= 0 && y >= 0 && x < W && y < H) k.add(part[y * W + x]);
+          if (k.size > 1) cross.push(`${B.k} ${B.x0},${B.y0}-${B.x1},${B.y1}`); }
+      if (c) { const names = m === 's' ? [a, b, c] : [b, c], BUILT = new Set(['castle', 'town', 'village', 'cross', 'fort', 'seafort', 'pfort', 'harbour', 'htown', 'hvillage']);
+        names.forEach((n, k) => { if (!BUILT.has(n)) return; let f = 0; for (let i = 0; i < W * H; i++) if (part[i] === k && S.f[i]) f++; if (f < 20) bare.push(`${n} (part ${k + 1}): ${f} floor squares`); }); }
       let water = 0; for (let i = 0; i < W * H; i++) if (S.t[i] === 3) water++;
       // the centrepiece: floors, buildings or wall edges within its radius of where the blend put it
       let built = 0; if (m === 'b' && cen) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x + .5 - cen[0], y + .5 - cen[1]) < cen[2] + 4 && (S.f[y * W + x] || S.hw[y * W + x] || S.vw[y * (W + 1) + x])) built++;
-      return {ms, cross, water, undo: und.length, built}; }, [a, b, m, sd]);
+      return {ms, cross, water, undo: und.length, built, bare}; }, [a, b, m, sd, c]);
     r.ms = o.ms;
     for (const [rule, fn] of Object.entries(RULES)) { const bad = await page.evaluate(`(${fn})()`);
       if (bad.length) r.problems.push(`${rule}: ${bad.length} (${bad.slice(0, 3).join('; ')}${bad.length > 3 ? '; …' : ''})`); }
     if (o.cross.length) r.problems.push(`buildings across the winding line: ${o.cross.length} (${o.cross.slice(0, 3).join('; ')})`);
+    if (o.bare.length) r.problems.push(`a part's scene built little or nothing: ${o.bare.join('; ')}`);
     if (o.undo !== 1) r.problems.push(`added ${o.undo} undo steps, expected 1`);
     if (m === 'b' && o.water < 60) r.problems.push(`only ${o.water} water squares left after the centrepiece`);
     if (m === 'b' && o.built < 10) r.problems.push(`the centrepiece built only ${o.built} squares near its centre`);
@@ -159,6 +167,23 @@ if (!ONLY || ONLY.has('combo') || ONLY.has('combo-options')) { errs.length = 0; 
 
 // Winter undergrowth: a forest in winter paints without errors, its bushes keep off trunks and boulders, and it is
 // compared with tests/ref/winter-forest.png.
+// Cliff road: its look fills the chasm with cloud (and a scene without one puts the dark drop back), the railing along the
+// drop survives the wall clean-up, and the shrine is built.
+if (!ONLY || ONLY.has('cliff-look')) { errs.length = 0; const r = {scene: 'Cliff road look and railing', seed: 3, problems: [], ms: 0};
+  try {
+    const o = await page.evaluate(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 3; $('#scl').checked = true;
+      runScene('cliff'); const chs = $('#chs').value; let rail = 0;
+      for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) { const v = S.hw[y * W + x]; if ((v & 128) && (S.t[(y - 1) * W + x] === 5) !== (S.t[y * W + x] === 5)) rail++; }
+      for (let y = 0; y < H; y++) for (let x = 1; x < W; x++) { const v = S.vw[y * (W + 1) + x]; if ((v & 128) && (S.t[y * W + x - 1] === 5) !== (S.t[y * W + x] === 5)) rail++; }
+      const shrine = BL.length; runScene('forest'); return {chs, rail, shrine, after: $('#chs').value}; });
+    if (o.chs !== '1') r.problems.push(`chasm style after the cliff road is ${o.chs}, expected 1 (sea of cloud)`);
+    if (o.after !== '0') r.problems.push(`chasm style after the next scene is ${o.after}, expected 0`);
+    if (o.rail < 30) r.problems.push(`only ${o.rail} railing edges along the drop`);
+    if (o.shrine < 1) r.problems.push('no shrine');
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
 if (!ONLY || ONLY.has('winter-forest')) { errs.length = 0; const r = {scene: 'winter-forest', seed: 3, problems: [], ms: 0};
   try {
     await page.evaluate(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 3; $('#tod').value = 'd';
