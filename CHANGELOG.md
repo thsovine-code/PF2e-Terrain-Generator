@@ -2,6 +2,34 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v51 — phone bottom sheet, four new scenes
+- **Phone layout:** the panel is now a bottom sheet over the map. It has three heights: closed (just the tabs), half
+  the screen, and nearly all of it.
+  - Drag the grip (or the tab row) to resize it; it settles on the nearest height. Tap the grip to open or close it.
+  - The map fits into the space above the sheet. The preview bar and messages sit above it too.
+  - Generating closes the sheet so you can see the preview.
+- New scenes:
+  - **Desert oasis.** A spring-fed pool ringed with reeds, green ground and palms in open dunes, with drifts of loose
+    sand. A caravan is camped on one side (tents round a fire, carts, cargo), with a well nearby and a ruined shrine
+    across the water. A trail leads in to the camp.
+  - **Frozen lake.** A lake frozen over (ice: difficult terrain) a step below a snowy shore, with holes broken through
+    to black water. A fishing camp sits out on the ice (a hut, tents, a fire, a sled, barrels), with pines and drifts
+    along the shore. A beaten track crosses the ice. Winter, with snow falling.
+  - **Chasm bridge.** A lava chasm splits the map. A railed timber bridge crosses it in the middle, held at one end by
+    a barricade, cargo and a tent. Further along, a stone bridge has fallen, its two stubs reaching over the drop. At
+    a narrow point a tree trunk lies across. Roads lead to the bridge from both sides.
+  - **Stone circle.** A ring of standing stones on a low rise, some fallen and one gone, with an altar stone in the
+    middle. Barrows with head stones lie round about, in long grass with dead trees. Dusk, with fog.
+- New prop (Props ▸ Sites): **standing stone**. It is a tall slab that casts a long shadow; the scenes also use fallen
+  and altar versions.
+- Trees can now be set to a fixed kind, which is how the oasis gets palms on green ground.
+- In blended combinations, the centrepiece keeps off ice as well as water and rock. The frozen lake and the chasm count
+  as landforms, so a blend that starts with them keeps them.
+- Tests:
+  - New check for the phone sheet.
+  - Four new combinations: chasm + castle, frozen lake + village, oasis + camp (side by side), and a stone circle
+    blended into a river ford.
+
 ## v50 — panels reworked
 - **Encounter notes move to Map ▸ Encounter notes**, closed by default. They describe the scenes actually on the map
   (all two or three of a combined map, with how they are arranged) rather than whatever is picked in the list. They

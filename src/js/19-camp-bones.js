@@ -1,8 +1,8 @@
 // ===== Camp and bone props =====
 // Tents, carts, crates, barrels and fire pits for camps; giant ribcages, monster skulls and scattered bones for boneyards.
 // Inked vectors in the map's style, shaded from the sun direction, rotated by p.a (radians), casting shadows like other props.
-const CAMP='TCXBFRKOGYWVEAN',isCamp=p=>p.t.length===1&&CAMP.indexOf(p.t)>=0,
- campR=p=>p.s*({T:1.5,C:1.3,X:.38,B:.3,F:.55,R:2.4,K:1.3,O:.45,G:.35,Y:.5,W:3.2,V:1.1,E:.55,A:1.15,N:.32}[p.t]||.4),
+const CAMP='TCXBFRKOGYWVEANQ',isCamp=p=>p.t.length===1&&CAMP.indexOf(p.t)>=0,
+ campR=p=>p.s*({T:1.5,C:1.3,X:.38,B:.3,F:.55,R:2.4,K:1.3,O:.45,G:.35,Y:.5,W:3.2,V:1.1,E:.55,A:1.15,N:.32,Q:.42}[p.t]||.4),
  BONE=['#ebe2cb','#c2b190'],
  litC=(col,f,lk)=>f>0?mixH(col,'#fff8e6',Math.min(.5,f*(.12+.3*lk))):mixH(col,'#000000',Math.min(.5,-f*(.1+.28*lk)));
 // Ribs of a giant ribcage in the prop's own frame (spine along y, head toward -y): [x0,y0,cx,cy,x1,y1,w0,w1] each.
@@ -188,10 +188,20 @@ function campArt(c,p,z,ox,oy,lx,ly,lk){const a=p.a||0,ca=Math.cos(a),sa=Math.sin
   c.beginPath();c.rect(-s0,-s0,2*s0,2*s0);c.lineWidth=ow*1.5;c.strokeStyle=ink;c.stroke();
   c.beginPath();c.arc(0,0,.07,0,7);c.fillStyle=litC(st,.5,lk);c.fill();c.lineWidth=ow;c.stroke();
   if(win){c.globalAlpha=.7;c.fillStyle='#ffffff';poly([[-s0*.8,-s0*.8],[s0*.8,-s0*.8],[s0*.8,s0*.8],[-s0*.8,s0*.8]]);c.fill();c.globalAlpha=1}}
+ else if(t==='Q'){// standing stone from above, p.v: 0 standing (a rough slab, its broad faces toward ±y), 1 fallen (lying along y), 2 a flat altar slab
+  const v=p.v||0,st=mixX((PC[T.kind]||PC.m).rk[0],'#9c9d98',.72),k=v===1?[.34,1.05]:v===2?[.62,.42]:[.46,.3],n=10,F=new Path2D();
+  for(let j=0;j<n;j++){const a=j/n*6.283,f=.84+.28*rg(10+j),x=Math.cos(a)*k[0]*f,y=Math.sin(a)*k[1]*f;j?F.lineTo(x,y):F.moveTo(x,y)}F.closePath();
+  shapeLit(F,litC(st,-.3,lk),litC(win?'#eef1f4':st,.45,lk),v===0?-.1:-.05);c.lineWidth=ow*1.7;c.strokeStyle=ink;c.stroke(F);
+  c.lineWidth=ow*.65;c.strokeStyle=mixH(ink,st,.35);
+  if(v===0)ln(-k[0]*.72,(rg(30)-.5)*.05,k[0]*.72,(rg(31)-.5)*.05);
+  else if(v===1){ln(-k[0]*.3,-k[1]*.75,k[0]*.2,-k[1]*.2);ln(k[0]*.25,k[1]*.1,-k[0]*.1,k[1]*.7)}
+  else{ln(-k[0]*.55,-k[1]*.25,k[0]*.45,-k[1]*.3);ln(-k[0]*.35,k[1]*.3,k[0]*.55,k[1]*.22)}
+  // lichen in patches (snow in winter)
+  c.save();c.clip(F);c.globalAlpha=win?.8:.5;for(let j=0;j<5;j++){c.fillStyle=win?'#f4f6f8':j%2?'#8f9a5a':'#b9b27c';c.beginPath();c.arc((rg(40+j)-.5)*k[0]*1.5,(rg(50+j)-.5)*k[1]*1.5,.04+.06*rg(60+j),0,7);c.fill()}c.restore()}
  c.restore()}
 // Each camp prop is painted once into its own sprite (turned and lit as placed) and given the watercolour finish like the other props.
-const CEXT={T:2,C:2.25,X:.62,B:.45,F:.68,R:3.1,K:2.05,O:.62,G:.95,Y:.8,W:5,V:1.35,E:.82,A:1.5,N:.45};
-function campProps(c,z,ox,oy,list,lx,ly,lk,zq){if(!list.length)return;const ord='WAFEORKGYNXBVCT';list.sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)||a.y-b.y);
+const CEXT={T:2,C:2.25,X:.62,B:.45,F:.68,R:3.1,K:2.05,O:.62,G:.95,Y:.8,W:5,V:1.35,E:.82,A:1.5,N:.45,Q:1.2};
+function campProps(c,z,ox,oy,list,lx,ly,lk,zq){if(!list.length)return;const ord='WAFEORKGYQNXBVCT';list.sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)||a.y-b.y);
  for(const p of list){const E=(CEXT[p.t]||1)*p.s*z+3,n=Math.ceil(2*E*zq/z);if(!zq||n>1024){campArt(c,p,z,ox,oy,lx,ly,lk);continue}
   const bi=bAt(p.x,p.y)||0,T=TB(bi),key=[p.t,p.sd,Math.round(p.s*100),(p.a||0).toFixed(3),bi,seasonOf(T),$('#pol').value,p.v,p.br,p.fr,p.nm,p.tl].join('|');
   const o=propSprite(p,key,()=>{const cv2=document.createElement('canvas');cv2.width=cv2.height=Math.max(1,n);const g=SCTX(cv2);g.scale(n/(2*E),n/(2*E));campArt(g,p,z,E-p.x*z,E-p.y*z,lx,ly,lk);wcSprite(g,n,lx,ly,T,'ink');return{cs:cv2,Em:E/z}});
@@ -212,7 +222,8 @@ function campOcc(p,solid){const a=p.a||0,ca=Math.cos(a),sa=Math.sin(a),s=p.s,t=p
  else if(t==='E'){for(let k=0;k<8;k++){const [x,y]=W2(Math.cos(k*.785)*.42,Math.sin(k*.785)*.42);solid(x,y,.12*s,1.1)}for(const sx of [-1,1]){const [x,y]=W2(sx*.6,0);solid(x,y,.08*s,2.4)}}
  else if(t==='W')box(-1.3,1.3,-3,2.3,(u,v)=>v<-2.2?1.6:2.2);
  else if(t==='A')box(-.35,.35,-1,1,.5);
- else if(t==='N'){const [x,y]=W2(0,0);solid(x,y,.26*s,2.2)}}
+ else if(t==='N'){const [x,y]=W2(0,0);solid(x,y,.26*s,2.2)}
+ else if(t==='Q'){const v=p.v||0;if(v===0){for(const u of [-.22,0,.22]){const [x,y]=W2(u,0);solid(x,y,.2*s,4)}}else if(v===1)box(-.25,.25,-.9,.9,.7);else box(-.5,.5,-.3,.3,.6)}}
 // Fire light at dusk and night: a warm pool round each fire pit, drawn after the colour grade so it stays bright.
 function drawGlow(c,z,ox,oy,x0,y0,x1,y1){const t=$('#tod').value;if(t==='d')return;const L=PR.filter(p=>(p.t==='F'||p.t==='N'||p.t==='Fh'||p.t==='Fg')&&p.x>x0-6&&p.x<x1+6&&p.y>y0-6&&p.y<y1+6&&!(p.bid&&bRoofed(p.bid)));if(!L.length)return;const k=t==='n'?1:.6;c.save();c.globalCompositeOperation='screen';
  for(const p of L){const X=ox+p.x*z,Y=oy+p.y*z,R=z*(p.t==='F'?4.5:p.t==='N'?2.2:2.6)*p.s,g=c.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(255,196,120,${.6*k})`);g.addColorStop(.2,`rgba(255,160,80,${.32*k})`);g.addColorStop(.55,`rgba(255,130,60,${.1*k})`);g.addColorStop(1,'rgba(255,120,40,0)');c.fillStyle=g;c.fillRect(X-R,Y-R,2*R,2*R)}

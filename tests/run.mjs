@@ -98,7 +98,8 @@ for (const nm of scenes) for (const [si, sd] of SEEDS.entries()) {
 // may straddle the winding line between the two parts; blended, the first scene's water must survive the centrepiece.
 // With a third scene (the fourth entry), every part that holds a built scene (castle, town...) must have built in it.
 const COMBOS = [['swamp', 'cross', 's'], ['ford', 'castle', 's'], ['ford', 'castle', 'b'], ['cove', 'hill', 's'], ['cove', 'hill', 'b'], ['forest', 'htown', 's'],
-  ['cove', 'town', 's', 'castle'], ['ford', 'castle', 'b', 'village'], ['pfort', 'harbour', 's', 'camp'], ['cove', 'town', 's', 'seafort']]
+  ['cove', 'town', 's', 'castle'], ['ford', 'castle', 'b', 'village'], ['pfort', 'harbour', 's', 'camp'], ['cove', 'town', 's', 'seafort'],
+  ['chasm', 'castle', 's'], ['frozen', 'village', 's'], ['oasis', 'camp', 's'], ['ford', 'circle', 'b']]
   .filter(([a, b, m, c]) => { const nm = `combo-${a}-${b}${c ? '-' + c : ''}-${m}`; return !ONLY || ONLY.has(nm) || ONLY.has('combo'); });
 for (const [a, b, m, c] of COMBOS) for (const [si, sd] of SEEDS.entries()) {
   errs.length = 0; const nm = `combo-${a}-${b}${c ? '-' + c : ''}-${m}`;
@@ -120,6 +121,8 @@ for (const [a, b, m, c] of COMBOS) for (const [si, sd] of SEEDS.entries()) {
       let water = 0; for (let i = 0; i < W * H; i++) if (S.t[i] === 3) water++;
       // the centrepiece: floors, buildings or wall edges within its radius of where the blend put it
       let built = 0; if (m === 'b' && cen) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x + .5 - cen[0], y + .5 - cen[1]) < cen[2] + 4 && (S.f[y * W + x] || S.hw[y * W + x] || S.vw[y * (W + 1) + x])) built++;
+      // a stone circle builds no walls: its standing stones count instead
+      if (m === 'b' && cen) built += 4 * PR.filter(p => p.t === 'Q' && Math.hypot(p.x - cen[0], p.y - cen[1]) < cen[2] + 4).length;
       return {ms, cross, water, undo: und.length, built, bare}; }, [a, b, m, sd, c]);
     r.ms = o.ms;
     for (const [rule, fn] of Object.entries(RULES)) { const bad = await page.evaluate(`(${fn})()`);

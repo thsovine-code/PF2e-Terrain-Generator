@@ -1,6 +1,7 @@
 // ===== Natural vegetation =====
 // Trees: species by biome; drawn in layers (all shadows, then all outlines, then all canopies) so touching trees merge into one canopy.
-function treeSpecies(p){const bi=S.b[(p.y|0)*W+(p.x|0)],k=TB(bi).kind,h=hash(p.sd,1,77);
+// p.sp fixes the species (an oasis's palms stand on green ground)
+function treeSpecies(p){if(p.sp)return p.sp;const bi=S.b[(p.y|0)*W+(p.x|0)],k=TB(bi).kind,h=hash(p.sd,1,77);
  return k==='s'?'c':k==='o'?(h<.8?'c':'d'):k==='w'?'w':k==='d'?'p':k==='b'?'x':(k==='m'&&h<.15)?'c':'d'}
 function treeArt(g,p,cx,cy,r,layer,sp,cs,lx,ly,TX,z,snow){const rg=k=>hash(p.sd,k,5),dark=mixH(cs[0],th.ink,.78);g.lineJoin='round';g.lineCap='round';
  if(sp==='p'){const n=7+Math.floor(rg(1)*3);

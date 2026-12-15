@@ -9,7 +9,7 @@
 const STEP_LAND=new Set(['hills','lake','rivr','mud','ledge','plat','rav','mount','mterr']),
  STEP_DRESS=new Set(['outposts','woods','prp','scat','ridge']),STEP_TAIL=new Set(['ecology','lanes','thin','feats','converge','connect']),
  // centrepieces that are themselves the lie of the land, kept from the first scene in a blend
- STEP_FORM=new Set(['cove','pass','ambush','ford','causeway','bridge','cliff','seafort','harbour']);
+ STEP_FORM=new Set(['cove','pass','ambush','ford','causeway','bridge','cliff','seafort','harbour','chasm','frozen']);
 function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0])),core=n=>!STEP_LAND.has(n)&&!STEP_DRESS.has(n)&&!STEP_TAIL.has(n),
   fa=A.find(s=>s[0]==='feats'),ln=B.find(s=>s[0]==='lanes'),set=fa?fa[3]:'open',
   // the second scene's own landform is dropped when the first brings one (two rivers or two seas would fight over the middle)
@@ -22,7 +22,7 @@ function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0]
 SCF.recentre=RG=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,R2=L.rc*.886,{t}=S,fits=E=>RG[2]+1-RG[0]>=2*E&&RG[3]+1-RG[1]>=2*E,E=fits(Math.max(L.rc,13))?Math.max(L.rc,13):Math.max(L.rc,8),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);
  // a summed-area table of how bad each square is (water, rock and squares outside the outline 10, roads 3), so each candidate's
  // square costs four lookups: the castle-sized square, plus a square the size of the castle itself counted again
- const A=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){const i=y*W+x;row+=t[i]===3||t[i]>=4||!inReg(x,y)?10:S.c[i]&48?3:0;A[(y+1)*(W+1)+x+1]=A[y*(W+1)+x+1]+row}}
+ const A=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){const i=y*W+x;row+=t[i]===3||t[i]>=4||S.r[i]===6||!inReg(x,y)?10:S.c[i]&48?3:0;A[(y+1)*(W+1)+x+1]=A[y*(W+1)+x+1]+row}}
  const box=(cx,cy,r)=>{const a=cl(Math.floor(cx-r),0,W),b=cl(Math.floor(cx+r)+1,0,W),c=cl(Math.floor(cy-r),0,H),d=cl(Math.floor(cy+r)+1,0,H);return A[d*(W+1)+b]-A[c*(W+1)+b]-A[d*(W+1)+a]+A[c*(W+1)+a]};let best=null;
  for(let cy=y0;cy<=y1;cy+=2)for(let cx=x0;cx<=x1;cx+=2){if(!inReg(cx,cy))continue;const sc=(box(cx,cy,R)+box(cx,cy,R2))*4+Math.hypot(cx-L.cx,cy-L.cy);if(!best||sc<best[0])best=[sc,cx,cy]}
  if(best){L.cx=best[1];L.cy=best[2]}L.wet={e:S.e.slice(),t:S.t.slice(),r:S.r.slice()}};

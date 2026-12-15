@@ -39,7 +39,7 @@ CHANGELOG.md         what changed in each numbered version
 | 16-tools-ui | tool groups, the context panel, shortcuts |
 | 17-placement … 19-camp-bones | natural placement, woods, camp and bone props |
 | 20-buildings, 21-furniture-roofs | buildings, settlements, furniture, roofs, the building tools |
-| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, the scenes (24b: cliff road, sea fort, plateau fortress, harbour), `runScene` |
+| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, the scenes (24b: cliff road, sea fort, plateau fortress, harbour; 24c: desert oasis, frozen lake, chasm bridge, stone circle), `runScene` |
 | 25b-combine | combined scenes: two or three scenes side by side with blended seams, or one scene's land round another's centrepiece (with an optional third part); Generate and the scene lists |
 | 25c-ui | panel helpers: encounter notes for the scenes on the map (`ONMAP`), Look presets and section summaries, slider readouts, the File menu, the grid button |
 | 26-app | tabs, saved UI state, generator preview, copy/paste, exports, storage, start-up |
@@ -88,9 +88,9 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
   leads from ground about level with its foot onto higher ground.
 - **Screenshots.** On the first seed, a screenshot is compared with `tests/ref/<scene>.png`. The test fails if more
   than 0.5% of pixels change noticeably, or if the whole picture shifts in colour or tone.
-- **Combined scenes.** Six pairings and four three-way combinations (side by side and blended) keep the map rules
+- **Combined scenes.** Ten pairings and four three-way combinations (side by side and blended) keep the map rules
   and add one undo step. Side by side, no building straddles a winding line; blended, the first scene's water survives
-  and the centrepiece is built; with three, every part holding a built scene (castle, town...) has built in it.
+  and the centrepiece is built (a stone circle's standing stones count); with three, every part holding a built scene (castle, town...) has built in it.
   Each has a reference screenshot, `tests/ref/combo-<a>-<b>[-<c>]-<s|b>.png`.
 - **Cliff road.** Its look fills the chasm with cloud and the next scene puts the dark drop back; the railing along
   the drop survives the wall clean-up; the shrine is built.
@@ -102,6 +102,9 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
   the File menu opens and Esc closes it, and the notes page text for the print PDF is wrapped plain ASCII. A scene generated
   into a Region joins the notes, an unknown scene name drops its row, a preview re-roll keeps the Options summary
   right, and a layer greyed for export keeps its transparency.
+- **Phone bottom sheet.** On a phone-sized screen the panel starts closed with the map fitted above it; a tab opens it
+  to half, dragging the grip settles it on the nearest height, a tap closes it, and generating closes it so the
+  preview bar shows above it.
 - **Winter undergrowth.** A forest in winter paints without errors and matches `tests/ref/winter-forest.png`.
 - **The building Edit panel.** A click selects a village house; each dropdown changes it as one undo step, and undo
   brings it back exactly.
