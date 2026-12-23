@@ -67,22 +67,6 @@ SCF.ford=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,511),h
  {const [a,b]=span(us);if(a>=0)for(let v=a;v<=b;v++)put(hz?{x:us+.5+(r()-.5)*.3,y:v+.5,t:'r',s:.55+.2*r()}:{x:v+.5,y:us+.5+(r()-.5)*.3,t:'r',s:.55+.2*r()})}
  for(let u=uf-1;u<=uf+1;u++){const [a,b]=span(u);if(a<0)continue;for(let v=a;v<=b;v++){const i=ix(u,v);if(S.l[i])continue;t[i]=2;S.r[i]=hash(u,v,sd+515)<.5?1:0;S.g[i]&=~16}}};
 // Frozen pass: a valley between stepped mountain flanks, a frozen lake in the middle with a stone shelter on its shore,
-// snowfields on the heights. Lanes run along the valley.
-SCF.pass=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,521),hz=(RG[2]-RG[0])>=(RG[3]-RG[1]),U0=hz?RG[0]:RG[1],U1=hz?RG[2]:RG[3],V0=hz?RG[1]:RG[0],V1=hz?RG[3]:RG[2],cu=hz?L.cx:L.cy,cv=hz?L.cy:L.cx,
-  ix=(u,v)=>hz?v*W+u:u*W+v,inR=(u,v)=>hz?inReg(u,v):inReg(v,u),hv=(V1-V0)*.2+2,amp=(V1-V0)*.07,raw=u=>(vn(u*.035,2,sd+522)-.5)*2*amp,vc=u=>cv+raw(u)-raw(cu),step=3+Math.round(r()*2),fst=hgt(4),lvMax=Math.max(1,Math.min(4,Math.floor(17/fst)));
- L.a0=hz?0:Math.PI/2;
- for(let u=U0;u<=U1;u++)for(let v=V0;v<=V1;v++){const i=ix(u,v);if(S.l[i]||!inR(u,v))continue;const dv=Math.abs(v+.5-vc(u+.5))-hv*(.85+.3*vn(u*.08,v*.08,sd+523)),b0=Math.round(fbm(u/14,v/14,sd+524)*2);
-  const pn=vn(u*.18,v*.18,sd+526);
-  if(dv<=0){e[i]=b0;t[i]=pn>.78?1:0}else{const lv=Math.min(lvMax,1+Math.floor(dv/step*(.8+.4*vn(u*.15,v*.15,sd+525))));e[i]=cl(b0+lv*fst,-8,24);t[i]=lv>=3?(pn>.35?2:1):pn>.68?1:0;if(lv>=2){S.b[i]=5;S.g[i]|=1024}}S.r[i]=0}
- // frozen lake in the core, with ice patches round its shore
- const lx0=L.cx+(r()-.5)*3,ly0=L.cy+(r()-.5)*2,ra=L.rc*(hz?.8:.5),rb=L.rc*(hz?.5:.8);
- for(let y=Math.floor(ly0-rb*1.5);y<=ly0+rb*1.5;y++)for(let x=Math.floor(lx0-ra*1.5);x<=lx0+ra*1.5;x++){if(x<0||y<0||x>=W||y>=H||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;const d=Math.hypot((x+.5-lx0)/ra,(y+.5-ly0)/rb)*(.85+.3*vn(x*.3,y*.3,sd+528));
-  // the lake is a sheet of ice (Ice ground cover, difficult terrain) with a small hole of open water near the middle
-  if(d<1){e[i]=-1;t[i]=0;S.r[i]=6;(GEN.keep=GEN.keep||[]).push(i);if(Math.hypot(x+.5-lx0-ra*.25,y+.5-ly0)<1.3){t[i]=3;S.r[i]=0;S.g[i]|=32}}else if(d<1.4&&t[i]<3&&e[i]<=1){e[i]=0;if(vn(x*.5,y*.5,sd+529)>.62)S.r[i]=6}}
- // stone shelter on the shore, door toward the lake, a fire inside
- const sv=r()<.5?-1:1,sx=Math.round(hz?lx0-2+(r()-.5)*4:lx0+sv*(ra+2.5)),sy=Math.round(hz?ly0+sv*(rb+2.5):ly0-2+(r()-.5)*4),w=hz?4:3,h=hz?3:4,x0=sx-(w>>1),y0=sy-(h>>1),x1=x0+w-1,y1=y0+h-1;GEN.keep=GEN.keep||[];
- if(x0>RG[0]+1&&y0>RG[1]+1&&x1<RG[2]-1&&y1<RG[3]-1){const door=hz?(sv>0?0:2):(sv>0?3:1);for(let y=y0-1;y<=y1+1;y++)for(let x=x0-1;x<=x1+1;x++){const i=y*W+x;if(S.l[i])continue;e[i]=0;t[i]=x>=x0&&x<=x1&&y>=y0&&y<=y1?2:0;S.r[i]=0;if(t[i]===2){S.f[i]=2;GEN.keep.push(i)}}
-  house(x0,y0,x1,y1,{door,brk:.12,sd:sd+9,mat:3,win:.25});PR.push({x:(x0+x1+1)/2,y:(y0+y1+1)/2,t:'F',s:.8,sd:(r()*1e6)|0,g:1,o:1})}};
 // Swamp causeway: an old raised stone road straight across the swamp through the middle. Fast and dry but exposed, and
 // broken in a couple of places where it has sunk into the mud.
 SCF.causeway=(RG,sd)=>{if(!LAY)return;const an=LAY.a0+Math.PI/2+(hash(sd,1,621)-.5)*.5,ca=Math.cos(an),sa=Math.sin(an),br=[0,1].map(k=>(hash(sd,k+2,621)<.5?-1:1)*LAY.rc*(1.6+hash(sd,k+4,621)*1.4));
@@ -136,27 +120,6 @@ SCF.fort=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,571);G
  // the road out, and stumps in the killing ground where the trees were felled
  const s0=(gate[1]+gdy*4)*W+gate[0]+gdx*4;markRoute(route(s0,rimGoal(RG),sd+576),32);
  for(let k=0;k<10+am*2;k++){const an=r()*6.283,x=cx+Math.cos(an)*(hx+4+4*r()),y=cy+Math.sin(an)*(hy+4+4*r()),i=(y|0)*W+(x|0);if(x<0||y<0||x>=W||y>=H||t[i]>=3||(S.c[i]&32))continue;put({x,y,t:'s',s:.7+.3*r()})}};
-// Castle, Sea fort, Plateau fortress: see 24d-castles
-// Ambush road: a road runs along a narrow valley between two terraces (10 ft each at levels 1-4, more higher up). In the middle
-// the valley pinches and the road is blocked: a cart slewed across it, logs dragged over, its cargo strewn about. Rocks and
-// brush on the clifftops hide the ambushers; gullies further along let the party climb up to them, or get away.
-SCF.ambush=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,581),hz=(RG[2]-RG[0])>=(RG[3]-RG[1]),U0=hz?RG[0]:RG[1],U1=hz?RG[2]:RG[3],V0=hz?RG[1]:RG[0],V1=hz?RG[3]:RG[2],cu=hz?L.cx:L.cy,cv=hz?L.cy:L.cx,
-  ix=(u,v)=>hz?v*W+u:u*W+v,inR=(u,v)=>hz?inReg(u,v):inReg(v,u),xy=(u,v)=>hz?[u,v]:[v,u],amp=(V1-V0)*.08,raw=u=>(vn(u*.04,3,sd+582)-.5)*2*amp,vc=u=>cv+raw(u)-raw(cu),
-  hv=u=>2.6+2.6*sm(0,(U1-U0)*.3,Math.abs(u-cu)),step=3+Math.round(r()*2),fs=hgt(4),lvM=Math.max(1,Math.min(2,Math.floor(20/fs))),put=o=>{o.sd=(r()*1e6)|0;o.g=1;o.o=1;PR.push(o);return o};
- GEN.keep=GEN.keep||[];L.a0=hz?0:Math.PI/2;
- for(let u=U0;u<=U1;u++)for(let v=V0;v<=V1;v++){const i=ix(u,v);if(S.l[i]||!inR(u,v))continue;const b0=Math.round(fbm(u/16,v/16,sd+583)*1.5),dc=Math.abs(v+.5-vc(u+.5)),dv=dc-hv(u+.5)*(.9+.2*vn(u*.12,v*.12,sd+584));
-  if(dv<=0)e[i]=b0;else{const lv=Math.min(lvM,1+Math.floor(dv/step*(.8+.4*vn(u*.15,v*.15,sd+585))));e[i]=cl(b0+lv*fs+1,-8,24)}t[i]=0;S.r[i]=0;
-  if(dc<1.05){t[i]=1;S.c[i]|=32}if(dv<=0&&Math.abs(u+.5-cu)<8)GEN.keep.push(i)}
- // gullies: 2-square trenches climbing 5 ft a square from the valley floor up through the terraces
- for(const sg of [-1,1])for(const f of [-1,1]){const ug=Math.round(cu+f*(U1-U0)*(.17+.12*r()));for(const uu of [ug,ug+1]){if(uu<U0||uu>U1)continue;const v0=cl(Math.round(vc(uu+.5)),V0,V1);let cur=e[ix(uu,v0)];
-  for(let k=1;k<40;k++){const v=v0+sg*k;if(v<V0||v>V1)break;const i=ix(uu,v);if(S.l[i])break;if(e[i]-cur>=CLF){e[i]=cur+2;S.c[i]|=16;S.r[i]=hash(uu,v,sd+586)<.3?1:0}cur=e[i]}}}
- // the blockade
- const ra=hz?0:Math.PI/2,P=(u,v)=>{const [x,y]=xy(u,v);return{x,y}};
- {const u=cu+(r()-.5)*2;put({...P(u,vc(u)+(r()-.5)*.5),t:'C',s:1,a:ra+(r()<.5?0:Math.PI)+(r()-.5)*.6})}
- {const u=cu+(r()<.5?-1:1)*(3.5+r()*1.5),vv=vc(u);for(const o of [-.5,.6]){const a=P(u+o,vv-1.7+(r()-.5)*.4),b=P(u+o+(r()-.5)*.8,vv+1.7);put({x:a.x,y:a.y,x1:b.x,y1:b.y,t:'l',s:.9})}}
- for(let k=0;k<4+am;k++){const u=cu+(r()-.5)*7,p=P(u,vc(u)+(r()-.5)*3.2),ty=r()<.6?'X':'B';if(PR.some(o=>o.o&&Math.hypot(o.x-p.x,o.y-p.y)<propR(o)+.4))continue;put({...p,t:ty,s:.85+.2*r(),a:r()*6.283})}
- // ambushers' cover on the clifftops either side of the blockade
- for(const sg of [-1,1])for(let k=0;k<3;k++){const u=cu+(k-1)*4.5+(r()-.5)*2,p=P(u+.5,vc(u)+sg*(hv(u)+2+r()*2));stamp((k+(sg>0?1:0))%2?'brush':'rocks',p.x,p.y,sd+k*7+(sg>0?50:0),{r:1.3})}};
 // Graveyard: a walled churchyard, two gates joined by a path, rows of headstones (some graves fresh, a few left open), a stone
 // crypt and an obelisk in the middle, dead trees. Dusk and fog by default.
 SCF.grave=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,591);GEN.keep=GEN.keep||[];
@@ -187,33 +150,6 @@ SCF.grave=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,591);
  for(let k=0;k<6+am;k++){const sd2=r(),side=Math.floor(sd2*4),f=r(),x=side<2?x0+f*(x1-x0+1):side===2?x0-.7:x1+1.7,y=side<2?(side===0?y0-.7:y1+1.7):y0+f*(y1-y0+1);put({x,y,t:r()<.3?'h':'b',s:.8+.4*r()})}
  // a lane out from each gate
  for(const sg of [-1,1]){const gx=hzP?(sg<0?x0-3:x1+3):mx,gy=hzP?my:(sg<0?y0-3:y1+3);if(gx<RG[0]||gy<RG[1]||gx>RG[2]||gy>RG[3])continue;markRoute(route(gy*W+gx,rimGoal(RG),sd+594+sg),16)}};
-// Smugglers' cove: the sea along one long edge bites into the land in the middle, where a sandy beach lies under 10 ft cliffs
-// (two tiers if they fit). On the beach: a wreck in the shallows, the smugglers' fire and tent, cargo stacked in a sea cave
-// cut into the cliff foot. Boulders break the surf, and a ramped path climbs to the clifftop.
-SCF.cove=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,601),hz=(RG[2]-RG[0])>=(RG[3]-RG[1]),U0=hz?RG[0]:RG[1],U1=hz?RG[2]:RG[3],V0=hz?RG[1]:RG[0],V1=hz?RG[3]:RG[2],cu=hz?L.cx:L.cy,cv=hz?L.cy:L.cx,
-  ix=(u,v)=>hz?v*W+u:u*W+v,inR=(u,v)=>hz?inReg(u,v):inReg(v,u),xy=(u,v)=>hz?[u,v]:[v,u],sg=r()<.5?1:-1,Vn=V1-V0+1,wOf=v=>sg>0?v-V0:V1-v,vOf=w=>sg>0?V0+w:V1-w,
-  wc=wOf(cv),cw=(U1-U0)*.15+4,sh0=Math.max(3,Vn*.16),sh=u=>sh0+Math.max(0,wc-5-sh0)*Math.exp(-(((u-cu)/cw)**2))+(vn(u*.1,1,sd+602)-.5)*3,bw=u=>2.5+5.5*Math.exp(-(((u-cu)/(cw*1.15))**2)),
-  fs=hgt(4),two=fs*2+2<=22,put=o=>{o.sd=(r()*1e6)|0;o.g=1;o.o=1;PR.push(o);return o},P=(u,w)=>{const [x,y]=xy(u,vOf(w));return{x,y}};
- GEN.keep=GEN.keep||[];L.a0=hz?(sg>0?Math.PI/2:-Math.PI/2):(sg>0?0:Math.PI);
- for(let u=U0;u<=U1;u++)for(let v=V0;v<=V1;v++){const i=ix(u,v);if(S.l[i]||!inR(u,v))continue;const w=wOf(v)+.5,s=sh(u+.5),b=s+bw(u+.5),c2=b+4+3*vn(u*.08,7,sd+603),n=vn(u*.3,v*.3,sd+604);S.r[i]=0;
-  if(w<s){const dd=s-w;t[i]=3;e[i]=dd<2.5?-1:dd<6?-2:-3}
-  else if(w<b){t[i]=0;e[i]=w-s<1.5?0:1;S.b[i]=6;S.g[i]|=1024;GEN.keep.push(i)}
-  else{const lv=two&&w>=c2?2:1;e[i]=cl(lv*fs+1+Math.round(fbm(u/14,v/14,sd+605)),-8,24);t[i]=n>.86||(w<b+1.2&&n>.62)?2:0}}
- // sea cave in the cliff foot at the back of the beach, with the smugglers' cargo
- const uc=Math.round(cu+(r()<.5?-1:1)*(2+2*r()));{const b=Math.ceil(sh(uc+.5)+bw(uc+.5));for(let uu=uc-1;uu<=uc+1;uu++)for(let w=b-1;w<=b+2+(uu===uc?1:0);w++){const v=vOf(w);if(v<V0||v>V1||uu<U0||uu>U1)continue;const i=ix(uu,v);if(S.l[i])continue;e[i]=1;t[i]=2;S.r[i]=0;GEN.keep.push(i)}
-  for(let k=0;k<3+Math.round(am/2);k++){const p=P(uc+(r()-.5)*2.2,b+.6+r()*2);put({...p,t:r()<.6?'X':'B',s:.8+.2*r(),a:r()*6.283})}}
- // the wreck, bow out to sea, stern grounded on the sand
- {const u=cu+(uc>cu?-1:1)*cw*(.35+.2*r()),p=P(u,sh(u)+.3),a=(hz?(sg>0?0:Math.PI):(sg>0?-Math.PI/2:Math.PI/2))+(r()-.5)*1.2;put({...p,t:'W',s:.9+.15*r(),a})}
- // the smugglers' camp: fire, tent, a barrel or two
- {const u=cu+(r()-.5)*3,w=sh(u)+bw(u)*.5,f=P(u,w);put({...f,t:'F',s:.9});const tu=u+(r()<.5?-1:1)*(3+r()),tp=P(tu,sh(tu)+bw(tu)-1.7);put({...tp,t:'T',s:.9,a:Math.atan2(-(f.x-tp.x),f.y-tp.y)});
-  for(let k=0;k<2;k++){const p=P(u+(r()-.5)*4,w+(r()-.5)*1.5);if(!PR.some(o=>o.o&&Math.hypot(o.x-p.x,o.y-p.y)<propR(o)+.4))put({...p,t:'B',s:.85,a:r()*6.283})}}
- // boulders breaking the surf, tide pools among rocks on the sand
- for(let k=0;k<6+am;k++){const u=cu+(r()-.5)*cw*2.6,p=P(u,sh(u)-.5-3*r()),i=(p.y|0)*W+(p.x|0);if(p.x<0||p.y<0||p.x>=W||p.y>=H||t[i]!==3)continue;put({...p,t:'r',s:.8+.6*r()})}
- for(let k=0;k<2;k++){const u=Math.round(cu+(r()-.5)*cw*1.6),w=Math.round(sh(u)+1.5+r()*1.5),v=vOf(w);if(v<V0||v>V1)continue;const i=ix(u,v);if(t[i]===3||t[i]===2)continue;t[i]=3;e[i]=-1;const p=P(u+1.2,w+.5);put({...p,t:'r',s:.6+.3*r()})}
- // a ramped path up the cliffs at the edge of the cove, then a trail inland
- const ur=Math.round(cu+(uc>cu?1:-1)*cw*(.75+.2*r())),dn=hz?[0,-sg]:[-sg,0];
- for(let w=0;w<Vn-2;w++){const a=ix(ur,vOf(w)),b=ix(ur,vOf(w+1));if(e[b]-e[a]>=CLF){const [x,y]=xy(ur,vOf(w+1));rampAt(x,y,dn[0],dn[1],2)}}
- {const f=P(cu,sh(cu)+bw(cu)*.5),s0=(f.y|0)*W+(f.x|0);markRoute(route(s0,i=>{const x=i%W,y=i/W|0;return wOf(hz?y:x)>=Vn-2},sd+606),16)}};
 // Farmstead: a farmyard in the middle (farmhouse, barn with double doors, a well, haystacks, a cart, a muddy paddock) among
 // fields marked out by fences and hedgerows: crops (tall grass), ploughed earth, pasture and orchards. Open ground for
 // archers, with linear cover to move along. A road leads off the map.

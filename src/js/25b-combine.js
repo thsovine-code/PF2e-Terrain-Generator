@@ -28,7 +28,9 @@ SCF.recentre=RG=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,R2=L.rc*.88
  const A=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){const i=y*W+x;row+=t[i]===3||t[i]>=4||S.r[i]===6||!inReg(x,y)?10:S.c[i]&48?3:0;A[(y+1)*(W+1)+x+1]=A[y*(W+1)+x+1]+row}}
  const box=(cx,cy,r)=>{const a=cl(Math.floor(cx-r),0,W),b=cl(Math.floor(cx+r)+1,0,W),c=cl(Math.floor(cy-r),0,H),d=cl(Math.floor(cy+r)+1,0,H);return A[d*(W+1)+b]-A[c*(W+1)+b]-A[d*(W+1)+a]+A[c*(W+1)+a]};let best=null;
  for(let cy=y0;cy<=y1;cy+=2)for(let cx=x0;cx<=x1;cx+=2){if(!inReg(cx,cy))continue;const sc=(box(cx,cy,R)+box(cx,cy,R2))*4+Math.hypot(cx-L.cx,cy-L.cy);if(!best||sc<best[0])best=[sc,cx,cy]}
- if(best){L.cx=best[1];L.cy=best[2]}L.wet={e:S.e.slice(),t:S.t.slice(),r:S.r.slice()}};
+ if(best){L.cx=best[1];L.cy=best[2]}
+ // the place the first scene was about is no longer what the map is about
+ delete L.core;delete L.main;L.wet={e:S.e.slice(),t:S.t.slice(),r:S.r.slice()}};
 // After the centrepiece: water it took away outside its own grounds (and the square round them) comes back, so a river runs
 // on up to a castle or into its moat instead of stopping short of it.
 SCF.reland=()=>{const L=LAY;if(!L||!L.wet)return;const {e,t,r}=L.wet,K=new Uint8Array(W*H);for(const i of (GEN.keep||[]))K[i]=1;for(const q of ST)K[q.y*W+q.x]=2;

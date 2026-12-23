@@ -41,7 +41,7 @@ CHANGELOG.md         what changed in each numbered version
 | 16-tools-ui | tool groups, the context panel, shortcuts |
 | 17-placement … 19-camp-bones | natural placement, woods, camp and bone props |
 | 20-buildings, 21-furniture-roofs | buildings, settlements, furniture, roofs, the building tools |
-| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, 23b the land round a scene (`land`), the scenes (24b: cliff road; 24c: desert oasis, frozen lake, chasm bridge, stone circle; 24d: castles; 24e: sea fort, plateau fortress; 24f: villages, towns, harbours and crossroads), 24n the notes per layout, `runScene` |
+| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, 23b the land round a scene (`land`), the scenes (24b, 24c: desert oasis, frozen lake, stone circle; 24d: castles; 24e: sea fort, plateau fortress; 24g, 24h: the landscape kit, and the pass, ambush, cliff, chasm and cove built with it; 24f: villages, towns, harbours and crossroads), 24n the notes per layout, `runScene` |
 | 25b-combine | combined scenes: two or three scenes side by side with blended seams, or one scene's land round another's centrepiece (with an optional third part); Generate and the scene lists |
 | 25c-ui | panel helpers: encounter notes for the scenes on the map (`ONMAP`), Look presets and section summaries, slider readouts, the File menu, the grid button |
 | 26-app | tabs, saved UI state, generator preview, copy/paste, exports, storage, start-up |

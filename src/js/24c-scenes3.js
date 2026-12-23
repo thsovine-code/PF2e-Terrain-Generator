@@ -1,5 +1,5 @@
-// ===== More scenes: desert oasis, frozen lake, chasm bridge, stone circle =====
-// Each is built round LAY's centre (cx, cy, rc) or, for the chasm, across the strip frame of sFrame (24b).
+// ===== More scenes: desert oasis, frozen lake, stone circle =====
+// Each is built round LAY's centre (cx, cy, rc).
 const sDisk=(cx,cy,R,f)=>{for(let y=Math.floor(cy-R);y<=cy+R;y++)for(let x=Math.floor(cx-R);x<=cx+R;x++){if(x<0||y<0||x>=W||y>=H||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;f(i,x,y,Math.hypot(x+.5-cx,y+.5-cy))}};
 // the ground height under (x,y), clamped onto the map
 const sE=(x,y)=>S.e[cl(y|0,0,H-1)*W+cl(x|0,0,W-1)];
@@ -61,41 +61,6 @@ SCF.frozen=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,751)
  // the track: shore to shore across the ice, past the camp (trails clear the ice they cross)
  const a0=ac+Math.PI/2,s0=rimCell(RG,a0),s1=rimCell(RG,a0+Math.PI),near=(i,X,Y,R)=>Math.hypot(i%W+.5-X,(i/W|0)+.5-Y)<R;
  const mid=route(s0,i=>near(i,mx,my,4.5),sd+755);if(mid){markRoute(mid,16);markRoute(route(mid[0],i=>i===s1,sd+756),16)}};
-
-// Chasm bridge: a chasm (lava by the scene's look) splits the map along its long side. A railed timber bridge crosses
-// it in the middle, held by a barricade, crates and a tent at one end; further along a stone bridge has fallen, its two
-// stubs reaching out over the drop; at a narrow point a tree trunk lies across (Acrobatics). Roads lead to the bridge.
-SCF.chasm=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,761),F=sFrame(RG,hash(sd,96,761)<.5?1:-1),{U0,U1,V0,V1,Vn,ix,inR,xy,wOf,vOf,P}=F;GEN.keep=GEN.keep||[];
- const put=o=>sPut(r,o),mid=u=>Vn*.5+(vn(u*.05,2,sd+762)-.5)*Vn*.22,hw=u=>1.8+1.6*vn(u*.09,3,sd+763),base=cl(sE(L.cx,L.cy),0,3),ub=Math.round((U0+U1)/2+(r()-.5)*(U1-U0)*.15);L.a0=F.ang;
- const inCh=(u,w)=>Math.abs(w+.5-mid(u+.5))<Math.max(hw(u+.5),u===ub||u===ub+1?2.4:0);
- for(let u=U0;u<=U1;u++)for(let v=V0;v<=V1;v++){const i=ix(u,v);if(S.l[i]||!inR(u,v))continue;const w=wOf(v),dd=Math.abs(w+.5-mid(u+.5))-hw(u+.5);
-  if(inCh(u,w)){t[i]=5;e[i]=-6;S.r[i]=0;continue}
-  e[i]=Math.round(base+(e[i]-base)*sm(1,8,dd));if(t[i]>=3)t[i]=0;if(dd<1.6){S.r[i]=hash(u,v,sd+764)<.3?8:0;t[i]=hash(u,v,sd+765)<.5?2:t[i]}}
- // a crossing straight over the drop at u (two squares wide from u), floored with fl (1 wood, 2 stone); keep(w) says
- // which squares of the span are built. Rails (wood) or low walls (stone) along both sides.
- const span=(u0,fl,keep)=>{const cells=[];for(let w=0;w<Vn;w++){let any=false;for(const u of [u0,u0+1])if(u>=U0&&u<=U1&&inCh(u,w))any=true;if(!any)continue;
-   if(!keep(w))continue;for(const u of [u0,u0+1]){if(u<U0||u>U1)continue;const v=vOf(w),i=ix(u,v);if(S.l[i]||!inR(u,v))continue;e[i]=base;t[i]=fl===1?1:2;S.f[i]=fl;S.r[i]=0;GEN.keep.push(i);cells.push([u,v])}}
-  // only along the sides: a span's ends stay open (the fallen bridge's broken ends face the gap)
-  for(const [u,v] of cells){const [x,y]=xy(u,v);for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if((F.hz?dy:dx)||X<0||Y<0||X>=W||Y>=H||t[Y*W+X]!==5)continue;sEdge(x,y,dx,dy,(fl===1?2:3)|128)}}return cells};
- // the chasm's squares at u, nearest first from w=0
- const chW=u=>{const o=[];for(let w=0;w<Vn;w++)if(inCh(u,w))o.push(w);return o};
- const main=span(ub,1,()=>true);
- // the banks at the bridge's two ends, and roads from each out to the map edge
- const cw=chW(ub),wa=cw.length?cw[0]-1:0,wb=cw.length?cw[cw.length-1]+1:Vn-1;
- for(const [w,goal] of [[wa,i=>wOf(F.hz?i/W|0:i%W)<=0],[wb,i=>wOf(F.hz?i/W|0:i%W)>=Vn-1]]){if(w<0||w>=Vn)continue;const [x,y]=xy(ub,vOf(w));if(x>=0&&y>=0&&x<W&&y<H)markRoute(route(y*W+x,goal,sd+766+w),32)}
- // the near end is held: a barricade across the road beside the bridge, crates and barrels, a tent behind
- {const s=r()<.5?1:-1,w0=s>0?wa:wb,dw=s>0?-1:1,pB=P(ub+(r()<.5?-1.6:3.6),w0+dw*1.8+.5),pT=P(ub+1+(r()-.5)*4,w0+dw*5.5);put({...pB,t:'V',s:.9,a:F.ang+Math.PI/2});
-  for(let k=0;k<3+am;k++){const p=P(ub+1+(r()-.5)*7,w0+dw*(1.5+r()*2.5)+.5);if(sFree(p.x,p.y,.5))put({...p,t:r()<.5?'X':'B',s:.8,a:r()*6.283})}
-  const oT={...pT,t:'T',s:.9,a:F.ang};if(sFree(pT.x,pT.y,propR(oT)*.8))put(oT)}
- // the fallen stone bridge, a third of the way along: stubs from both sides, rubble at their ends
- const uf=Math.round(U0+(U1-U0)*(ub-U0>(U1-U0)/2?.2:.8)),fw=chW(uf);
- if(fw.length>=3){const a=fw[0],b=fw[fw.length-1],cut1=a+Math.max(1,Math.floor(fw.length*.45)),cut2=b-Math.max(0,Math.floor(fw.length*.2));span(uf,2,w=>w<cut1||w>cut2);
-  for(const w of [cut1-1,cut2+1]){const p=P(uf+1,w+.5);if(sFree(p.x,p.y,.5))put({...p,t:'r',s:.55+.3*r()})}}
- // a tree trunk across the narrowest place well away from both bridges
- {let best=null;for(let u=U0+3;u<=U1-3;u++){if(Math.abs(u-ub)<8||Math.abs(u-uf)<6)continue;const n=chW(u).length;if(n&&(!best||n<best[1]))best=[u,n]}
-  if(best&&best[1]<=5){const u=best[0],c=chW(u),p0=P(u+.5,c[0]-.8),p1=P(u+.5,c[c.length-1]+1.8);put({x:p0.x,y:p0.y,x1:p1.x,y1:p1.y,t:'l',s:.5})}}
- // boulders and scree along the rim
- for(let k=0;k<8+am*2;k++){const u=U0+r()*(U1-U0),side=r()<.5?-1:1,w=mid(u)+side*(hw(u)+1+r()*2),p=P(u,w);if(Math.abs(u-ub)<4||!sFree(p.x,p.y,.6))continue;const i=(p.y|0)*W+(p.x|0);if(p.x<0||p.y<0||p.x>=W||p.y>=H||t[i]>=3)continue;put({...p,t:'r',s:.5+.6*r()})}};
 
 // Stone circle: a ring of standing stones on a low rise (some fallen, one gone), a flat altar stone on bare earth in the middle,
 // barrows (burial mounds, each with a stone at its head) round about, tall

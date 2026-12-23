@@ -2,6 +2,21 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v54 — the open country
+Every scene that was left now has four layouts, picked by the seed. **The same seed number gives a different map than in
+v53** for the scenes below; saved maps load as they were.
+- **Roads, cliffs and shores.** **Mountain pass**: lake valley, high saddle, switchback, ruined gate. **Ambush road**:
+  cutting, blind bend, broken bridge, hillside road. **Cliff road**: ledge, two levels, washed out, headland. **Chasm**:
+  one bridge, dog-leg, fork, rock pillars. **Cove**: deep bay, twin coves with a sea arch, wreck on the bar, smugglers'
+  stair.
+- Valleys, rifts and shores bend, and lie differently on the map each time.
+- Roads find their own grade: they are cut into a rise as a ramp a cart could take. Gullies and goat paths are steeper
+  and stonier, and cross a stream on gravel instead of on planks.
+- Scenery stands where something put it there: boulders under a cliff, driftwood on a beach, snow blown up against a
+  wall, one cart on the road instead of five.
+- A sheer cliff over the sea or a stream is now drawn as a cliff.
+- A strip of shore under a cliff no longer gets a ramp cut down to it; it is reached by wading or by boat.
+
 ## v53 — villages and towns that grew somewhere
 Every settlement now has a reason to be there, picked by the seed, and that reason lays the roads and picks the
 buildings. **The same seed number gives a different map than in v52** for the six scenes below; saved maps load as they

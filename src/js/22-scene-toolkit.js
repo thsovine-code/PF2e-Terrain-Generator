@@ -18,21 +18,23 @@ const zd=(x,y)=>LAY?Math.hypot((x-LAY.cx)/LAY.rx,(y-LAY.cy)/LAY.ry):.5,cdist=(x,
  coreBox=(RG,f)=>LAY&&!LAY.ev?[Math.max(RG[0],Math.floor(LAY.cx-LAY.rc*f)),Math.max(RG[1],Math.floor(LAY.cy-LAY.rc*f)),Math.min(RG[2],Math.ceil(LAY.cx+LAY.rc*f)),Math.min(RG[3],Math.ceil(LAY.cy+LAY.rc*f))]:RG;
 // A ramp down from square (x,y) in direction (dx,dy), w squares wide, never steeper than 5 ft per square, so no cliff is left.
 function rampAt(x,y,dx,dy,w){const {e}=S,nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)return false;const top=e[y*W+x],drop=top-e[ny*W+nx];if(drop<CLF)return false;const L=Math.max(2,Math.ceil(drop/2));let ok=false;
- for(let k=1;k<=L;k++)for(let o=0;o<w;o++){const px=x+dx*k+(dy?o:0),py=y+dy*k+(dx?o:0);if(px<0||py<0||px>=W||py>=H||!inReg(px,py))continue;const p=py*W+px;if(S.l[p]||S.t[p]>=4||S.f[p])continue;
+ for(let k=1;k<=L;k++)for(let o=0;o<w;o++){const px=x+dx*k+(dy?o:0),py=y+dy*k+(dx?o:0);if(px<0||py<0||px>=W||py>=H||!inReg(px,py))continue;const p=py*W+px;if(S.l[p]||S.t[p]>=4||S.f[p]||((LAY?LAY.steep:GEN.sw)&&S.t[p]===3))continue;
   const v=Math.round(top-drop*k/L);if(e[p]<v){e[p]=v;ok=true;if(S.t[p]===3&&v>wmax())S.t[p]=0}}
  return ok}
 // Reachability: every patch of ground bigger than two squares can be walked onto. An isolated plateau or pit gets a ramp at
 // its gentlest edge toward a bigger patch; one- and two-square pillars and pits are levelled. Water is left to swimmers.
 // Castle walls (GEN.wo) are left out of it: they are climbed by their own stairs.
-function connect(RG,sd){const {e,t}=S,N=W*H,wl=new Uint8Array(N);for(const p of GEN.wo||[])for(const i of p.c)wl[i]=1;const pass=i=>(t[i]<3||S.f[i])&&!wl[i],stm=new Uint8Array(N);for(const s of ST)if(s.x>=0&&s.y>=0&&s.x<W&&s.y<H)stm[s.y*W+s.x]=1;
+function connect(RG,sd){const {e,t}=S,N=W*H,sw=LAY?LAY.steep:GEN.sw,wl=new Uint8Array(N);for(const p of GEN.wo||[])for(const i of p.c)wl[i]=1;const pass=i=>(t[i]<3||S.f[i])&&!wl[i],stm=new Uint8Array(N);for(const s of ST)if(s.x>=0&&s.y>=0&&s.x<W&&s.y<H)stm[s.y*W+s.x]=1;
  for(let it=0;it<8;it++){const comp=new Int32Array(N).fill(-1),cells=[];let nc=0;
   for(let i=0;i<N;i++){if(comp[i]>=0||!pass(i)||!inReg(i%W,i/W|0))continue;const q=[i];comp[i]=nc;
    for(let k=0;k<q.length;k++){const j=q[k],x=j%W,y=j/W|0;for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const m=Y*W+X;if(comp[m]>=0||!pass(m)||!inReg(X,Y)||(Math.abs(e[m]-e[j])>=CLF&&!stm[m]&&!stm[j]))continue;comp[m]=nc;q.push(m)}}
    cells.push(q);nc++}
   if(nc<2)return;let big=0;for(let k=1;k<nc;k++)if(cells[k].length>cells[big].length)big=k;let changed=false;
   for(let c2=0;c2<nc;c2++){if(c2===big)continue;const q=cells[c2];if(q.some(i=>S.l[i]))continue;
+   // (a strip of shore or a rock with water beside it is reached by swimming or wading: no ramp down the cliff to it)
+   if(sw&&q.length<80&&q.some(i=>D.some(([dx,dy])=>{const x=i%W+dx,y=(i/W|0)+dy;return x>=0&&y>=0&&x<W&&y<H&&t[y*W+x]===3})))continue;
    if(q.length<=2){for(const i of q){const x=i%W,y=i/W|0,nb=[];for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&comp[Y*W+X]!==c2&&pass(Y*W+X))nb.push(e[Y*W+X])}if(nb.length){nb.sort((a,b)=>a-b);e[i]=nb[nb.length>>1];changed=true}}continue}
-   let best=null,bd=99;for(const i of q){const x=i%W,y=i/W|0;for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if(X<1||Y<1||X>=W-1||Y>=H-1)continue;const m=Y*W+X,cm=comp[m];if(cm<0||cm===c2||cells[cm].length<q.length)continue;const d=Math.abs(e[m]-e[i])+hash(i,m,sd+611)*.9;if(d<bd){bd=d;best=[i,m,dx,dy]}}}
+   let best=null,bd=99;for(const i of q){const x=i%W,y=i/W|0;for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if(X<1||Y<1||X>=W-1||Y>=H-1)continue;const m=Y*W+X,cm=comp[m];if(cm<0||cm===c2||cells[cm].length<q.length)continue;let d=Math.abs(e[m]-e[i])+hash(i,m,sd+611)*.9;if(sw){const s=e[i]>e[m]?1:-1,h=s>0?i:m,n=d/2+1;for(let k=1;k<=n;k++){const x1=h%W+dx*s*k,y1=(h/W|0)+dy*s*k;if(x1<0||y1<0||x1>=W||y1>=H||t[y1*W+x1]>=3)d+=4}}if(d<bd){bd=d;best=[i,m,dx,dy]}}}
    if(!best)continue;const [i,m,dx,dy]=best;if(e[i]>e[m]){if(rampAt(i%W,i/W|0,dx,dy,2))changed=true}else if(rampAt(m%W,m/W|0,-dx,-dy,2))changed=true}
   if(!changed)return}}
 // Cheapest walkable route (8 directions, no cliffs, water or rock) from square s0 to the first square isGoal accepts.

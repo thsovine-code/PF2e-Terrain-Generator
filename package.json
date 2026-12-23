@@ -1,6 +1,6 @@
 {
   "name": "tactical-map-painter",
-  "version": "53.0.0",
+  "version": "54.0.0",
   "description": "PF2e tactical battle-map painter and generator, built into one HTML file",
   "scripts": {
     "build": "node tools/build.mjs",
