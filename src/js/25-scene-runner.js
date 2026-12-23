@@ -25,6 +25,7 @@ function applyLook(nm){const L=SLOOK[nm];if(!L||!$('#scl').checked)return;$('#th
 // o (for combined scenes, 25b-combine): list, a recipe in place of SC2[nm]; sd, the seed; noPush, part of a bigger undo step;
 // keepStruct, keep the walls and stairs an earlier scene in the same run made; noLook, leave the look to the caller;
 // cen, the scene's centre [x,y] in place of its region's middle.
+let GOT={};// the layouts of the last scene run, by scene name (layNote)
 function runScene(nm,o){o=o||{};if(!o.noPush)push();const sd=o.sd!=null?o.sd|0:(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1],list=(gmClear(RG),o.list||SC2[nm]),keepB=BL.filter(b=>!b.g&&inReg(b.x0,b.y0));keepB.forEach(bRestore);
  BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));if(!o.keepStruct)clearStruct();obDropGen();
  for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=S.c[i]=0}
@@ -33,13 +34,13 @@ function runScene(nm,o){o=o||{};if(!o.noPush)push();const sd=o.sd!=null?o.sd|0:(
  // or skipping a step leaves the others as they were
  const used={};try{list.forEach(([ty,sc,am,opt])=>{const n=used[ty]=(used[ty]||0)+1,s=seedOf(sd,ty+'#'+n);if(LAY.ev&&ZS.has(ty))return;if(SCF[ty])SCF[ty](RG,s,am,opt);else gen(ty,sc||12,am,s,true)});wallFix();
   // props scattered by a later step can land on stairs placed earlier
-  {const K=new Set(ST.map(s=>s.y*W+s.x));PR=PR.filter(p=>p.bid||!K.has((p.y|0)*W+(p.x|0)))}}finally{LAY=null;SCN=false}
+  {const K=new Set(ST.map(s=>s.y*W+s.x));PR=PR.filter(p=>p.bid||!K.has((p.y|0)*W+(p.x|0)))}}finally{GOT=LAY.got||{};LAY=null;SCN=false}
  if(nm==='swamp')for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){S.b[i]=7;S.g[i]|=1024}keepB.forEach(b=>bBuild(b));
  // footpaths clear the ground they cross, whatever later steps scattered over them: cover, loose rocks and bushes
  for(let i=0;i<W*H;i++)if((S.c[i]&16)&&S.r[i]&&!S.l[i]&&inReg(i%W,i/W|0))setRough(i,0);
  PR=PR.filter(p=>p.o||p.bid||(p.t!=='r'&&p.t!=='b')||!(S.c[(p.y|0)*W+(p.x|0)]&16));
  // the roads and trails the scene laid can be edited from here on: each keeps its squares as the scene left them
- obRebase();for(const q of OB)if(q.g&&!q.fz)obFreeze(q);if(!o.noLook)applyLook(nm);ONMAP=o.scn||scnAdd(nm,!o.noLook&&reg);notesUI();render();autosave()}
+ obRebase();for(const q of OB)if(q.g&&!q.fz)obFreeze(q);if(!o.noLook)applyLook(nm);ONMAP=o.scn?{...o.scn,l:o.scn.s.map(k=>GOT[k]||'')}:scnAdd(nm,!o.noLook&&reg,GOT[nm]);notesUI();render();autosave()}
 let lastGen=null;
 const G1=ty=>{lastGen=()=>gen(ty,+$('#gsc').value,+$('#gam').value,(+$('#gsd').value)|0);pvRun(lastGen)};
 $('#gb').onclick=()=>G1($('#gbase').value);$('#ga').onclick=()=>G1($('#gadd').value);

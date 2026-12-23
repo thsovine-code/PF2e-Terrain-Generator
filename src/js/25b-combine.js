@@ -136,12 +136,12 @@ function runCombo(a,b,mode,op,c){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmas
  if(mode==='b'&&!c){runScene(a,{list:blendRecipe(a,b),scn:{s:[a,b],m:'b'}});return}
  const parts=!c?[[a],[b]]:mode==='b'?[[a,blendRecipe(a,b)],[c]]:[[a],[b],[c]];
  // the old map's generated walls and stairs go first, so the guards cannot put them back outside a scene's part
- push();clearStruct();const sp=parts.length===3?comboSplit3(RG,sd,rm0,op):comboSplit(RG,sd,rm0,op),OB0=new Set(OB);
- try{parts.forEach(([nm,list],k)=>{reg=sp.box[k];rmask=sp.M[k];comboGuard(sp.M[k],()=>runScene(nm,{noPush:1,noLook:1,keepStruct:k>0,list,sd:k?seedOf(sd,'combo:'+(k>1?'3:':'')+nm):sd,cen:sp.cen[k]}))});
+ push();clearStruct();const sp=parts.length===3?comboSplit3(RG,sd,rm0,op):comboSplit(RG,sd,rm0,op),OB0=new Set(OB),l=[];
+ try{parts.forEach(([nm,list],k)=>{reg=sp.box[k];rmask=sp.M[k];comboGuard(sp.M[k],()=>runScene(nm,{noPush:1,noLook:1,keepStruct:k>0,list,sd:k?seedOf(sd,'combo:'+(k>1?'3:':'')+nm):sd,cen:sp.cen[k]}));l.push(GOT[nm]||'');if(list)l.push(GOT[b]||'')});
   reg=RG;rmask=rm0;parts.forEach(([nm],k)=>{if(k)comboLook(sp.M[k],a,nm)});(sp.seams||[sp]).forEach((q,k)=>comboSeam(q,sd+k*977));
   // the seam moved some ground under the scenes' paths (levelling, easing): each shape this run made takes the squares as they are now
   for(const q of OB)if(q.g&&q.u&&!OB0.has(q))obFreeze(q)}finally{reg=reg0;rmask=rm0}
- applyLook(a);{const cs=parts.map(p=>(SLOOK[p[0]]||[])[5]).find(Boolean);if(cs&&!(SLOOK[a]||[])[5])lookChasm(cs)}ONMAP={s:c?[a,b,c]:[a,b],m:mode};notesUI();render();autosave()}
+ applyLook(a);{const cs=parts.map(p=>(SLOOK[p[0]]||[])[5]).find(Boolean);if(cs&&!(SLOOK[a]||[])[5])lookChasm(cs)}ONMAP={s:c?[a,b,c]:[a,b],m:mode,l};notesUI();render();autosave()}
 // The added scene lists repeat the scenes, less the cave (it has no outdoor seam to share). A list counts only while its row is showing.
 {const s2=$('#gsn2');s2.innerHTML=$('#gsn').innerHTML;const cv=s2.querySelector('option[value="cave"]');if(cv){const g=cv.parentNode;cv.remove();if(g.tagName==='OPTGROUP'&&!g.children.length)g.remove()}$('#gsn3').innerHTML=s2.innerHTML}
 let gRows=0;

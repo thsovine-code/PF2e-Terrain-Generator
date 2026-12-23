@@ -8,7 +8,8 @@ function scnHow(q){const n=scnNames(q);if(n.length<2)return'';
  if(q.m==='b')return'Blended: the land, water and look of '+n[0]+' round the centrepiece of '+n[1]+(n[2]?', with '+n[2]+' in its own part beside them.':'.');
  return n[2]?'Side by side: '+n[0]+' takes one side of the map; '+n[1]+' and '+n[2]+' share the other, meeting along winding, blended seams.':'Side by side: '+n[0]+' and '+n[1]+' share the map, each in its own part, meeting along a winding, blended seam.'}
 // A scene generated into a Region joins what is on the map (at most four names, latest last); otherwise it replaces it.
-function scnAdd(nm,inRegion){const q=ONMAP;if(!inRegion||!q||!q.s||!q.s.length)return{s:[nm]};const s=q.s.filter(x=>x!==nm).concat(nm).slice(-4);return s.length>1?{s,m:'r'}:{s}}
+// l holds the layout each one got (24n).
+function scnAdd(nm,inRegion,lay){const q=ONMAP,o=[nm,lay||''];if(!inRegion||!q||!q.s||!q.s.length)return{s:[nm],l:[o[1]]};const a=q.s.map((x,i)=>[x,(q.l||[])[i]||'']).filter(x=>x[0]!==nm).concat([o]).slice(-4),r={s:a.map(x=>x[0]),l:a.map(x=>x[1])};if(a.length>1)r.m='r';return r}
 // Greys a layer canvas pixel by pixel, keeping its transparency (Export layers with Grayscale on).
 function grayLayer(c){const g=c.getContext('2d'),im=g.getImageData(0,0,c.width,c.height),d=im.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const v=Math.round(d[i]*.299+d[i+1]*.587+d[i+2]*.114);d[i]=d[i+1]=d[i+2]=v}g.putImageData(im,0,0)}
 // Each note reads: what the place is, who holds it, then "Ways in:" and "Rule idea:", which get their own lines.
@@ -20,12 +21,12 @@ function notesUI(){const q=ONMAP,n=scnNames(q),om=$('#onmap'),box=$('#snote'),su
  box.textContent='';
  if(!n.length){const p=document.createElement('p');p.className='note';p.textContent='Generate a scene and its notes appear here: who holds the ground, the ways in, and a rule idea.';box.append(p);return}
  const how=scnHow(q);if(how){const p=document.createElement('p');p.className='note';p.textContent=how;box.append(p)}
- q.s.forEach((k,i)=>{const h=document.createElement('h4');h.textContent=n[i];box.append(h);
-  noteParts(SNOTE[k]).forEach(t=>{const p=document.createElement('p'),m=/^(Ways in:|Rule idea:)\s*/.exec(t);if(m){const b=document.createElement('b');b.textContent=m[1]+' ';p.append(b,t.slice(m[0].length))}else p.textContent=t;box.append(p)})})}
+ q.s.forEach((k,i)=>{const h=document.createElement('h4'),N=noteOf(q,i);h.textContent=n[i]+(N.n?': '+N.n:'');box.append(h);
+  noteParts(N.t).forEach(t=>{const p=document.createElement('p'),m=/^(Ways in:|Rule idea:)\s*/.exec(t);if(m){const b=document.createElement('b');b.textContent=m[1]+' ';p.append(b,t.slice(m[0].length))}else p.textContent=t;box.append(p)})})}
 // The notes as plain lines of at most w characters, for the print PDF.
 function notesLines(w){const q=ONMAP,n=scnNames(q);if(!n.length)return[];const out=['Encounter notes - '+n.join(' + '),''],wrap=t=>{let l='';for(const word of t.split(/\s+/)){if(l&&(l+' '+word).length>w){out.push(l);l=word}else l=l?l+' '+word:word}if(l)out.push(l)};
  const how=scnHow(q);if(how){wrap(how);out.push('')}
- q.s.forEach((k,i)=>{out.push(n[i].toUpperCase());noteParts(SNOTE[k]).forEach(wrap);out.push('')});return out}
+ q.s.forEach((k,i)=>{const N=noteOf(q,i);out.push((n[i]+(N.n?': '+N.n:'')).toUpperCase());noteParts(N.t).forEach(wrap);out.push('')});return out}
 // PDF string text: plain ASCII, with the characters PDF strings treat specially escaped.
 const pdfTxt=t=>t.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/…/g,'...').normalize('NFD').replace(/[^\x20-\x7e]/g,'').replace(/[\\()]/g,'\\$&');
 

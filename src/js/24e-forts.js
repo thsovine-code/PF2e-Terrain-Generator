@@ -28,7 +28,7 @@ SCF.seafort=(RG,sd,am)=>{const L=LAY,{e,t}=S,r=rngOf(sd,'sea'),F=sFrame(RG,rngOf
    else if(w<m+1&&s>0&&s<n+4.5+2*vn(w*.17,6,sd+718)){t[i]=0;e[i]=1;S.b[i]=6;S.g[i]|=1024;K.push(i)}}
  const C=sea0(cu,wc,{plan,A:hA,B:hB,base:hb,neck:kind==='headland',gx:kind==='headland'?-1:null,gs:kind==='causeway'&&r()<.5?(F.hz?(flank>0?1:3):(flank>0?2:0)):F.dw,
    postW:(x,y)=>kind==='headland'?6*flank*(U(x,y)-cu)/hA:kind==='causeway'?-6*flank*(U(x,y)-cu)/hA:-3*(WW(x,y)-wc)/hB,brW:(x,y)=>kind==='causeway'||kind==='islet'?5*flank*(U(x,y)-cu)/hA:0});
- if(!C){L.lay=kind;return}L.lay=kind;castleFacts(C);L.cgate=C.gate;const G=C.gate,isle=new Uint8Array(W*H);
+ if(!C)return layNote('seafort','');layNote('seafort',kind,cHas(C));castleFacts(C);L.cgate=C.gate;const G=C.gate,isle=new Uint8Array(W*H);
  // the rock it stands on: bare ledges close under the walls, wider in lobes; a sandy beach on one flank
  const bx=C.breach?C.at(...eAt(C.breach.g,C.breach.s)):null,bA=bx?Math.atan2(bx[1]-L.cy,bx[0]-L.cx):Math.atan2(F.hz?0:flank,F.hz?flank:0);
  for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(t[i]!==3||S.f[i]||S.l[i]||C.role[i]||!inReg(x,y))continue;const d=C.dist(...C.loc(x+.5,y+.5));if(d>12)continue;
@@ -91,12 +91,12 @@ SCF.pfort=(RG,sd,am)=>{const L=LAY,{e,t}=S,r=rngOf(sd,'mesa'),kind=layOf('pfort'
   // move the castle away from the side its gate is on, to leave room for what lies before it
   back=q=>{const [dx,dy]=[[0,1],[-1,0],[0,-1],[1,0]][gs],m=(gs%2?L.rx:L.ry)-B-9;q=Math.max(0,Math.min(q,m));L.cx+=dx*q;L.cy+=dy*q},
   build=o=>{let C=null;for(const f of [1,.84,.68]){C=castle(RG,sd,am,{plan,gs,dry:true,noBarb:true,A:A*f,B:B*f,...o});if(C)break}return C},
-  done=C=>{L.lay=kind;castleFacts(C);L.cgate=C.gate},lo0=cl(e[cl(L.cy|0,0,H-1)*W+cl(L.cx|0,0,W-1)],-2,2);
+  done=C=>{layNote('pfort',kind,cHas(C));castleFacts(C);L.cgate=C.gate},lo0=cl(e[cl(L.cy|0,0,H-1)*W+cl(L.cx|0,0,W-1)],-2,2);
  // ---- the castle on ground that falls away: along a ridge, or on the rim of a high plain
  if(kind==='spur'||kind==='edge'){const D_=2*st,sw=r()*9,nk=6.5+2*r();back(kind==='spur'?5:1);
   const C=build({drop:D_,barb:kind==='spur',noBarb:kind!=='spur',postW:kind==='edge'?null:undefined,dropS:(X,Y,pl)=>{if(kind==='edge')return Y>pl.B+3.6+n2(X+sw*9,3,731,.07)*5*sm(pl.A,pl.A+9,Math.abs(X));
     const u=-pl.B-3-Y,w=u<0?pl.A+3.4:pl.A+3.4+(nk+Math.max(0,u-13)*.45-pl.A-3.4)*sm(1,9,u);return Y>pl.B+3.6||Math.abs(X-(u>0?(pl.gx+1)*sm(0,8,u):0))>w}});
-  if(!C)return void(L.lay=kind);done(C);
+  if(!C)return layNote('pfort','');done(C);
   // ledges part way down the cliff, broken by sheer stretches
   {const hi=new Uint8Array(W*H);for(let i=0;i<W*H;i++)if(e[i]>=C.base-3)hi[i]=1;const d=distTo(hi,12);for(let i=0;i<W*H;i++){const x=i%W,y=i/W|0;if(hi[i]||S.l[i]||S.f[i]||C.role[i]||t[i]>=3||!inReg(x,y))continue;const n=n2(x,y,734,.09),w=n>.05?2.2+3*n:0;if(d[i]<=w){e[i]=C.base-st;t[i]=n2(x,y,735,.35)>.1?2:0;S.r[i]=n2(x,y,736,.3)>.45?8:0;S.b[i]=3;S.g[i]|=1024}else if(d[i]<w+2.3&&hash(x,y,sd+737)<.45)S.r[i]=1}}
   if(C.gate){const {p,dx,dy}=C.gate,i=at(p[0][0]+dx,p[0][1]+dy);if(i>=0)markRoute(route(i,rimGoal(RG),sd+636),32)}
@@ -110,7 +110,7 @@ SCF.pfort=(RG,sd,am)=>{const L=LAY,{e,t}=S,r=rngOf(sd,'mesa'),kind=layOf('pfort'
      const a=at(x-dx*6,y-dy*6),b=at(x+dx*(L_-2),y+dy*(L_-2));if(a>=0)markRoute(route(a,i=>(S.c[i]&32)&&Math.hypot(i%W-x,(i/W|0)-y)>9&&e[i]>C.base-3||rimGoal(RG)(i),sd+738),32);if(b>=0)markRoute(route(b,rimGoal(RG),sd+739),32);ok=1;break}if(ok)break}}
   return}
  // ---- the castle on a mesa of its own: it is built first, then the rock under it
- back(kind==='split'?6:2);const b0=lo0,PT=b0+2*st,TT=b0+st,C=build({pf:()=>true,base:PT,postW:(x,y)=>{const [dx,dy]=[[0,1],[-1,0],[0,-1],[1,0]][gs];return 9*((x-L.cx)*dx+(y-L.cy)*dy)/(gs%2?A:B)}});if(!C)return void(L.lay=kind);done(C);const {gx}=C,B1=C.B,ts=gx<0?1:-1,front=kind==='split'?4.4:5,
+ back(kind==='split'?6:2);const b0=lo0,PT=b0+2*st,TT=b0+st,C=build({pf:()=>true,base:PT,postW:(x,y)=>{const [dx,dy]=[[0,1],[-1,0],[0,-1],[1,0]][gs];return 9*((x-L.cx)*dx+(y-L.cy)*dy)/(gs%2?A:B)}});if(!C)return layNote('pfort','');done(C);const {gx}=C,B1=C.B,ts=gx<0?1:-1,front=kind==='split'?4.4:5,
   sq=(lx,ly)=>{const i=C.sq(lx,ly);return i<0||S.l[i]||!inReg(i%W,i/W|0)?-1:i},lay=(lx,ly,h,ty)=>{const i=sq(lx,ly);if(i<0||C.role[i])return -1;e[i]=h;t[i]=ty??1;S.r[i]=0;S.f[i]=0;S.b[i]=0;S.g[i]&=~1024;K.push(i);return i},
   turn=gx+(ts>0?1:0)+ts*(st+4),wardY=-B1-10,wardL=9+Math.round(2*r()),wardW=8.5+2.5*r(),wx=gx+1+(r()-.5)*4,rift=X=>-B1-7.2+n2(X,9,740,.13)*1.3;
  for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||C.role[i]||!inReg(x,y)||S.f[i])continue;const [X,Y]=C.loc(x+.5,y+.5),d=C.dist(X,Y),n=n2(x,y,732,.2),rub=S.r[i]===8;let Tw=4,de;

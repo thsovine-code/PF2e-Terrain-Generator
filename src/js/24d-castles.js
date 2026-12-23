@@ -274,8 +274,10 @@ const vt_=fr=>fr%2?Math.PI/2:0;
 // squares are the castle's own
 function castleFacts(C){const L=LAY,b=C.breach;let br=null;if(b){const [x,y]=C.at(...eAt(b.g,b.s)),[a,c]=C.at(b.g.nx,b.g.ny),[o,p]=C.at(0,0);br={x,y,nx:a-o,ny:c-p}}
  L.cs={own:C.own,wet:C.wet&&!C.drop&&!C.sea,gate:C.gate,breach:br,solid:C.role,apron:C.apron}}
+// what its note may speak of
+const cHas=C=>({wet:C.wet,breach:C.breach,post:C.post});
 // the castle on open land: its road runs out to the edge of the map, and on a ridge a goat path climbs to the postern
-SCF.castle=(RG,sd,am)=>{const L=LAY;delete L.cgate;const C=castle(RG,sd,am);if(!C)return;L.lay=C.plan;L.cgate=C.gate;castleFacts(C);
+SCF.castle=(RG,sd,am)=>{const L=LAY;delete L.cgate;const C=castle(RG,sd,am);if(!C)return;layNote('castle',C.plan,cHas(C));L.cgate=C.gate;castleFacts(C);
  if(C.gate){const {p,dx,dy}=C.gate,x=p[0][0]+dx,y=p[0][1]+dy;if(x>=0&&y>=0&&x<W&&y<H)markRoute(route(y*W+x,rimGoal(RG),sd+636),32)}
  if(C.post)goatPath(RG,sd,C)};
 // From the postern to open ground: a worn trail; where the land drops away behind the wall, a ledge one square wide cut
