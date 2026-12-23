@@ -19,6 +19,9 @@ function wKit(RG,sd,sc){const Z=bKit(RG,sd,sc),{e,t,K,U,V}=Z,b=Z.b=Z.R_('gear');
  Z.bluff=(l,g,s0,s1,dp,h)=>{const F=l.F;Z.each((i,u,v,x,y)=>{if(t[i]>=3||S.f[i]||(F.d[i]<0?-1:1)!==g)return;const d=Math.abs(F.d[i]),s=F.s[i];if(s<s0||s>s1)return;const m=(s-s0)/(s1-s0),w=dp*Math.pow(Math.sin(Math.PI*m),.55)*(1+.3*(vn(x*.16,y*.16,sd+645)-.5));if(d<w){e[i]=cl(h+Math.round(fbm(x/14,y/14,sd+6)*1.4),-8,24);S.r[i]=0}})};
  // a camp round a fire at (u,v): n tents in a half circle open toward angle a, a cart and goods
  Z.camp=(b,u,v,a,n,o)=>{o=o||{};Z.hearth(b,u,v,.95);for(let j=0;j<n;j++){const z=a+Math.PI+(j-(n-1)/2)*(n>3?.8:.95),R=4.1+(j&1)*.5;Z.tent(b,u+Math.cos(z)*R,v+Math.sin(z)*R,-Math.cos(z),-Math.sin(z),.92)}Z.gear(b,u,v,[...(o.cart===0?[]:[['C',Math.cos(a+1.1)*4.6,Math.sin(a+1.1)*4.6,.9]]),['X',Math.cos(a-1)*2.6,Math.sin(a-1)*2.6,.8],['B',Math.cos(a-1.3)*3.2,Math.sin(a-1.3)*3.2,.75],['X',Math.cos(a+.5)*3,Math.sin(a+.5)*3,.75]])};
+ // n things set down one after another where the ground is barest: each goes to the best of a few places picked at random, the
+ // one furthest from anything to hide behind. ok(u,v,i): where they may stand, f(u,v): sets one down
+ Z.fill=(n,ok,f,lo)=>{const c=distTo(covMask(),14),C=[],was=[];lo=lo||2.5;Z.each((i,u,v)=>{if(c[i]>=lo&&t[i]<3&&!S.f[i]&&!(S.c[i]&48)&&ok(u,v,i))C.push([u,v,c[i]])});for(let j=0;j<n&&C.length;j++){let h=null;for(let z=0;z<9;z++){const [u,v,g]=C[b()*C.length|0];let d=g;for(const w of was)d=Math.min(d,Math.hypot(w[0]-u,w[1]-v)-1);if(!h||d>h[0])h=[d,u,v]}if(h[0]<lo)continue;was.push([h[1],h[2]]);if(Z.free(h[1],h[2],.8))f(h[1],h[2])}};
  Z.icy=(i,h)=>{e[i]=h;t[i]=0;S.r[i]=6;S.b[i]=0;S.g[i]&=~1024;K.push(i)};
  // a stack of felled trunks along angle a
  Z.stack=(u,v,a,n,s)=>{const c=Math.cos(a),q=Math.sin(a),h=1.5*(s||1);if(!Z.free(u,v,1.2))return;for(let j=0;j<n;j++){const o=(j-(n-1)/2)*.52,f=(b()-.5)*.5;Z.put(b,u-q*o-c*(h+f),v+c*o-q*(h+f),{t:'l',du:c*h*2,dv:q*h*2,s:.85})}};

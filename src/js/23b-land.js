@@ -13,6 +13,7 @@ const LSET={farm:{crag:.7,wood:2.4,field:3.4,croft:.3,clear:4,tree:'t',mead:.35}
  ruin:{off:1,crag:.9,wood:3.4,field:0,croft:0,clear:4,tree:'t',mead:.4},fields:{off:1,crag:.5,wood:2.6,field:1,croft:0,clear:5,tree:'t',mead:.35},fort:{off:1,crag:1.4,wood:3,field:0,croft:0,clear:9,tree:'t',mead:.35},camp:{off:1,crag:1,wood:5,field:0,croft:0,clear:3,tree:'t',mead:.25},
  // wild land (24l, 24m): the scene grows its own woods
  river:{off:1,crag:.9,wood:1.4,field:.8,croft:.3,clear:4,tree:'t',mead:.35},wild:{off:1,crag:.8,wood:0,field:0,croft:0,clear:4,tree:'t',mead:.2},marsh:{off:1,crag:0,wood:0,field:0,croft:0,clear:3,tree:'t',mead:.2},
+ peak:{off:1,crag:.7,wood:0,field:0,croft:0,clear:3,tree:'t',mead:0,k:'rock'},mesa:{off:1,crag:1.3,wood:.5,field:0,croft:0,clear:4,tree:'k',mead:0,k:'dry'},
  sand:{off:1,crag:1.6,wood:.6,field:0,croft:0,clear:5,tree:'k',mead:0,k:'dry',nl:1},ice:{off:1,crag:1.4,wood:3.4,field:0,croft:0,clear:4,tree:'t',mead:0,k:'snow'},
  snow:{crag:1.6,wood:3.6,field:0,croft:0,clear:4,tree:'t',mead:0,k:'snow'},
  road:{crag:1.2,wood:3,field:1.2,croft:.5,clear:4,tree:'t',mead:.35},

@@ -9,9 +9,9 @@
 const STEP_LAND=new Set(['hills','lake','rivr','mud','ledge','plat','rav','mount','mterr']),
  STEP_DRESS=new Set(['outposts','woods','prp','scat','ridge']),STEP_TAIL=new Set(['ecology','lanes','thin','feats','converge','land','connect']),
  // centrepieces that are themselves the lie of the land, kept from the first scene in a blend
- STEP_FORM=new Set(['cove','pass','ambush','ford','causeway','bridge','cliff','seafort','harbour','chasm','frozen']);
+ STEP_FORM=new Set(['cove','pass','ambush','ford','causeway','bridge','cliff','seafort','harbour','chasm','frozen','forest','gorge','swamp','mountain','canyon','oasis']);
 // centrepieces that lay their own ground (24j, 24k) and need more room round their middle than a castle
-const STEP_SITE=new Set(['fort','camp','farm','ruins','hill','grave','circle','quarry','bones']);
+const STEP_SITE=new Set(['fort','camp','farm','ruins','hill','grave','circle','quarry','bones','oasis']);
 function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0])),core=n=>!STEP_LAND.has(n)&&!STEP_DRESS.has(n)&&!STEP_TAIL.has(n),place=L=>L.some(s=>core(s[0])&&!STEP_FORM.has(s[0]));
  // a place on land, whichever of the two was named first: a fort and a ford make a fort by a ford, not a ford alone
  if(place(A)&&!place(B)&&!B.some(s=>STEP_FORM.has(s[0])&&['seafort','harbour'].includes(s[0])))return blendRecipe(b,a);
@@ -19,9 +19,10 @@ function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0]
   fa=A.find(s=>s[0]==='feats'),ld=A.find(s=>s[0]==='land'),ln=B.find(s=>s[0]==='lanes'),set=fa?fa[3]:'open',
   // the second scene's own landform is dropped when the first brings one (two rivers or two seas would fight over the middle)
   isLand=n=>STEP_FORM.has(n)&&n!=='causeway'&&n!=='bridge';let formA=pick(A,n=>STEP_FORM.has(n)),landA=formA.some(f=>isLand(f[0]));
- // ...unless the second scene is nothing but its landform (a frozen lake, a chasm): then its land wins and the first's goes
- if(landA&&B.some(s=>isLand(s[0]))&&!B.some(s=>core(s[0])&&!STEP_FORM.has(s[0]))){formA=formA.filter(f=>!isLand(f[0]));landA=false}
- const coreB=pick(B,n=>core(n)&&!(landA&&isLand(n)));
+ // ...unless the second scene is nothing but its landform (a frozen lake, a chasm): then its land wins and the first's goes.
+ // An oasis is both: land for a camp to stand on, and a place that can lie in somebody else's canyon.
+ if(landA&&B.some(s=>isLand(s[0]))&&!B.some(s=>s[0]==='oasis'||core(s[0])&&!STEP_FORM.has(s[0]))){formA=formA.filter(f=>!isLand(f[0]));landA=false}
+ const coreB=pick(B,n=>core(n)&&!(landA&&isLand(n)&&n!=='oasis'));
  return [...pick(A,n=>STEP_LAND.has(n)),...formA,...(landA?[['recentre',0,coreB.some(q=>STEP_SITE.has(q[0]))?18:0]]:[]),...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...(landA?[['reland',0,0]]:[]),...pick(A,n=>STEP_DRESS.has(n)),...(ld?LTAIL(ld[3]):TAIL(set,ln?ln[2]:0))]}
 // Blend step after a landform (a ford's river, a cove's sea, a pass's lake): the centrepiece moves to the nearest place where a
 // square about the size of a castle with its moat is driest, clearest of roads and inside the outline (water near the middle counts double), so a castle or a town is not built across the river or its bridge.
@@ -35,10 +36,10 @@ SCF.recentre=(RG,sd,am)=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,R2=
  for(let cy=y0;cy<=y1;cy+=2)for(let cx=x0;cx<=x1;cx+=2){if(!inReg(cx,cy))continue;const sc=(box(cx,cy,R)+box(cx,cy,R2))*4+Math.hypot(cx-L.cx,cy-L.cy);if(!best||sc<best[0])best=[sc,cx,cy]}
  if(best){L.cx=best[1];L.cy=best[2]}
  // the place the first scene was about is no longer what the map is about
- delete L.core;delete L.main;L.wet={e:S.e.slice(),t:S.t.slice(),r:S.r.slice(),f:S.f.slice(),pr:new Set(PR)}};
+ delete L.core;delete L.main;L.wet={e:S.e.slice(),t:S.t.slice(),r:S.r.slice(),f:S.f.slice(),pr:new Set(PR),n:(GEN.keep||[]).length}};
 // After the centrepiece: water it took away outside its own grounds (and the square round them) comes back, so a river runs
 // on up to a castle or into its moat instead of stopping short of it.
-SCF.reland=()=>{const L=LAY;if(!L||!L.wet)return;if(L.flat&&L.core){relandAll();return}const {e,t,r}=L.wet,K=new Uint8Array(W*H);for(const i of (GEN.keep||[]))K[i]=1;for(const q of ST)K[q.y*W+q.x]=2;
+SCF.reland=()=>{const L=LAY;if(!L||!L.wet)return;if(L.flat&&L.core){relandAll();return}const {e,t,r}=L.wet,K=new Uint8Array(W*H);for(const i of (GEN.keep||[]).slice(L.wet.n))K[i]=1;for(const q of ST)K[q.y*W+q.x]=2;
  const near=i=>{const x=i%W,y=i/W|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&K[Y*W+X]===1)return true}return false},
   walled=i=>{const x=i%W,y=i/W|0;return S.hw[y*W+x]||S.hw[(y+1)*W+x]||S.vw[y*(W+1)+x]||S.vw[y*(W+1)+x+1]},back=new Set();
  // not under floors, locks, stairs, roads, paths, retaining walls or wall edges the centrepiece put there
@@ -50,7 +51,19 @@ SCF.reland=()=>{const L=LAY;if(!L||!L.wet)return;if(L.flat&&L.core){relandAll();
 // that, over eight squares or so, the first scene's hills, water and cliffs come back. The whole centrepiece is lifted or
 // sunk to the height of the land it was put on. Its roads run on over the first scene's ground: through water as a ford,
 // over a chasm on planks.
-function relandAll(){const L=LAY,{e:E,t:T,r:R,f:F,pr}=L.wet,N=W*H,C=L.core.slice(),K=new Uint8Array(N),sq=p=>cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1);delete L.wet;delete L.flat;for(const i of GEN.keep||[])K[i]=1;for(let i=0;i<N;i++)if(S.f[i]&&S.f[i]!==F[i])C[i]=1;for(const q of ST)C[q.y*W+q.x]=1;
+function relandAll(){const L=LAY,{e:E,t:T,r:R,f:F,pr,n:n0}=L.wet,N=W*H,C=L.core.slice(),K=new Uint8Array(N),sq=p=>cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1);delete L.wet;delete L.flat;for(const i of (GEN.keep||[]).slice(n0))K[i]=1;for(let i=0;i<N;i++)if(S.f[i]&&S.f[i]!==F[i])C[i]=1;for(const q of ST)C[q.y*W+q.x]=1;
+ // A stream the centrepiece brought along would run over the first scene's cliffs, or across its river: where the land has
+ // either, only the water of the place itself (a moat, a pond) stays, and the footbridges over the rest become path again.
+ {let lo=99,hi=-99,nw=0;for(let i=0;i<N;i++)if(inReg(i%W,i/W|0)){if(T[i]===3)nw++;else if(T[i]<3){lo=Math.min(lo,E[i]);hi=Math.max(hi,E[i])}}
+  if(nw>60||hi-lo>7){const G=distTo(L.core,9),Q=[];gone=new Uint8Array(N),was=new Uint8Array(N);
+   // (a stream that only brushes past goes altogether; one that fills a moat stops at it)
+   for(let i=0;i<N;i++){if(was[i]||S.t[i]!==3||S.f[i])continue;const q=[i];let far=0;was[i]=1;for(let k=0;k<q.length;k++){const j=q[k],x=j%W,y=j/W|0;if(G[j]>2)far++;for(const [dx,dy] of D){const X=x+dx,Y=y+dy,m=Y*W+X;if(X>=0&&Y>=0&&X<W&&Y<H&&!was[m]&&S.t[m]===3&&!S.f[m]){was[m]=1;q.push(m)}}}
+    for(const j of q)if(G[j]>2||far>q.length*.45)gone[j]=1}
+   for(let i=0;i<N;i++)if(gone[i]){S.t[i]=0;S.r[i]=0;C[i]=0;Q.push([i,0])}
+   const seen=new Set(Q.map(q=>q[0]));for(let k=0;k<Q.length;k++){const [i,d]=Q[k],x=i%W,y=i/W|0;let h=-99;for(const [dx,dy] of D){const X=x+dx,Y=y+dy,j=Y*W+X;if(X<0||Y<0||X>=W||Y>=H)continue;if(S.t[j]!==3)h=Math.max(h,S.e[j]);
+     if(d<6&&!seen.has(j)&&S.f[j]===1&&!F[j]&&!(dx?S.vw[y*(W+1)+Math.max(x,X)]:S.hw[Math.max(y,Y)*W+x])){seen.add(j);S.f[j]=0;S.t[j]=1;S.c[j]|=16;C[j]=0;Q.push([j,d+1])}}
+    if(h>S.e[i])S.e[i]=h}
+   if(Q.length)PR=PR.filter(p=>pr.has(p)||p.bid||p.t!=='A'||S.t[sq(p)]===3)}}
  const D0=distTo(C,30),df=[];let top=-8;for(let i=0;i<N;i++){if(C[i])top=Math.max(top,S.e[i]);if(D0[i]>=3&&D0[i]<=9&&T[i]<3&&S.t[i]<3&&!F[i])df.push(E[i]-S.e[i])}df.sort((a,b)=>a-b);const up=Math.min(24-top,Math.max(-2,df.length?df[df.length>>1]:0)),road=new Set();let sn=0,nn=0;for(let i=0;i<N;i++)if(inReg(i%W,i/W|0)){nn++;if(S.b[i]===6)sn++}const sand=sn<nn*.6;// (a beach does not climb the hill; a desert does)
  for(let i=0;i<N;i++){if(S.l[i]||!inReg(i%W,i/W|0))continue;const w=sm(1.5,8,D0[i]),b=cl(S.e[i]+up,-8,24),rd=S.c[i]&48&&K[i],wa=T[i]===3||T[i]===5;
   if(w<.5&&sand&&S.b[i]===6){S.b[i]=0;S.g[i]&=~1024}
@@ -63,7 +76,9 @@ function relandAll(){const L=LAY,{e:E,t:T,r:R,f:F,pr}=L.wet,N=W*H,C=L.core.slice
  PR=PR.filter(p=>{if(!p.g||p.bid)return true;const i=sq(p);if(pr.has(p))return D0[i]>3||p.t==='A'&&S.t[i]===3;return sm(1.5,8,D0[i])<.5||S.t[i]<3&&!F[i]});
  // the roads find an even grade again, and the banks of whatever water the centrepiece brought slope down to it
  for(let k=0;k<6;k++)for(const i of road){let a=0,n=0;for(const [dx,dy] of D){const j=i+dx+dy*W;if(road.has(j)){a+=S.e[j];n++}}if(n>1&&Math.abs(a/n-S.e[i])>=1)S.e[i]=Math.round((a/n+S.e[i])/2)}
- longSteps();tidySteps()}
+ longSteps();tidySteps();
+ // no field is ploughed down a cliff, no fence runs over one, and none of it lies at the bottom of a gorge
+ const lv=[];for(let i=0;i<N;i++)if(L.core[i])lv.push(S.e[i]);lv.sort((p,q)=>p-q);const low=lv.length?lv[lv.length>>1]:0,steep=i=>{const x=i%W,y=i/W|0;return D.some(([dx,dy])=>{const X=x+dx,Y=y+dy;return X>=0&&Y>=0&&X<W&&Y<H&&Math.abs(S.e[Y*W+X]-S.e[i])>=CLF})};for(let i=0;i<N;i++){if(D0[i]<2.5||S.f[i])continue;const x=i%W,y=i/W|0,dn=S.e[i]<low-5;if(S.r[i]===11&&(dn||steep(i)))S.r[i]=0;if(y&&S.hw[i]&&(dn||Math.abs(S.e[i]-S.e[i-W])>=CLF))S.hw[i]=0;const v=y*(W+1)+x;if(x&&S.vw[v]&&(dn||Math.abs(S.e[i]-S.e[i-1])>=CLF))S.vw[v]=0}}
 // The map (or the outlined region) cut in two along a winding line, across its long side unless op.cut is 's' (then
 // across its short side). s(u) is where the line crosses row (or column) u: it swings about a fifth of the width either
 // way in long bends, with smaller meanders and a ragged edge. op.f is the first scene's share (.5 even, up to .7 either
