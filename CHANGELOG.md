@@ -2,6 +2,31 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v53 — villages and towns that grew somewhere
+Every settlement now has a reason to be there, picked by the seed, and that reason lays the roads and picks the
+buildings. **The same seed number gives a different map than in v52** for the six scenes below; saved maps load as they
+were.
+- **Village**: river crossing, crossroads, mill, mine. **Town quarter**: market, bridge, crossroads, castle gate,
+  harbour. **Hillside village**: crossroads, mill, mine. **Hill town**: market, bridge, castle gate. **Harbour**:
+  straight quay, river mouth, basin with a breakwater, quay under a cliff. **Crossroads**: four ways, staggered, fork
+  with a toll house, sunken lane. Each also varies inside: which way it faces, where its middle lies, what stands there.
+- **Streets first.** Main streets, side streets and alleys are laid, then houses fill the fronts: close together on one
+  line round the square, thinner outward, with yards and courts behind, then gardens, then fields.
+- **Buildings stand where they make sense.** Smithy on the road, mill on its race with a wheel, inn with a stable yard
+  that has two ways out, warehouses on the quay, chapel in a raised yard or an old moot hill, toll tower at the bridge.
+- **At Set piece** larger towns get a wall with towers and gates and a wall-walk you can reach, and quarters of
+  different kinds: rich, craft and poor.
+- **Fighting in them.** Every place has one high spot with two ways up, streets with back ways round them, and carts,
+  crates and hedges where people would leave them along the long bare stretches.
+- New drawn things: water wheel, tram track, treadwheel crane.
+- Steps that climb more than 22 ft are now a longer flight, not one square.
+- Generated streets have fewer handles, so dragging one in the Shapes tool moves a useful length.
+- Combined maps and outlined regions: a settlement centres itself in the room it really has, uses a plan that fits,
+  and slopes its banks down to the other scene's river.
+- Encounter notes for all of these describe the layout you got.
+- Tests: the tactics checks now hold these six scenes to the stricter limits. `--only tools` runs just the checks of the
+  editing tools.
+
 ## v52 — different places from different seeds
 The same scene now has several layouts, picked by the seed, and consecutive seeds are dealt like cards so each layout
 comes up before one repeats. **The same seed number gives a different map than in v51**; saved maps load as they were.

@@ -333,7 +333,7 @@ if (!ONLY || ONLY.has('building-edit')) { errs.length = 0; const r = {scene: 'Bu
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
 
 // The Flight tool, driven by the mouse: a turn, a flight laid on release, undo and redo.
-{ errs.length = 0; const r = {scene: 'Flight tool (mouse)', seed: '', problems: [], ms: 0};
+if (!ONLY || ONLY.has('tools')) { errs.length = 0; const r = {scene: 'Flight tool (mouse)', seed: '', problems: [], ms: 0};
   try {
     await page.evaluate(() => { W = 40; H = 30; S = mk(W, H); PR = []; ST = []; BL = [];
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x >= 24) S.e[y * W + x] = 6;
@@ -356,7 +356,7 @@ if (!ONLY || ONLY.has('building-edit')) { errs.length = 0; const r = {scene: 'Bu
 
 // Paint > Shape, driven by the mouse: a wavy dirt stroke and a stone blob change the squares they mostly cover, the
 // painting survives a save and load, undo takes the last stroke away, and nothing errors.
-{ errs.length = 0; const r = {scene: 'Shape brush (mouse)', seed: '', problems: [], ms: 0};
+if (!ONLY || ONLY.has('tools')) { errs.length = 0; const r = {scene: 'Shape brush (mouse)', seed: '', problems: [], ms: 0};
   try {
     await page.evaluate(() => { W = 40; H = 30; S = mk(W, H); PR = []; ST = []; BL = []; und = []; red = []; view.z = 20; view.x = 10; view.y = 10;
       setTool('tshape'); $('#trr').value = '1'; $('#bsz').value = '3'; ctx(); render(); });
@@ -380,7 +380,7 @@ if (!ONLY || ONLY.has('building-edit')) { errs.length = 0; const r = {scene: 'Bu
 
 // Shapes, driven by the mouse: draw a road, a terrace and a flight; pick the terrace and drag a handle; change its height in
 // the panel; move a flight's end; delete the road with Del; undo; save and load.
-{ errs.length = 0; const r = {scene: 'Shapes: road, terrace, flight (mouse)', seed: '', problems: [], ms: 0};
+if (!ONLY || ONLY.has('tools')) { errs.length = 0; const r = {scene: 'Shapes: road, terrace, flight (mouse)', seed: '', problems: [], ms: 0};
   try {
     await page.evaluate(() => { W = 40; H = 30; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; und = []; red = [];
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x >= 28) S.e[y * W + x] = 6; view.z = 20; view.x = 10; view.y = 10; render(); });
@@ -418,7 +418,7 @@ if (!ONLY || ONLY.has('building-edit')) { errs.length = 0; const r = {scene: 'Bu
 // Generated roads (a hill town): each road the scene laid is a shape; laying them again changes nothing; dragging a handle
 // of a street with the mouse re-lays it from its points (stairs where it crosses a terrace edge) and puts back the ground
 // it left; undo brings the generated street back exactly.
-{ errs.length = 0; const r = {scene: 'Generated roads (mouse)', seed: 3, problems: [], ms: 0};
+if (!ONLY || ONLY.has('tools')) { errs.length = 0; const r = {scene: 'Generated roads (mouse)', seed: 3, problems: [], ms: 0};
   try {
     const q = (f, a) => page.evaluate(f, a);
     const sig = () => q(() => { let h = 0; for (const k of ['e', 't', 'c', 'l', 'r', 'f', 'b']) for (let i = 0; i < W * H; i++) h = (h * 31 + S[k][i]) | 0;
@@ -449,7 +449,7 @@ if (!ONLY || ONLY.has('building-edit')) { errs.length = 0; const r = {scene: 'Bu
 
 // Invert heights (a hill town): every stair still leads from ground level with its foot onto higher ground, retaining
 // walls stand on the high side, and inverting twice gives the same heights back. Also draws the Every square overlay.
-{ errs.length = 0; const r = {scene: 'Invert heights', seed: 3, problems: [], ms: 0};
+if (!ONLY || ONLY.has('tools')) { errs.length = 0; const r = {scene: 'Invert heights', seed: 3, problems: [], ms: 0};
   try {
     const o = await page.evaluate(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 3; runScene('htown');
       const bad = () => { const M = new Map(ST.map(s => [s.y * W + s.x, s])); let n = 0; for (const s of ST) { if (s.k) continue; const e0 = S.e[s.y * W + s.x];
@@ -467,7 +467,7 @@ if (!ONLY || ONLY.has('building-edit')) { errs.length = 0; const r = {scene: 'Bu
 
 // One sun: flat ground is the reference, a face turned to the sun is lighter than one turned away, a lower sun widens
 // that gap, and an overcast day (Sun strength 0) has no sunny sides and no cast shadows.
-{ errs.length = 0; const r = {scene: 'One sun', seed: '', problems: [], ms: 0};
+if (!ONLY || ONLY.has('tools')) { errs.length = 0; const r = {scene: 'One sun', seed: '', problems: [], ms: 0};
   try {
     const o = await page.evaluate(() => { const set = (lk, csl) => { $('#lk').value = lk; $('#csl').value = csl; },
         gap = () => { const s = sun(); return faceLight(s.lx, s.ly) - faceLight(-s.lx, -s.ly); };

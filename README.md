@@ -41,7 +41,7 @@ CHANGELOG.md         what changed in each numbered version
 | 16-tools-ui | tool groups, the context panel, shortcuts |
 | 17-placement … 19-camp-bones | natural placement, woods, camp and bone props |
 | 20-buildings, 21-furniture-roofs | buildings, settlements, furniture, roofs, the building tools |
-| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, 23b the land round a scene (`land`), the scenes (24b: cliff road, harbour; 24c: desert oasis, frozen lake, chasm bridge, stone circle; 24d: castles; 24e: sea fort, plateau fortress), 24n the notes per layout, `runScene` |
+| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, 23b the land round a scene (`land`), the scenes (24b: cliff road; 24c: desert oasis, frozen lake, chasm bridge, stone circle; 24d: castles; 24e: sea fort, plateau fortress; 24f: villages, towns, harbours and crossroads), 24n the notes per layout, `runScene` |
 | 25b-combine | combined scenes: two or three scenes side by side with blended seams, or one scene's land round another's centrepiece (with an optional third part); Generate and the scene lists |
 | 25c-ui | panel helpers: encounter notes for the scenes on the map (`ONMAP`), Look presets and section summaries, slider readouts, the File menu, the grid button |
 | 26-app | tabs, saved UI state, generator preview, copy/paste, exports, storage, start-up |
@@ -133,7 +133,7 @@ reworked with layouts must pass the limits at the top of the file; the others mu
 (`tests/tactics-base.json`). Scenes a rule doesn't suit are exempt, with the reason beside it. It takes `--only` and
 `--seeds` too. These are checks on the generator; the app has no cover or movement calculator.
 
-Options: `--only castle,htown` runs just those scenes, and `--seeds 3,7,11` changes the seeds.
+Options: `--only castle,htown` runs just those scenes (`--only tools` the editing tools), and `--seeds 3,7,11` changes the seeds.
 
 The screenshots come from the processor ground pass in headless Chromium, so they're stable from run to run on one
 machine. Different machines or Chrome versions may draw a few pixels differently. If the first run on a new machine

@@ -1,4 +1,4 @@
-// ===== More scenes: cliff road, sea fort, plateau fortress, harbour =====
+// ===== More scenes: cliff road (castles by the sea and on a mesa are in 24e, harbours in 24f) =====
 // Scenes laid across a strip of the map: u runs along the long side, w across it from one long edge (sg picks which).
 // P(u,w) is a point, rect(ua,ub,wa,wb) a box of squares, dw the house side that faces +w and ang its angle.
 function sFrame(RG,sg){const hz=(RG[2]-RG[0])>=(RG[3]-RG[1]),U0=hz?RG[0]:RG[1],U1=hz?RG[2]:RG[3],V0=hz?RG[1]:RG[0],V1=hz?RG[3]:RG[2],Vn=V1-V0+1,

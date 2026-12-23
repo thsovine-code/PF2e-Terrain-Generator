@@ -36,7 +36,9 @@ SCF.reland=()=>{const L=LAY;if(!L||!L.wet)return;const {e,t,r}=L.wet,K=new Uint8
   walled=i=>{const x=i%W,y=i/W|0;return S.hw[y*W+x]||S.hw[(y+1)*W+x]||S.vw[y*(W+1)+x]||S.vw[y*(W+1)+x+1]},back=new Set();
  // not under floors, locks, stairs, roads, paths, retaining walls or wall edges the centrepiece put there
  for(let i=0;i<W*H;i++)if(t[i]===3&&S.t[i]!==3&&!S.f[i]&&!S.l[i]&&K[i]!==2&&!(S.c[i]&(16|32|64))&&!walled(i)&&inReg(i%W,i/W|0)&&!near(i)){S.e[i]=e[i];S.t[i]=3;S.r[i]=r[i];back.add(i)}
- if(back.size)PR=PR.filter(p=>p.bid||p.o||p.t==='l'||!back.has(cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1)));delete L.wet};
+ if(back.size)PR=PR.filter(p=>p.bid||p.o||p.t==='l'||!back.has(cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1)));
+ // a settlement levels the ground it stands on: what lies by the water slopes down to it again, so the banks aren't walls
+ if(back.size&&L.no){const Q=[...back].map(i=>[i,0,S.e[i]]),seen=new Set(back);for(let k=0;k<Q.length;k++){const [i,d,w]=Q[k],x=i%W,y=i/W|0;if(d>4)continue;for(const [dx,dy] of D){const X=x+dx,Y=y+dy,j=Y*W+X;if(X<0||Y<0||X>=W||Y>=H||seen.has(j)||S.t[j]>2||S.f[j]||L.no[j]||K[j]||S.l[j]||!inReg(X,Y))continue;seen.add(j);S.e[j]=Math.min(S.e[j],w+2+d);Q.push([j,d+1,w])}}}delete L.wet};
 // The map (or the outlined region) cut in two along a winding line, across its long side unless op.cut is 's' (then
 // across its short side). s(u) is where the line crosses row (or column) u: it swings about a fifth of the width either
 // way in long bends, with smaller meanders and a ragged edge. op.f is the first scene's share (.5 even, up to .7 either

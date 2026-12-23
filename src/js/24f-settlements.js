@@ -19,8 +19,13 @@ const PLANS={};
 const RQ={rich:['town','manor','town','house'],craft:['shop','store','house','barn'],poor:['cottage','house','cottage','cottage']};
 const RKIND={town:[['town','town','shop','shop','town'],['town','house','town','shop','house'],['house','cottage','house','barn']],village:[['house','shop','cottage'],['cottage','house','cottage'],['cottage','farm','barn','cottage']]};
 // Tools for a settlement plan, in its local frame.
-function stKit(RG,sd,o){const L=LAY,{e,t}=S,N=W*H,K=GEN.keep=GEN.keep||[],town=!!o.town,R_=k=>rngOf(sd,'set:'+k),r0=R_('frame'),long=L.rx>=L.ry,
-  rot=((long?0:1)+(o.turn?1:0)+(r0()<.5?2:0))%4,mir=r0()<.5,ax=[1,0,-1,0][rot],ay=[0,1,0,-1][rot],bx=mir?ay:-ay,by=mir?-ax:ax,rs=R_('shift'),sx=Math.round(cl(L.rx-32,0,9)*(rs()*2-1)),sy=o.sea?0:Math.round(cl(L.ry-25,0,7)*(rs()*2-1)),cx=Math.round(L.cx)+sx,cy=Math.round(L.cy)+sy,
+// The room there really is round the middle of the place: a part of a combined map or an outlined region is often smaller than
+// the box round it, and its middle is not the box's. Returns the middle and half the width and height.
+function stRoom(RG,L){const go=(dx,dy)=>{const d=[];for(let o=-7;o<=7;o++){let x=Math.floor(L.cx)+(dx?0:o),y=Math.floor(L.cy)+(dy?0:o),n=0;while(x>=RG[0]&&y>=RG[1]&&x<=RG[2]&&y<=RG[3]&&inReg(x,y)){n++;x+=dx;y+=dy}d.push(n)}return d.sort((a,b)=>a-b)[4]},
+  l=go(-1,0),r=go(1,0),t=go(0,-1),b=go(0,1),rx=(l+r)/2,ry=(t+b)/2;if(rx>=L.rx*.93&&ry>=L.ry*.93||rx<6||ry<6)return L;
+ return{cx:L.cx+(rx<L.rx*.93?(r-l)/2:0),cy:L.cy+(ry<L.ry*.93?(b-t)/2:0),rx:Math.min(L.rx,rx),ry:Math.min(L.ry,ry)}}
+function stKit(RG,sd,o){const L=LAY,room=stRoom(RG,L),{e,t}=S,N=W*H,K=GEN.keep=GEN.keep||[],town=!!o.town,R_=k=>rngOf(sd,'set:'+k),r0=R_('frame'),long=L.rx>=L.ry,
+  rot=((long?0:1)+(o.turn?1:0)+(r0()<.5?2:0))%4,mir=r0()<.5,ax=[1,0,-1,0][rot],ay=[0,1,0,-1][rot],bx=mir?ay:-ay,by=mir?-ax:ax,rs=R_('shift'),sx=Math.round(cl(L.rx-32,0,9)*(rs()*2-1)),sy=o.sea?0:Math.round(cl(L.ry-25,0,7)*(rs()*2-1)),cx=Math.round(room.cx)+sx,cy=Math.round(room.cy)+sy,
   U0=Math.floor(rot%2?L.ry:L.rx),V0=Math.floor(rot%2?L.rx:L.ry),U=U0-Math.abs(rot%2?sy:sx),V=V0-Math.abs(rot%2?sx:sy),
   P=(u,v)=>[cx+u*ax+v*bx,cy+u*ay+v*by],loc=(x,y)=>[(x-cx)*ax+(y-cy)*ay,(x-cx)*bx+(y-cy)*by],
   at=(u,v)=>{const x=Math.floor(cx+(u+.5)*ax+(v+.5)*bx),y=Math.floor(cy+(u+.5)*ay+(v+.5)*by);return x>=RG[0]&&y>=RG[1]&&x<=RG[2]&&y<=RG[3]&&inReg(x,y)&&!S.l[y*W+x]?y*W+x:-1},
@@ -38,13 +43,13 @@ function stKit(RG,sd,o){const L=LAY,{e,t}=S,N=W*H,K=GEN.keep=GEN.keep||[],town=!
  Z.ground=f=>{for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y))continue;const [u,v]=loc(x+.5,y+.5);e[i]=cl(Math.round(f(u,v,e[i])),-8,24);if(t[i]===3)t[i]=0}};
  // A street along pts (local points), w squares wide: m 's' cobbles, 'd' dirt, 't' a path. Over water it becomes a bridge
  // (o.br 2 stone, 1 timber), or with o.ford a bed of gravel.
- Z.street=(pts,w,m,q)=>{q=q||{};const mp=pts.map(([u,v])=>P(u,v)),cells=[],S0={pts,w,m,cells,...q},bit=m==='t'?16:32;
-  obTrack({k:'road',pts:mp,w,m,g:1},()=>{const see=new Set(),wetC=[];for(let k=0;k+1<mp.length;k++){const [x0,y0]=mp[k],[x1,y1]=mp[k+1],n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)*3)),R=w/2+.06;
+ Z.street=(pts,w,m,q)=>{q=q||{};const o1=w<1.5?.2:0,mp=pts.map(([u,v])=>P(u+o1,v+o1)),cells=[],S0={pts,w,m,cells,...q},bit=m==='t'?16:32;
+  obTrack({k:'road',pts:mp.length>3?obSimplify(mp,.35):mp,w,m,g:1},()=>{const see=new Set(),wetC=[];for(let k=0;k+1<mp.length;k++){const [x0,y0]=mp[k],[x1,y1]=mp[k+1],n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)*3)),R=w/2+.06;
     for(let j=0;j<=n;j++){const px=x0+(x1-x0)*j/n,py=y0+(y1-y0)*j/n;for(let y=Math.floor(py-R-1);y<=py+R+1;y++)for(let x=Math.floor(px-R-1);x<=px+R+1;x++){if(x<RG[0]||y<RG[1]||x>RG[2]||y>RG[3]||Math.hypot(x+.5-px,y+.5-py)>R)continue;const i=y*W+x;if(see.has(i)||!inReg(x,y)||S.l[i])continue;see.add(i);
      if(S.f[i]||t[i]>=4)continue;if(t[i]===3){wetC.push(i);continue}
      S.c[i]=(S.c[i]|bit)&~(bit===32?16:0);if(!(S.c[i]&32)||bit===32)t[i]=m==='s'?2:1;S.r[i]=0;res[i]=1;cells.push(i)}}}
    // over water: gravel to wade, or a deck level with the higher bank
-   if(wetC.length){if(q.ford)for(const i of wetC){t[i]=1;S.r[i]=1;e[i]=e[i]+1;S.c[i]|=bit;res[i]=1;cells.push(i);for(const [dx,dy] of D){const j=i+dx+dy*W;if(t[j]===3&&hash(j,7,sd)<.35){t[j]=1;S.r[j]=1;e[j]=e[i]}}}
+   if(wetC.length){if(q.ford){let lo=99;for(const i of wetC)for(const [dx,dy] of D){const j=i+dx+dy*W;if(t[j]<3)lo=Math.min(lo,e[j])}for(const i of wetC){t[i]=1;S.r[i]=1;e[i]=lo<99?Math.max(e[i],lo-1):e[i]+1;S.c[i]|=bit;res[i]=1;cells.push(i);for(const [dx,dy] of D){const j=i+dx+dy*W;if(t[j]===3&&hash(j,7,sd)<.35){t[j]=1;S.r[j]=1;e[j]=e[i]}}}}
     else{const br=q.br||(m==='s'?2:1),W2=new Set(wetC);let deck=-9;for(const i of wetC)for(const [dx,dy] of D){const j=i+dx+dy*W;if(!W2.has(j)&&t[j]<3&&(S.c[j]&bit))deck=Math.max(deck,e[j])}if(deck<-8)deck=e[wetC[0]]+2;
      for(const i of wetC){S.f[i]=br;t[i]=br;e[i]=deck;S.r[i]=0;res[i]=1;keep(i)}Z.bridges.push({c:wetC,br})}}});
   PR=PR.filter(p=>p.bid||!see_(p,cells));Z.streets.push(S0);return S0};
@@ -94,7 +99,7 @@ function stKit(RG,sd,o){const L=LAY,{e,t}=S,N=W*H,K=GEN.keep=GEN.keep||[],town=!
     let lo=99,hi=-99;for(const [a,b] of [[u,v],[u+pw-1,v],[u,v+ph-1],[u+pw-1,v+ph-1],[u+(pw>>1),v+(ph>>1)]]){const h_=e[at(A+a,B+b)];lo=Math.min(lo,h_);hi=Math.max(hi,h_)}if(hi-lo>2)continue;const sc=score(A+u,B+v,A+u+pw,B+v+ph,fs);if(sc!=null&&(!best||sc<best[0]))best=[sc,A+u,B+v,A+u+pw,B+v+ph,fs]}}
   return best&&best.slice(1)};
  // An alley or a path w wide, straight along ax at c from a to b; it is kept clear of buildings.
- Z.alley=(ax,c,a,b,w,m)=>{const d=w/2;for(let k=Math.min(a,b);k<Math.max(a,b);k++)for(let j=0;j<w;j++){const i=ax==='v'?at(c+j,k):at(k,c+j);if(i>=0&&!Z.free(i)&&!(res[i]===1&&S.c[i]&48))return null}return Z.street(ax==='v'?[[c+d,a+.5],[c+d,b-.5]]:[[a+.5,c+d],[b-.5,c+d]],w,m||'t')};
+ Z.alley=(ax,c,a,b,w,m)=>{const d=w/2;for(let k=Math.min(a,b);k<Math.max(a,b);k++)for(let j=0;j<w;j++){const i=ax==='v'?at(c+j,k):at(k,c+j);if(i>=0&&!Z.free(i)&&!(res[i]===1&&S.c[i]&48))return null}const o=w<1.5?.2:0,st=Z.street(ax==='v'?[[c+d-o,a+.5],[c+d-o,b-.5]]:[[a+.5,c+d-o],[b-.5,c+d-o]],w,m||'t');if(town||w>1)for(const i of st.cells)S.c[i]&=~16;return st};
  // a paved or beaten court, kept clear
  Z.court=(u0,v0,u1,v1,m)=>each(u0,v0,u1,v1,i=>{if(built[i]||t[i]>=3||S.f[i])return;res[i]=1;keep(i);S.r[i]=0;t[i]=m==='s'?2:1});
  // The square: open paved ground (m 's') or a green ('g'); shape(u,v) may trim it.
@@ -175,7 +180,7 @@ function stParts(Z){const {RG,at,each,put,res,built,keep,R_,fence,edge,town,L,sd
  // A moot hill: a grassy mound with steep sides and a stone or an old tree on top, climbed by a path at each end.
  Z.moot=(dd,bx)=>{const r=R_('moot'),m=[(Z.sq[0]+Z.sq[2])/2,(Z.sq[1]+Z.sq[3])/2],h=cl(hgt(4),3,10),n=Math.ceil(h/2),A=4,B=3,[u0,v0,u1,v1]=(bx||[-U,-V,U,V]).map(Math.round);let best=null;
   for(const ax of [0,1]){const X=ax?B+1:A+n+1,Y=ax?A+n+1:B+1;for(let v=v0+Y+1;v<v1-Y;v++)for(let u=u0+X+1;u<u1-X;u++){let ok=1,lo=99,hi=-99;for(let b=-Y;b<=Y&&ok;b+=1)for(let a=-X;a<=X;a++){const i=at(u+a,v+b);if(!Z.free(i)){ok=0;break}lo=Math.min(lo,e[i]);hi=Math.max(hi,e[i])}if(!ok||hi-lo>2)continue;const sc=Math.abs(Math.hypot(u-m[0],v-m[1])-dd)+8*hash(u>>2,v>>2,sd+834);if(!best||sc<best[0])best=[sc,u,v,ax,lo]}}
-  if(!best||best[0]>14)return null;const [,u,v,ax,lo]=best,X=ax?B+1:A+n+1,Y=ax?A+n+1:B+1;each(u-X,v-Y,u+X+1,v+Y+1,(i,a,b)=>{const p=ax?b-v:a-u,q=ax?a-u:b-v,d=Math.hypot(p/(A+.4),q/(B+.35)),top=lo+h;keep(i);if(d<=1){e[i]=top;t[i]=0;S.r[i]=0;res[i]=2}else if(Math.abs(q)<=1&&Math.abs(p)>=A){e[i]=Math.max(lo,Math.round(top-(Math.abs(p)-A)*2));res[i]=1;S.r[i]=0;S.c[i]|=16}});
+  if(!best||best[0]>14)return null;const [,u,v,ax,lo]=best,X=ax?B+1:A+n+1,Y=ax?A+n+1:B+1;each(u-X,v-Y,u+X+1,v+Y+1,(i,a,b)=>{const p=ax?b-v:a-u,q=ax?a-u:b-v,d=Math.hypot(p/(A+.4),q/(B+.35)),top=lo+h;keep(i);if(d<=1){e[i]=top;t[i]=0;S.r[i]=0;res[i]=2}else if(d<1.3&&!(Math.abs(q)<=1&&Math.abs(p)>=A)){res[i]=1}else if(Math.abs(q)<=1&&Math.abs(p)>=A){e[i]=Math.max(lo,Math.round(top-(Math.abs(p)-A)*2));res[i]=1;S.r[i]=0;if(!q)S.c[i]|=16}});
   // from the foot of each path to whatever way is nearest
   for(const sg of [-1,1]){const f=[u+(ax?0:sg*(A+n)),v+(ax?sg*(A+n):0)];let b=null;each(f[0]-13,f[1]-13,f[0]+14,f[1]+14,(i,a,c)=>{if(!(S.c[i]&32)||t[i]>=3)return;const d=Math.hypot(a-f[0],c-f[1])+((ax?c-f[1]:a-f[0])*sg<-1?6:0);if(!b||d<b[0])b=[d,a,c]});if(b){let clear=1;const L_=Math.ceil(b[0]*2);for(let k=1;k<L_;k++){const i=at(Math.floor(f[0]+(b[1]-f[0])*k/L_+.5),Math.floor(f[1]+(b[2]-f[1])*k/L_+.5));if(i<0||built[i]||t[i]>=3||S.f[i]||e[i]>lo+2)clear=0}if(clear)Z.street([[f[0]+.5,f[1]+.5],[b[1]+.5,b[2]+.5]],1,'t')}}
   r()<.55?put(r,'Q',u+.5,v+.5,{s:1.3,v:0}):put(r,'t',u+.5,v+.5,{s:1.5});for(let k=0;k<3;k++){const a=r()*6.283;put(r,k?'r':'l',u+.5+Math.cos(a)*(ax?2:3),v+.5+Math.sin(a)*(ax?3:2),k?{s:.8+.4*r()}:{s:.8,...(([x1,y1])=>({x1,y1}))(Z.P(u+1.8+Math.cos(a)*(ax?2:3),v+.5+Math.sin(a)*(ax?3:2)))})}return Z.mt={u,v}};
@@ -230,6 +235,17 @@ function stParts(Z){const {RG,at,each,put,res,built,keep,R_,fence,edge,town,L,sd
 // wide behind a parapet, round towers at the corners and along the sides, a gate between two towers wherever a street
 // goes through, a small door where a path does, and on a flank one stretch in ruin. It stops at water and at whatever
 // was built before it. Everything inside is left as it was. The pieces are drawn from the outline like a castle's (07b).
+// Steps that climb more than 22 ft in one square are made longer: more rows are built out in front of them, or cut back into
+// the higher ground when there is no room in front, so that each row climbs its share.
+function longSteps(){const {e,t}=S,key=(x,y)=>y*W+x,M=new Map(ST.filter(s=>!s.k&&!s.bid).map(s=>[key(s.x,s.y),s])),any=new Set(ST.map(s=>key(s.x,s.y))),done=new Set();
+ for(const s of [...M.values()]){const i=key(s.x,s.y);if(done.has(i))continue;const dx=SDX[s.d],dy=SDY[s.d],rise=q=>{const X=q.x+dx,Y=q.y+dy;return X<0||Y<0||X>=W||Y>=H||any.has(key(X,Y))?0:e[key(X,Y)]-e[key(q.x,q.y)]},R=rise(s);if(R<=9)continue;
+  const band=[s];for(const g of [1,-1])for(let k=1;;k++){const q=M.get(key(s.x-dy*g*k,s.y+dx*g*k));if(!q||q.d!==s.d||Math.abs(rise(q)-R)>1||e[key(q.x,q.y)]!==e[i])break;band.push(q)}
+  for(const q of band)done.add(key(q.x,q.y));const n=Math.ceil(R/8),e0=e[i],
+   ok=(x,y,h)=>{if(x<1||y<1||x>=W-1||y>=H-1)return false;const j=key(x,y);return t[j]<3&&!S.f[j]&&!any.has(j)&&!bldAtXY(x,y)&&Math.abs(e[j]-h)<=1},
+   rows=(g,h,a,b)=>band.every(q=>{for(let k=a;k<=b;k++)if(!ok(q.x+dx*g*k,q.y+dy*g*k,h))return false;return true}),
+   out=rows(-1,e0,1,n),into=!out&&rows(1,e0+R,1,n);if(!out&&!into)continue;
+  const lay=new Set();for(const q of band){const bx=q.x-(out?dx*(n-1):0),by=q.y-(out?dy*(n-1):0);for(let k=0;k<n;k++){const x=bx+dx*k,y=by+dy*k,j=key(x,y);e[j]=e0+Math.round(R*k/n);if(!any.has(j)){const c={x,y,d:s.d};ST.push(c);GEN.st.push(c);any.add(j);done.add(j)}S.r[j]=0;lay.add(j)}}
+  PR=PR.filter(p=>!p.g||p.bid||!lay.has((p.y|0)*W+(p.x|0)))}}
 function stWall(Z,V,o){o=o||{};const {at,P,R_,res,built,keep,loc}=Z,{e,t}=S,G=cRing(V),r=R_('wall'),N=W*H,role=new Int8Array(N),tid=new Int16Array(N).fill(-1),st=new Int16Array(N).fill(-1),pcs=[],TW=[],own=o.own||(()=>false),xs=V.map(p=>p[0]),ys=V.map(p=>p[1]),B=[Math.min(...xs)-3,Math.min(...ys)-3,Math.max(...xs)+3,Math.max(...ys)+3];
  const ok=i=>i>=0&&t[i]<3&&!S.f[i]&&!built[i]&&!own(i),each=f=>{for(let v=B[1];v<B[3];v++)for(let u=B[0];u<B[2];u++){const i=at(u,v);if(i>=0)f(i,u,v)}};
  each((i,u,v)=>{if(inPg(G.O,u+.5,v+.5))role[i]=inPg(G.I,u+.5,v+.5)?1:2});each(i=>{if(role[i]===2&&!ok(i))role[i]=0});
@@ -271,13 +287,13 @@ function stWall(Z,V,o){o=o||{};const {at,P,R_,res,built,keep,loc}=Z,{e,t}=S,G=cR
  {const G2=new Map();for(const q of gl){const k=q[0]+(q[0]==='h'?q[2]:q[1]);(G2.get(k)||G2.set(k,[]).get(k)).push(q)}for(const l of G2.values()){l.sort((a,b)=>a[1]-b[1]||a[2]-b[2]);let k=0;l.forEach((q,n)=>{if(n&&Math.abs(q[1]-l[n-1][1])+Math.abs(q[2]-l[n-1][2])>1)k=0;pu(...q,k++%2?14:6)})}}
  // stairs up from inside: one or two to every stretch that can be walked
  {const comp=new Int16Array(N).fill(-1),cs=[];each(i=>{if((role[i]!==2&&role[i]!==3)||comp[i]>=0)return;const q=[i];comp[i]=cs.length;for(let k=0;k<q.length;k++){const x=q[k]%W,y=q[k]/W|0;for(const [dx,dy] of D){const j=q[k]+dx+dy*W;if(comp[j]>=0||(role[j]!==2&&role[j]!==3)||Math.abs(e[j]-e[q[k]])>=CLF)continue;const w=dx?S.vw[y*(W+1)+Math.max(x,x+dx)]:S.hw[Math.max(y,y+dy)*W+x];if(w&&!(w&4))continue;comp[j]=cs.length;q.push(j)}}cs.push(q)});
-  for(const q of cs){const c=[];for(const ty of [2,3]){if(c.length)break;for(const i of q){if(role[i]!==ty)continue;for(const [dx,dy] of D){const j=i+dx+dy*W,j2=j+dx+dy*W;if(role[j]!==1||role[j2]!==1||built[j]||built[j2]||t[j]>=3||t[j2]>=3||S.f[j]||S.f[j2]||Math.abs(e[j]-e[j2])>=CLF||ST.some(s=>s.x===j%W&&s.y===(j/W|0)))continue;c.push([j,sdir(-dx,-dy),D.filter(([a,b])=>role[j+a+b*W]===ty)])}}}
+  for(const q of cs){const c=[],hi=[];for(const ty of [2,3]){if(c.length)break;for(const i of q){if(role[i]!==ty)continue;for(const [dx,dy] of D){const j=i+dx+dy*W,j2=j+dx+dy*W;if(role[j]!==1||role[j2]!==1||built[j]||built[j2]||t[j]>=3||t[j2]>=3||S.f[j]||S.f[j2]||Math.abs(e[j]-e[j2])>=CLF||ST.some(s=>s.x===j%W&&s.y===(j/W|0)))continue;(e[i]-e[j]>9?hi:c).push([j,sdir(-dx,-dy),D.filter(([a,b])=>role[j+a+b*W]===ty)])}}}
    const got=[];for(let k=0;k<(q.length>26?2:1)&&c.length;k++){let b=null;for(const m of c){const x=m[0]%W,y=m[0]/W|0,d=got.length?Math.min(...got.map(j=>Math.hypot(j%W-x,(j/W|0)-y))):0;if(got.length&&d<9)continue;const gd=Math.min(20,...gates.map(z=>{const p=P(...eAt(z.g,z.a));return Math.abs(Math.hypot(p[0]-x,p[1]-y)-6)})),sc=-gd+Math.min(d,16)+2*hash(x,y,Z.sd+819);if(!b||sc>b[0])b=[sc,m]}if(!b)break;const [j,d,n]=b[1],s={x:j%W,y:j/W|0,d};got.push(j);if(n.length>1){const a=n.reduce((v,p)=>[v[0]+p[0],v[1]+p[1]],[0,0]),w=Math.atan2(a[1],a[0]),h=Math.atan2(SDY[d],SDX[d]);s.ra=+Math.atan2(Math.sin(w-h),Math.cos(w-h)).toFixed(3)}ST.push(s);GEN.st.push(s);PR=PR.filter(p=>p.bid||(p.y|0)*W+(p.x|0)!==j);res[j]=1;keep(j)}
    if(!got.length)for(const i of q)Z.lost=(Z.lost||0)+1}}
  const out=c=>{let b=-1;for(const i of c){const x=i%W,y=i/W|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(role[j]<2&&!S.f[j]&&(b<0||e[j]<e[b]))b=j}}return b};
  for(const p of pcs){if(!p.c.length)continue;const oI=out(p.c);if(oI<0)continue;const {g}=p,q=g.diag?.13:0,sa=p.a-(p.fa?q:0),sb=p.b+(p.fb?q:0),oA=p.a<=0?g.a:eAt(g,sa),oB=p.b>=g.l?g.b:eAt(g,sb),iB=p.b>=g.l?g.c:eAt(g,sb,g.w),iA=p.a<=0?g.d:eAt(g,sa,g.w);woAdd('w',[oA,oB,iB,iA].map(q=>P(...q)),[1,p.fb,2,p.fa],p.c,oI)}
  for(const T of TW){const oI=out(T.c);if(oI>=0)woAdd('t',T.P.map(q=>P(...q)),T.P.map(()=>1),T.c,oI)}
- woSeal(set);return{gates,TW,pcs}}
+ woSeal(set);return{gates,TW,pcs,fell:o.fell}}
 // ===== the plans =====
 // Where a settlement stands. Flat: levelled where the buildings are, the lie of the land kept outside. On a hill (Z.hill)
 // it rises in terraces: lips are the places along axis ax where the ground steps up, dir the way it climbs. Toward the ends of
@@ -326,7 +342,7 @@ PLANS.crossing=Z=>{const {U,V,k,r,town}=Z,q=n=>Math.round(n*k),h=Z.hill,Cu=Math.
   else{Z.block(-Cu,-10,west-1,-1,{s:[0,0,1,0],alley:0,want:['store']});Z.block(-Cu,2,west-1,11,{s:[1,0,0,0],alley:0})}}
  else{const n=Z.nh;Z.rowsV(sq[2],Cu,two?Math.ceil(n*.6):n,['smithy']);Z.rowsV(west-1,-Cu,Math.ceil(n*(two?.8:.45)),[]);Z.row({ax:'v',a:Math.round(lv*.3),b:lv,f0:s1+2,n:1,max:2,z:()=>1.4});Z.row({ax:'u',a:s1,b:Math.round(bu+hw+5),f0:fv-f*2,n:-f,max:2,z:()=>1.4,kinds:['cottage','store','cottage']})}
  Z.well((sq[0]+sq[2])/2+.5,(sq[1]+sq[3])/2+(town?1:-.5));if(town)Z.stalls(sq[0]+3,sq[1]+1,sq[2],sq[3]-.5,q(4));else Z.green();
- Z.banks(c,()=>hw);Z.box=town?[west-16,-q(24),Cu,q(24)]:[west-14,-q(14),Cu,q(14)];return{church:!!Z.ch,moot:!!Z.mt,inn:!!inn}};
+ Z.banks(c,()=>hw);Z.box=town?[west-16,-q(24),Cu,q(24)]:[west-14,-q(14),Cu,q(14)];return{two,church:!!Z.ch,moot:!!Z.mt,inn:!!inn}};
 PLANS.crossroads=Z=>{const {U,V,k,r,town}=Z,q=n=>Math.round(n*k),h=Z.hill,Cu=Math.min(U-3,q(town?29:26)),Cv=Math.min(V-3,q(town?23:20)),mw=town?3:2,m=town?'s':'d',v0=town?.5:0,o1=.5*(mw%2),of=Math.round(q(town?1+6*r():1+6*r()))*(r()<.5?-1:1),dn=[-3,-1,0,1,3][Math.floor(r()*5)],nu=-of,su=of+1,sqw=town?q(6.5)+Math.abs(of)*.6:5+Math.abs(of)*.4,sq=[Math.round(-sqw),(town?-5:-4)+dn,Math.round(sqw)+1,(town?6:5)+dn],
   lN=-q(town?15+3*r():12+4*r())+Math.min(0,dn),lS=q(town?15+3*r():14+5*r())+Math.max(0,dn);
  stSite(Z,Cu,Cv,'v',-1,h?[[sq[3]+q(town?10:9),sq[1]-(town?9:7)],[sq[1]-7,lN-q(3)],[sq[3]+q(9),lS+q(3)],[sq[1]-(town?9:7)]][Math.floor(r()*4)]:[]);Z.square(...sq,town?'s':'g',town?null:(u,v)=>Math.hypot((u-.5)/(sq[2]-sq[0]),(v-.5-dn)/(sq[3]-sq[1]))<.54);
@@ -431,7 +447,7 @@ PLANS.harbour=Z=>{const {U,V,k,r}=Z,q=n=>Math.round(n*k),b=Z.base=2,scn=Z.sc==='
  Z.ch=Z.churchAt(q(15),true,[s3-10,lN-13,s4+10,st-1]);Z.quart=(u,v)=>v<lN-1?'poor':Math.abs(u-mu)<q(12)?'rich':'craft';
  Z.block(s3+1,lN+1,mu,st-1,{s:[3,2,1,2],want:['shop','manor'],d:8});Z.block(mu+2,lN+1,s4-1,st-1,{s:[3,2,1,2],want:['shop','guard'],d:8});Z.block(-Cu,lN+1,s3-2,st-1,{s:[3,2,1,0],want:['smithy']});Z.block(s4+2,lN+1,Cu,st-1,{s:[3,0,1,2]});Z.block(s3-q(3),lN-10,s4+q(3),lN-1,{s:[0,0,3,0],alley:0});
  Z.stalls(sq[0]+1.5,sq[1]+3.5,sq[2]-1,sq[3]-.5,q(6));Z.well(mu-2,st+1.8);Z.cargo(qa+3,qb-3,wv+.2,vs-1.6,bs?6:scn?9:6);{const cr=Z.R_('cranes');for(let j=0;j<(scn?2:1);j++){const u=mu+(j?-1:1)*q(8+5*cr());if(u>qa+2&&u<qb-2)Z.crane(u,vs-1.1,2,3.2)}}
- Z.box=[-Cu,lN-9,Cu,wv];return{church:!!Z.ch,moot:!!Z.mt}};
+ Z.box=[-Cu,lN-9,Cu,wv];return{beach:!!bs,church:!!Z.ch,moot:!!Z.mt}};
 PLANS.quay=PLANS.harbour;
 // Where a river meets the sea: a quay on each bank and one bridge between them, boats moored in the stream.
 PLANS.river=Z=>{const {U,V,k,r}=Z,q=n=>Math.round(n*k),b=Z.base=2,vs=Math.min(V-8,q(7+4*r())),Cu=Math.min(U-2,q(34)),ur=q(-10+20*r()),hw=3.4+1.4*r(),c=v=>ur+.5+(vn(v*.05,4,Z.sd+826)-.5)*q(12)*sm(0,18,-v-6),v0=-q(7)+.5,bank=3,f=u=>vs+(vn(u*.07,3,Z.sd+825)-.5)*3*sm(q(18),q(26),Math.abs(u-ur)),lN=-q(21);
@@ -490,7 +506,7 @@ PLANS.cliff=Z=>{const {U,V,k,r}=Z,q=n=>Math.round(n*k),b=Z.base=2,vs=Math.min(V-
  const cu=mu+rp*q(5);Z.each(-Cu,lip-3,Cu,lip+2,(i,u,v)=>{const j=Z.at(u,v+1);if(j>=0&&S.e[i]-S.e[j]>=CLF&&!(S.c[i]&48)&&Math.abs(u-cu)>1.5)Z.edge(u,v,2,3)});Z.crane(cu,lip-1.2,2,3.4);
  Z.ch=Z.churchAt(q(15),true,[-Cu,bk-8,Cu,Math.floor(st)-1]);Z.quart=(u,v)=>v<st-9?'poor':'rich';const s0=Math.floor(st)-1;Z.block(mu-q(7),bk,mu+q(9),s0-3,{s:[0,2,1,2],want:['manor','shop','shop'],d:9});Z.block(-Cu,bk,mu-q(9)-1,s0,{s:[0,2,1,0],want:['smithy','shop']});Z.block(mu+q(10)+1,bk,Cu,s0,{s:[0,0,1,2],want:['shop','guard']});
  for(const [a,b2] of [[sq[2],Cu],[sq[0],-Cu]])Z.row({ax:'u',a,b:b2,f0:Math.floor(st)+2,n:1,dmax:Math.max(4,lip-Math.floor(st)-3),kinds:['cottage','house'],z:()=>1.2});
- Z.stalls(sq[0]+1,sq[1]+1,sq[2]-1,st-1.5,q(4));Z.well(mu-3,lip-3);Z.cargo(qa+3,qb-3,wv+.2,vs-1.6,bch?5:8);Z.box=[-Cu,bk,Cu,lip-1];return{church:!!Z.ch,moot:!!Z.mt}};
+ Z.stalls(sq[0]+1,sq[1]+1,sq[2]-1,st-1.5,q(4));Z.well(mu-3,lip-3);Z.cargo(qa+3,qb-3,wv+.2,vs-1.6,bch?5:8);Z.box=[-Cu,bk,Cu,lip-1];return{beach:bch,church:!!Z.ch,moot:!!Z.mt}};
 // ----- a crossroads in open country -----
 // a few houses where roads meet: rows are short, gardens big, fields come close
 const crossHouses=(Z,l)=>{for(const [ax,a,b,f0,n,max,want] of l)Z.row({ax,a,b,f0,n,max,want:want||[],z:()=>1.4,gap:(z,r)=>2+Math.floor(r()*3)})};
@@ -536,7 +552,11 @@ PLANS.sunken=Z=>{const {U,V,k,r,L}=Z,q=n=>Math.round(n*k),Cu=Math.min(U-3,q(26))
 // ===== build one =====
 // plans that fit across the map as well as along it
 const TURNS={crossing:1,crossroads:1,mill:1,four:1,stagger:1,fork:1,sunken:1};
-function settle(RG,sd,sc,o){const L=LAY,why=layOf(sc),{e}=S,Z=stParts(stKit(RG,sd,{...o,turn:TURNS[why]&&rngOf(sd,'set:turn')()<.5})),tier=tierN(),town=o.town;
+// Plans that need more room than a part of a combined map or an outlined region may have give way to one that fits.
+const ST_SMALL={mill:'crossroads',gate:'market'};
+// So do plans with a river, a sea or a hill of their own when the other scene of a blend has brought one (LAY.wet).
+const ST_WET=(w,town)=>['crossing','mill','mine','harbour'].includes(w)?town?'market':'crossroads':w;
+function settle(RG,sd,sc,o){const L=LAY,rm=stRoom(RG,L),w0=layOf(sc),w1=L.wet&&!o.sea&&!LAYF?ST_WET(w0,o.town):w0,why=Math.min(rm.rx,rm.ry)<21&&!LAYF?ST_SMALL[w1]||w1:w1,{e}=S,Z=stParts(stKit(RG,sd,{...o,turn:TURNS[why]&&rngOf(sd,'set:turn')()<.5})),tier=tierN(),town=o.town;
  Z.why=why;Z.sc=sc;Z.hill=o.hill&&hK()>=.13;Z.k=cl(Math.min(Math.max(Z.U0,Z.V0)/39,Math.min(Z.U0,Z.V0)/29),.5,1.35)*[0,.86,1,1.1][tier];Z.r=Z.R_('plan');Z.walled=town&&tier===3&&Math.max(Z.U,Z.V)>=30&&Math.min(Z.U,Z.V)>=22&&['market','crossing','crossroads','harbour'].includes(why);if(Z.walled)Z.k*=.88;Z.nh=Math.round([0,6,9,12][tier]*cl(Z.k,.6,1.3));Z.base=Math.max(2,e[cl(Math.round(L.cy),0,H-1)*W+cl(Math.round(L.cx),0,W-1)]);
  // rows on both sides of a village street that runs along u at v, from a to b
  Z.rowsV=(a,b,n,want)=>{const h=town?2:1,z=c=>cl(Math.abs(c-a)/9+.2,0,2),n1=Math.ceil(n/2);Z.row({ax:'u',a,b,f0:c=>Math.floor(Z.mv(c))-h,n:-1,max:n1,want,z});Z.row({ax:'u',a,b,f0:c=>Math.floor(Z.mv(c))+h,n:1,max:n-n1,want,z})};
@@ -546,13 +566,22 @@ function settle(RG,sd,sc,o){const L=LAY,why=layOf(sc),{e}=S,Z=stParts(stKit(RG,s
  Z.green=()=>{const r=Z.R_('green'),[a,b,c,d]=Z.sq,mu=(a+c)/2,mv=(b+d)/2;const x=mu+(r()-.5)*(c-a)*.6,y=mv+(r()-.5)*(d-b)*.6;put_('l',x,y);function put_(ty,x,y){const [x1,y1]=Z.P(x+1.4,y);Z.put(r,ty,x,y,{s:.8,x1,y1})}};
  // a wall round the town at Set piece: corners cut by different amounts; a side laid along water is left to the water
  Z.ring=(u0,v0,u1,v1,own)=>{if(!Z.walled)return;const r=Z.R_('ring'),c=()=>4+Math.floor(r()*r()*8),a=c(),b=c(),d=c(),g=c();Z.wl=stWall(Z,[[u0+a,v0],[u1-b,v0],[u1,v0+b],[u1,v1-d],[u1-d,v1],[u0+g,v1],[u0,v1-g],[u0,v0+a]],{own:own&&(i=>own(...Z.loc(i%W+.5,(i/W|0)+.5)))})};
+ // a part of a combined map can cut a plan down to a few houses: put some more along whatever streets it has
+ Z.infill=()=>{if(!LAY.part)return;let n=0,area=0;for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++)if(inReg(x,y))area++;for(const b of BL)if(b.lr)n++;const want=Math.round((sc==='cross'?5:Z.nh)*cl(area/3600,.35,.75));if(n>=want)return;
+  const r=Z.R_('infill'),C=[],[a,b,c,d]=Z.sq,mu=(a+c)/2,mv=(b+d)/2,str=i=>i>=0&&(S.c[i]&48);Z.each(-Z.U0,-Z.V0,Z.U0,Z.V0,(i,u,v)=>{if(!Z.free(i))return;for(let s=0;s<4;s++){const [du,dv]=[[0,-1],[1,0],[0,1],[-1,0]][s];if(str(Z.at(u+du,v+dv)))C.push([Math.hypot(u-mu,v-mv)+r()*7,u,v,s])}});C.sort((a,b)=>a[0]-b[0]);
+  for(const [,u,v,s] of C){if(n>=want)break;const w=5+Math.floor(r()*3),h=5+Math.floor(r()*2),al=s===0||s===2,wu=al?w:h,hv=al?h:w,o=Math.floor(r()*w),u0=al?u-o:s===3?u:u-h+1,v0=al?(s===0?v:v-h+1):v-o,q=Z.at(u+(s===1?1:s===3?-1:0),v+(s===2?1:s===0?-1:0));
+   if(q<0||!Z.room(u0,v0,wu,hv,s,false,e[q]))continue;const ks=town?['town','shop','house']:['cottage','house','cottage','shop'];Z.bld(ks[Math.floor(r()*ks.length)],u0,v0,wu,hv,s).z=1.4;n++}};
  // a lone tower with two doors, and room to walk round it
- Z.tower=(u,v,n,s)=>{const [x,y]=Z.P(u,v),tw=loneTower(x,y,n,6,...Z.dir(s),1);if(tw)for(const i of tw.c){Z.built[i]=99;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(!Z.res[i+a+b*W])Z.res[i+a+b*W]=1}return tw};
- const f=PLANS[why](Z)||{};if(Z.wl){f.wall=1;f.fell=!!Z.wl.fell}if(Z.hill){const c=new Set();for(const q of Z.streets)for(const i of q.cells)c.add(i);obAttr(()=>bStairs([...c],1));if(town)bMasonry(RG,1)}Z.rails();Z.yards(town?6:9);Z.earth(Z.box,town?.86:Z.sc==='cross'?.5:.6);
+ Z.tower=(u,v,n,s)=>{const [x,y]=Z.P(u,v),tw=loneTower(x,y,n,6,...Z.dir(s),1);if(tw)Z.tw=1;if(tw)for(const i of tw.c){Z.built[i]=99;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(!Z.res[i+a+b*W])Z.res[i+a+b*W]=1}return tw};
+ const f=PLANS[why](Z)||{};
+ // every place has one high spot worth taking
+ if(!Z.ch&&!Z.mt&&!Z.tw&&!f.castle&&Z.moot(13,[-Z.U+5,-Z.V+5,Z.U-5,Z.V-5]))f.moot=true;Z.infill();if(Z.tw)f.tower=1;if(Z.wl){f.wall=1;f.fell=!!Z.wl.fell}if(Z.hill){const c=new Set();for(const q of Z.streets)for(const i of q.cells)c.add(i);obAttr(()=>bStairs([...c],1));if(town)bMasonry(RG,1)}Z.rails();Z.yards(town?6:9);Z.earth(Z.box,town?.86:Z.sc==='cross'?.5:.6);
  bTrees(RG,seedOf(sd,'trees'),town,o.hill,(([x,y])=>({cx:Math.floor(x),cy:Math.floor(y),gr:Math.min(Z.sq[2]-Z.sq[0],Z.sq[3]-Z.sq[1])/2}))(Z.P((Z.sq[0]+Z.sq[2])/2,(Z.sq[1]+Z.sq[3])/2)),Z.streets.flatMap(s=>s.w>1?s.cells:[]).filter(i=>Z.zo(...Z.loc(i%W+.5,(i/W|0)+.5))<(town?1.9:2)),Z.res);Z.wayside();
  // what the land step must leave alone when it puts something on a long bare walk: 2 buildings, 1 ways, works and steps
  {const no=L.no=new Uint8Array(W*H);for(let i=0;i<W*H;i++)no[i]=Z.built[i]?2:Z.res[i]===1||S.c[i]&48?1:0;for(const s of ST)for(let y=-1;y<2;y++)for(let x=-1;x<2;x++){const i=at0(s.x+x,s.y+y);if(i>=0&&!no[i])no[i]=1}}
- woFoot();layNote(sc,why,f)}
+ // nothing loose stands half in a house that was built after it was put down
+ PR=PR.filter(p=>{if(!p.g||p.bid||p.t[0]==='F'||p.t==='t'||p.t==='A')return true;const R=p.t==='C'?1.05:p.t==='l'?.2:propR(p)*.6;for(const [x,y] of p.x1!=null?[[p.x,p.y],[(p.x+p.x1)/2,(p.y+p.y1)/2],[p.x1,p.y1]]:[[p.x,p.y]])for(let k=0;k<8;k++){const i=at0(Math.floor(x+Math.cos(k*.785)*R),Math.floor(y+Math.sin(k*.785)*R));if(i>=0&&S.f[i]&&Z.built[i]>0&&Z.built[i]<98)return false}return true});
+ longSteps();for(const s of ST)GEN.keep.push(s.y*W+s.x);woFoot();layNote(sc,why,f)}
 // A piece of wall counts as standing while it is well above the ground at its foot. Where something built later (a
 // churchyard, a wall run up to it) has raised that square, take the lowest open one beside the piece.
 function woFoot(){const L=GEN.wo||[],own=new Set(L.flatMap(p=>p.c));for(const p of L){if(p.k==='r'||p.k==='p'||S.e[p.c[0]]-S.e[p.o]>=CLF)continue;let b=-1;for(const i of p.c){const x=i%W,y=i/W|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const j=at0(x+dx,y+dy);if(j>=0&&!own.has(j)&&!S.f[j]&&(b<0||S.e[j]<S.e[b]))b=j}}if(b>=0)p.o=b}}
