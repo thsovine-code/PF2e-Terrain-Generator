@@ -2,7 +2,7 @@
 // Tents, carts, crates, barrels and fire pits for camps; giant ribcages, monster skulls and scattered bones for boneyards.
 // Inked vectors in the map's style, shaded from the sun direction, rotated by p.a (radians), casting shadows like other props.
 const CAMP='TCXBFRKOGYWVEANQ',isCamp=p=>p.t.length===1&&CAMP.indexOf(p.t)>=0,
- campR=p=>p.s*(p.t==='Q'?[.42,1,.65,.4,1][p.v|0]||.42:{T:1.5,C:1.3,X:.38,B:.3,F:.55,R:2.4,K:1.3,O:.45,G:.35,Y:.5,W:3.2,V:1.1,E:.55,A:1.15,N:.32}[p.t]||.4),
+ campR=p=>p.s*(p.t==='Q'?[.42,1,.65,.4,1,.5][p.v|0]||.42:p.t==='O'&&p.v?[0,.5,1.1][p.v]:{T:1.5,C:1.3,X:.38,B:.3,F:.55,R:2.4,K:1.3,O:.45,G:.35,Y:.5,W:3.2,V:1.1,E:.55,A:1.15,N:.32}[p.t]||.4),
  BONE=['#ebe2cb','#c2b190'],
  litC=(col,f,lk)=>f>0?mixH(col,'#fff8e6',Math.min(.5,f*(.12+.3*lk))):mixH(col,'#000000',Math.min(.5,-f*(.1+.28*lk)));
 // Ribs of a giant ribcage in the prop's own frame (spine along y, head toward -y): [x0,y0,cx,cy,x1,y1,w0,w1] each.
@@ -106,6 +106,10 @@ function campArt(c,p,z,ox,oy,lx,ly,lk){const a=p.a||0,ca=Math.cos(a),sa=Math.sin
   c.beginPath();for(let k=0;k<=10;k++){const x=-.5+k*.1,y=.36+(k%2?.022:-.022);k?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
   c.globalAlpha=.6;c.beginPath();c.moveTo(.18,.62);c.lineTo(.3,.78);c.lineTo(.26,.93);c.lineTo(.38,1.0);c.moveTo(-.2,-.62);c.lineTo(-.14,-.8);c.lineTo(-.19,-.92);c.stroke();
   if(win){c.globalAlpha=.55;c.fillStyle='#ffffff';c.beginPath();c.ellipse(Lx*.2,.45+Ly*.2,.42,.36,0,0,7);c.fill()}c.globalAlpha=1;c.restore()}
+ else if(t==='O'&&p.v===1){// one bone of a great spine from above, the spine running along y: its body, two wings, the crest down the middle
+  const P=new Path2D();P.ellipse(0,0,.27,.33,0,0,7);for(const s of [-1,1]){P.moveTo(s*.2,-.16);P.quadraticCurveTo(s*.6,-.14,s*.86,.12);P.quadraticCurveTo(s*.8,.24,s*.6,.14);P.quadraticCurveTo(s*.4,.12,s*.2,.18);P.closePath()}c.lineWidth=ow*1.8;c.strokeStyle=ink;c.lineJoin='round';c.stroke(P);shapeLit(P,BONE[1],BONE[0],.05);c.lineCap='round';c.lineWidth=.12;c.strokeStyle=BONE[1];ln(0,-.2,0,.38);c.lineWidth=.05;c.strokeStyle='rgba(255,250,235,.6)';ln(Lx*.03,-.18+Ly*.03,Lx*.03,.34)}
+ else if(t==='O'&&p.v===2){// one great leg bone, along y
+  const P=new Path2D();boneCurve(P,0,-.95,.07*(rg(1)<.5?-1:1),0,0,.95,.13,.15);for(const s of [-1,1])for(const d of [-1,1]){P.moveTo(d*.12+.17,s*.96);P.arc(d*.12,s*.96,.17,0,7)}c.lineWidth=ow*1.8;c.strokeStyle=ink;c.stroke(P);shapeLit(P,BONE[1],BONE[0],.05)}
  else if(t==='O'){// a few scattered long bones
   const P=new Path2D(),n=3+Math.floor(rg(1)*3);for(let k=0;k<n;k++){const an=rg(k+10)*6.283,d=rg(k+20)*.34,X=Math.cos(an)*d,Y=Math.sin(an)*d,o=rg(k+30)*6.283,L=.13+.12*rg(k+40),ux=Math.cos(o)*L,uy=Math.sin(o)*L,nx=-uy/L*.035,ny=ux/L*.035;
    boneCurve(P,X-ux,Y-uy,X,Y,X+ux,Y+uy,.032,.032);for(const sg of [-1,1])for(const sd of [-1,1]){const ex=X+sg*ux*1.02+sd*nx,ey=Y+sg*uy*1.02+sd*ny;P.moveTo(ex+.042,ey);P.arc(ex,ey,.042,0,7)}}
@@ -188,6 +192,8 @@ function campArt(c,p,z,ox,oy,lx,ly,lk){const a=p.a||0,ca=Math.cos(a),sa=Math.sin
   c.beginPath();c.rect(-s0,-s0,2*s0,2*s0);c.lineWidth=ow*1.5;c.strokeStyle=ink;c.stroke();
   c.beginPath();c.arc(0,0,.07,0,7);c.fillStyle=litC(st,.5,lk);c.fill();c.lineWidth=ow;c.stroke();
   if(win){c.globalAlpha=.7;c.fillStyle='#ffffff';poly([[-s0*.8,-s0*.8],[s0*.8,-s0*.8],[s0*.8,s0*.8],[-s0*.8,s0*.8]]);c.fill();c.globalAlpha=1}}
+ else if(t==='Q'&&p.v===5){// a squared block of quarried stone, one face lit, drill marks along an edge
+  const w=.46,h=.34,cs=(PC[T.kind]||PC.m).rk;c.beginPath();c.rect(-w,-h,2*w,2*h);c.fillStyle=cs[1];c.fill();c.lineWidth=ow*1.7;c.strokeStyle=ink;c.lineJoin='round';c.stroke();c.fillStyle=cs[0];c.beginPath();c.moveTo(-w,h);c.lineTo(w,h);c.lineTo(w,-h);c.lineTo(w-.09,-h+.09);c.lineTo(w-.09,h-.09);c.lineTo(-w+.09,h-.09);c.closePath();c.fill();c.strokeStyle='rgba(255,252,240,.5)';c.lineWidth=ow;ln(-w+.05,-h+.05,w-.12,-h+.05);ln(-w+.05,-h+.05,-w+.05,h-.12);c.strokeStyle=`rgba(${th.sh},.45)`;c.lineWidth=ow*.9;for(let k=0;k<4;k++){const x=-w+.18+k*.2;ln(x,-h+.02,x,-h+.14)}ln(-w*.3,-h*.1+.1*rg(3),w*.35,h*.25)}
  else if(t==='Q'&&p.v>2){// a column: 3 what stands of it, from above; 4 fallen along y, its drums a little apart
   const st=mixX('#cfc7b4',(PC[T.kind]||PC.m).rk[0],.35),lit=litC(win?'#eef1f4':st,.4,lk),dk=litC(st,-.35,lk);
   if(p.v===3){c.beginPath();c.rect(-.36,-.36,.72,.72);c.fillStyle=dk;c.fill();c.lineWidth=ow*1.4;c.strokeStyle=ink;c.stroke();const F=new Path2D();F.arc(0,0,.29,0,6.3);shapeLit(F,dk,lit,-.05);c.lineWidth=ow*1.6;c.stroke(F);
@@ -219,6 +225,7 @@ function campOcc(p,solid){const a=p.a||0,ca=Math.cos(a),sa=Math.sin(a),s=p.s,t=p
  else if(t==='X')box(-.25,.25,-.25,.25,hash(p.sd,2,91)<.3?1.5:.9);
  else if(t==='B'){const [x,y]=W2(0,0);solid(x,y,.28*s,1.1)}
  else if(t==='K')box(-.5,.5,-1.1,.9,1.1);
+ else if(t==='O'&&p.v===2)box(-.12,.12,-.95,.95,.35);else if(t==='O'&&p.v===1)solid(...W2(0,0),.25*s,.5);
  else if(t==='R'){for(const q of ribGeo(p))for(let k=0;k<=8;k++){const tt=k/8,A=(1-tt)*(1-tt),B=2*(1-tt)*tt,C2=tt*tt,[x,y]=W2(A*q[0]+B*q[2]+C2*q[4],A*q[1]+B*q[3]+C2*q[5]);solid(x,y,.12*s,2.4-1.2*tt)}
   for(let v=-2.2;v<=2.2;v+=.3){const [x,y]=W2(0,v);solid(x,y,.18*s,.6)}}
  else if(t==='G'){if(p.v===3)box(-.4,.4,-.4,.4,(u,v)=>.6+5.5*(1-Math.max(Math.abs(u),Math.abs(v))/.45));else{const [x,y]=W2(0,-.3);solid(x,y,.2*s,1.3)}}
@@ -228,7 +235,7 @@ function campOcc(p,solid){const a=p.a||0,ca=Math.cos(a),sa=Math.sin(a),s=p.s,t=p
  else if(t==='W')box(-1.3,1.3,-3,2.3,(u,v)=>v<-2.2?1.6:2.2);
  else if(t==='A')box(-.35,.35,-1,1,.5);
  else if(t==='N'){const [x,y]=W2(0,0);solid(x,y,.26*s,2.2)}
- else if(t==='Q'){const v=p.v||0;if(v===0){for(const u of [-.22,0,.22]){const [x,y]=W2(u,0);solid(x,y,.2*s,4)}}else if(v===1)box(-.25,.25,-.9,.9,.7);else if(v===3)solid(...W2(0,0),.3*s,3.2);else if(v===4)box(-.2,.2,-.9,.9,.6);else box(-.5,.5,-.3,.3,.6)}}
+ else if(t==='Q'){const v=p.v||0;if(v===0){for(const u of [-.22,0,.22]){const [x,y]=W2(u,0);solid(x,y,.2*s,4)}}else if(v===1)box(-.25,.25,-.9,.9,.7);else if(v===3)solid(...W2(0,0),.3*s,3.2);else if(v===5)box(-.44,.44,-.32,.32,.9);else if(v===4)box(-.2,.2,-.9,.9,.6);else box(-.5,.5,-.3,.3,.6)}}
 // Fire light at dusk and night: a warm pool round each fire pit, drawn after the colour grade so it stays bright.
 function drawGlow(c,z,ox,oy,x0,y0,x1,y1){const t=$('#tod').value;if(t==='d')return;const L=PR.filter(p=>(p.t==='F'||p.t==='N'||p.t==='Fh'||p.t==='Fg')&&p.x>x0-6&&p.x<x1+6&&p.y>y0-6&&p.y<y1+6&&!(p.bid&&bRoofed(p.bid)));if(!L.length)return;const k=t==='n'?1:.6;c.save();c.globalCompositeOperation='screen';
  for(const p of L){const X=ox+p.x*z,Y=oy+p.y*z,R=z*(p.t==='F'?4.5:p.t==='N'?2.2:2.6)*p.s,g=c.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(255,196,120,${.6*k})`);g.addColorStop(.2,`rgba(255,160,80,${.32*k})`);g.addColorStop(.55,`rgba(255,130,60,${.1*k})`);g.addColorStop(1,'rgba(255,120,40,0)');c.fillStyle=g;c.fillRect(X-R,Y-R,2*R,2*R)}

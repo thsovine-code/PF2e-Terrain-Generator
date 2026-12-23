@@ -132,3 +132,125 @@ SCF.grave=(RG,sd,am)=>{const Z=bKit(RG,sd,'grave'),kind=layOf('grave'),r=Z.R_('p
   const ga=Z.gate(yard,g,0,Math.round(yv)-1,2),gb=Z.gate(yard,-g,0,Math.round(yv)-1,2),gs=Z.gate(yard,0,s1,Math.round(u0-g*hw*.4),1),gt=Z.gate(yard,0,-s1,Math.round(u0+g*hw*.5),1);for(const G of [ga,gb])lane([[u0+(G===ga?g:-g)*(hw-2),yv],G.o,G.far(6),[(G===ga?g:-g)*(U+4),yv+(r()-.5)*V*.7]],3,'s');for(const G of [gs,gt])if(G)lane([G.o,G.far(4),[G.far(4)[0]+(r()-.5)*24,Math.sign(G.o[1]-yv)*(V+4)]],1);
   Z.ring(yard,3,{gates:[ga,gb,gs,gt],skip:(u,v)=>vn(u*.16,v*.16,sd+708)>.71,low:(u,v)=>vn(u*.16,v*.16,sd+708)>.64});for(let j=0;j<7;j++)yew(u0+(w_()*2-1)*hw*.9,yv+(w_()<.5?-1:1)*(6+5*w_())*q,1);
   Z.over(w_,(u,v)=>Math.abs(u-u0)<hw&&Math.abs(v-yv)>3?.4:0,8);Z.done('avenue',[u0,yv,Rc*.9],{},(u,v,i)=>yard[i])}};
+// Stone circle
+//   ring    an open ring on a low rise, a stone or two down, long barrows round about
+//   henge   the ring inside a ditch and bank, two causeways through; the bank looks down on everything inside it
+//   knoll   the ring on a steep knoll, an avenue of paired stones climbing the one gentle side
+//   stream  a stream has eaten into the ring: the bank has slipped and part of the circle lies in the water
+LAYOUTS.circle=['ring','henge','knoll','stream'];
+SCF.circle=(RG,sd,am)=>{const Z=bKit(RG,sd,'circle'),kind=layOf('circle'),r=Z.R_('plan'),{U,V,k,e,t,K}=Z,q=cl(k,.6,1.15),N=W*H,u0=(r()-.5)*U*.3,v0=(r()-.5)*V*.2,b=Z.R_('stones'),w_=Z.R_('green'),a0=r()*6.283,b1=1,g=r()<.5?-1:1,s1=r()<.5?-1:1,
+  at=(a,d,c)=>[(c?c[0]:u0)+Math.cos(a)*d,(c?c[1]:v0)+Math.sin(a)*d],adiff=(a,c)=>Math.abs(Math.atan2(Math.sin(a-c),Math.cos(a-c))),
+  // the ring: n stones, o.gone(a) where none is left, o.down(a) how likely one is to have fallen (outward), o.big: size
+  stones=(R,n,o)=>{o=o||{};const z=o.a??a0;for(let j=0;j<n;j++){const a=z+(j+.5)*6.283/n+(b()-.5)*.1,[u,v]=at(a,R);if(o.gone&&o.gone(a)||Z.iu(u,v)<0)continue;const dn=b()<(o.down?o.down(a):.14),an=Z.ang(Math.cos(a),Math.sin(a)),[x,y]=at(a,R+(dn?1:0));Z.put(b,x,y,{t:'Q',s:(o.big||1.4)+.3*b(),v:dn?1:0,a:dn?an-Math.PI/2+(b()-.5)*.6:an+Math.PI/2+(b()-.5)*.14})}},
+  // a long barrow: steep sides, a slope to walk up at each end, a stone front with a dark door at its broad end
+  barrow=(u,v,an,L,w,h)=>{const ca=Math.cos(an),sa=Math.sin(an),H0=e[Z.iu(u,v)]||b1;let any=0;Z.each((i,a,c,x,y)=>{const p=(a-u)*ca+(c-v)*sa,s=-(a-u)*sa+(c-v)*ca,W_=w*(1+.12*p/L)+.3*Z.n(x,y,.4,721);if(Math.abs(p)>L+1||Math.abs(s)>W_||t[i]>=3||S.c[i]&48)return;const z=Math.min(h,2*Math.round((L+.6-Math.abs(p))*.9));if(z<=0)return;e[i]=H0+z;S.r[i]=0;t[i]=0;K.push(i);any=1});if(!any)return;
+    for(let j=-1;j<=1;j++){const p=L+1,s=j*w*.8;const [x,y]=[u+ca*p-sa*s*1,v+sa*p+ca*s];if(Z.free(x,y,.5)&&j)Z.put(b,x,y,{t:'Q',s:1.05,v:0,a:Z.ang(ca,sa)+Math.PI/2})}Z.each((i,a,c,x,y)=>{const d=Math.hypot(a-u,c-v);if(d<L+3.5&&!S.r[i]&&t[i]<2&&!(S.c[i]&48)&&e[i]<=H0+1&&vn(x*.3,y*.3,sd+722)>.52)S.r[i]=2})},
+  altar=(u,v)=>{Z.put(b,u,v,{t:'Q',v:2,s:1.35,a:Z.ang(Math.cos(a0),Math.sin(a0))});Z.each((i,a,c)=>{if(Math.hypot(a-u,c-v)<1.5&&t[i]<3)t[i]=1})},way=(a,to,w)=>{const p=at(a,1.6),far=at(a,to);const rim=[Math.cos(a)*(U+6),Math.sin(a)*(V+6)*1.1],m=Math.abs(rim[0])<U+4&&Math.abs(rim[1])<V+4?1.5:1;return Z.road([p,far,[(far[0]+rim[0])/2+(r()-.5)*8,(far[1]+rim[1])/2+(r()-.5)*6],[rim[0]*m,rim[1]*m]],w||1,'t',{bank:0})},
+  long=(c,R1,R2)=>Z.each((i,u,v,x,y)=>{const d=Math.hypot(u-c[0],v-c[1]);if(d>R1&&d<R2&&!S.r[i]&&t[i]<2&&!(S.c[i]&48)&&vn(x*.2,y*.2,sd+723)>.56)S.r[i]=2}),hB=cl(hgt(3),4,7);
+ if(kind==='ring'){Z.ground(2.2);const R=(5.8+1.2*r())*q,rs=cl(hgt(2),2,4);Z.level(u0,v0,R+3,b1+rs,5);const n=10+Math.floor(r()*4),gp=a0+6.283*Math.floor(r()*n)/n,g2=gp+2.2+r()*1.6;way(gp,R+4);way(g2,R+4);stones(R,n,{gone:a=>adiff(a,gp)<.3||adiff(a,g2)<.26,down:a=>.2});altar(u0,v0);
+  // barrows on the skyline, set each to its own quarter; the nearest is close enough to matter
+  const nb=2+(k>.8?1:0),z0=gp+.9;for(let j=0;j<nb;j++){const a=z0+j*(6.283/nb)+(r()-.5)*.35,L=(5+1.6*r())*q,d=(R+7.5+4*r()+j*1.5),[x,y]=at(a,d);if(Math.abs(x)<U-6&&Math.abs(y)<V-5)barrow(x,y,a+Math.PI/2+(r()-.5)*.5,L,2.3+.4*r(),hB)}
+  for(let j=0;j<4;j++){const [x,y]=at(gp+(j%2?.16:-.16)*(9/(R+4+j*2)),R+4+(j>>1)*4.6);if(Z.free(x,y,.7))Z.put(b,x,y,{t:'Q',s:1.15,v:b()<.3?1:0,a:Z.ang(Math.cos(gp),Math.sin(gp))+Math.PI/2})}
+  long([u0,v0],R+4,R+15);Z.over(w_,(u,v)=>{const d=Math.hypot(u-u0,v-v0)-R;return d>4&&d<15?.7:0},9+am);Z.done('ring',[u0,v0,R*.9],{},(u,v)=>Math.hypot(u-u0,v-v0)<R+4)}
+ else if(kind==='henge'){Z.ground(2);const R=(5.4+.8*r())*q,Ri=R+3*q,Rd=Ri+2.6,Rb=Rd+3.4*Math.max(.8,q),dp=cl(hgt(2),3,5),h=cl(hgt(4),4,6),c1=a0,c2=a0+Math.PI+(r()-.5)*.7,sl=a0+(r()<.5?1:-1)*(1.4+.4*r()),sl2=sl+Math.PI*(.9+.2*r()),rag=(x,y)=>.5*Z.n(x,y,.25,731);
+  Z.level(u0,v0,Rb+2,b1,5);Z.each((i,u,v,x,y)=>{const d=Math.hypot(u-u0,v-v0)+rag(x,y),a=Math.atan2(v-v0,u-u0),cw=Math.min(adiff(a,c1),adiff(a,c2))*Math.hypot(u-u0,v-v0),f=Math.min(adiff(a,sl),adiff(a,sl2))*Math.hypot(u-u0,v-v0);if(cw<2||d<Ri||d>Rb+2.4)return;
+   // chalk or clay out of the ditch, thrown up outside it; in two places it has slid back and the ditch is half full
+   if(d<Rd){e[i]=f<2.4?b1-1-(f>1.4?1:0):b1-dp;t[i]=hash(x,y,sd+732)<.5?1:0;if(f<2.4){S.r[i]=1;t[i]=1}else if(vn(x*.25,y*.25,sd+733)>.6)S.r[i]=vn(x*.5,y*.5,sd+734)>.5?5:3}
+   else if(d<Rb){const lo=f<1.6?1:f<2.8?2:h,z=Math.min(cl(2*Math.floor(cw-1),1,h),lo);e[i]=b1+Math.round(z);S.r[i]=0}else{const z=Math.min(h,2*Math.floor(cw-1))-(d-Rb<1.15?2:4);if(z>0)e[i]=b1+z;S.r[i]=0}K.push(i)});
+  way(c1,Rb+3,2);way(c2,Rb+3,1);{const p=at(sl,Rb+2.5);Z.road([at(sl,R+1),p,[p[0]+Math.cos(sl)*8,p[1]+Math.sin(sl)*7]],1,'',{g:1.6,rough:.6})}
+  stones(R,12+Math.floor(r()*4),{big:1.5,gone:a=>adiff(a,c1)<.24,down:a=>adiff(a,sl)<.9?.45:.08});for(let j=0;j<3;j++)Z.put(b,...at(c1+Math.PI-.6+j*.6,R*.42),{t:'Q',s:1.55,v:j===2&&b()<.5?1:0,a:Z.ang(Math.cos(c1+Math.PI-.6+j*.6),Math.sin(c1+Math.PI-.6+j*.6))+Math.PI/2});altar(...at(c1,1.2));
+  for(const s of [-1,1])Z.put(b,...at(c1+s*2.1/(Rb+1),Rb+1.4),{t:'Q',s:1.45,v:0,a:Z.ang(Math.cos(c1),Math.sin(c1))+Math.PI/2});for(const a of [sl,sl2])Z.rocks(b,...at(a+.1,Rd-1),4,1.8,1);
+  long([u0,v0],Rb+1,Rb+9);for(let j=0;j<5;j++){const p=at(b()*6.283,Rb-.6);if(Z.free(...p,.8)&&!(S.c[Z.iu(...p)]&48))Z.put(w_,...p,{t:w_()<.6?'b':'t',s:.9+.3*w_()})}Z.over(w_,(u,v)=>{const d=Math.hypot(u-u0,v-v0)-Rb;return d>2&&d<11?.7:0},8+am);Z.done('henge',[u0,v0,R*.9],{},(u,v)=>Math.hypot(u-u0,v-v0)<Rb+1)}
+ else if(kind==='knoll'){const fs=hgt(4),n=cl(Math.floor(15/fs),1,2),top=n*fs+1,Rt=(8+1.2*r())*q,Rm=Rt+4.6*q,Ro=n>1?Rm:Rt,c0=Math.abs(Math.cos(a0))<.35?a0+.7:a0,sl=c0+(r()<.5?1:-1)*(1.7+.4*r()),bk=c0+Math.PI+(r()-.5)*.5*(sl>c0?-1:1),run=Math.max(7,top*1.35);
+  Z.each((i,u,v,x,y)=>{const D=Math.hypot(u-u0,(v-v0)*1.12)*(1+.2*(vn(x*.14,y*.14,sd+741)-.5)),a=Math.atan2(v-v0,u-u0),w=adiff(a,c0)*Math.hypot(u-u0,v-v0),d0=Math.hypot(u-u0,v-v0);let h=D<Rt?top:n>1&&D<Rm?fs:0;
+   // the gentle side: one long grade from the ring down to the fields
+   const f=cl(top*(1-(d0-Rt+1.5)/run),0,top);if(adiff(a,c0)<1.2){const m=sm(8.2*q,4*q,w);h=m>=.99?f:Math.max(h*(m<.02?1:0),Math.round(h*(1-m)+f*m))}e[i]=cl(Math.round(h)+(h<1?Math.max(0,Math.round(fbm(x/15,y/15,sd+3)*2.2)):0),-8,24);t[i]=0;S.r[i]=0});
+  {const m=at(c0,Rt+run*.5),o=at(c0,Rt+run+3),rim=[Math.cos(c0)*(U+7)*1.3,Math.sin(c0)*(V+7)*1.3];Z.road([at(c0,2),m,o,[(o[0]+rim[0])/2,(o[1]+rim[1])/2+(r()-.5)*8],rim],1,'t',{bank:0})}
+  for(let j=0;j<Math.floor((run+5)/3.4);j++)for(const s of [-1,1]){const d=Rt+.6+j*3.4,z=c0+s*(2.5+.12*j)/d,p=at(z,d);if(b()<.86&&Z.iu(...p)>=0)Z.put(b,...p,{t:'Q',s:1.15+.2*b(),v:b()<.2?1:0,a:Z.ang(Math.cos(c0),Math.sin(c0))+(b()-.5)*.3})}
+  Z.cut([at(sl,Ro+4),at(sl+.08,Ro-1),at(sl-.1,Rt+1),at(sl,Rt-2.4)],2,{rough:.55,g:1.9});{const p=at(bk,Ro+3.5);Z.road([at(bk,Rt-2),at(bk+.12,Rt+1),at(bk-.2,(Rt+Ro)/2+1),p,[p[0]+Math.cos(bk)*9,p[1]+Math.sin(bk)*8]],1,'t',{g:2.1,cut:1})}
+  Z.smooth();stones(Rt*.68,10+Math.floor(r()*3),{big:1.5,gone:a=>adiff(a,c0)<.3,down:a=>.12});altar(u0,v0);for(let j=0;j<5;j++)Z.rocks(b,...at(b()*6.283,Ro+1.2),3,1.6,1.2);
+  {const a=c0+(sl>c0?-1:1)*(1.15+.3*r()),p=at(a,Ro+9*q);if(Math.abs(p[0])<U-6&&Math.abs(p[1])<V-5)barrow(p[0],p[1],a+1.571,5.4*q,2.4,hB)}
+  long([u0,v0],Ro,Ro+11);Z.wood(w_,(u,v)=>{const a=Math.atan2(v-v0,u-u0),d=Math.hypot(u-u0,v-v0)-Ro;return adiff(a,c0)>1.3&&d>3&&d<13?.6*sm(.42,.6,vn(u*.1,v*.1,sd+745)):0});Z.done('knoll',[u0,v0,Rt*.62],{},(u,v)=>Math.hypot(u-u0,v-v0)<Ro+1)}
+ else{Z.ground(1.8);const R=(6.2+r())*q,ht=cl(hgt(4),4,7),bs=v0+s1*(R*.62+1.6),l=Z.across(r,u0,bs,V*(.24+.12*r()),{form:r()<.5?'bow':'ess'}),F=l.field(),s0=l.q(u0,bs)[0],ww=2.1+.7*r(),side=s1,near=(i)=>(F.d[i])*l.sgn_<0;
+  // which side of the stream the ring is on
+  const sg=l.q(u0,v0)[1]<0?-1:1,wf=s=>ww*(.85+.5*vn(s*.09,3,sd+751)),hi=(s)=>b1+ht*sm(26*q,13*q,Math.abs(s-s0));
+  Z.each((i,u,v,x,y)=>{const d=F.d[i]*sg,s=F.s[i],a=wf(s)+.3*Z.n(x,y,.4,752);if(Math.abs(d)<a){t[i]=3;e[i]=-1;S.r[i]=0;return}if(d>0){const up=Math.round(hi(s)*sm(20*q,12*q,d)+0*d);if(up>e[i])e[i]=up;if(d<a+1.3){const f=vn(s*.16,5,sd+753);if(f>.64){e[i]=Math.min(e[i],1)}}}else{e[i]=Math.min(e[i],Math.max(0,Math.round((-d-a)*.5)));if(-d<a+3&&vn(x*.2,y*.2,sd+754)>.52)S.r[i]=vn(x*.4,y*.4,sd+755)>.6?7:3}});
+  const top=Math.round(hi(s0));Z.blob(u0,v0,R+2.4,R+2.4,0,756,(i,d)=>{if(t[i]<3&&F.d[i]*sg>wf(F.s[i])+1.2)e[i]=Math.max(e[i],top)},.2);
+  // the slip: the bank below the ring has gone down in a tongue of earth, and stones with it
+  const ps=(s,d)=>l.pt(s,d*sg);Z.cut([ps(s0+g*1.5,ww+.2),ps(s0+g*1,ww+3),ps(s0-g*.5,ww+6.4)],4,{rough:.5,g:1.5});Z.blob(...ps(s0+g*2,ww*.6),2.6,1.8,0,757,i=>{if(t[i]===3){t[i]=1;e[i]=0;S.r[i]=1}},.6);
+  Z.cut([ps(s0-g*13*q,ww-.2),ps(s0-g*12.4*q,ww+2),ps(s0-g*11*q,ww+5.5)],2,{rough:.4,g:1.5});
+  // the path fords the stream lower down and comes round by the easy ground; stepping stones upstream
+  const f0=s0+g*(17+4*r())*q,rim=[l.pt(f0,0)[0]+(r()-.5)*20,-(V+5)*(-s1)];Z.road([[rim[0],s1*(V+5)],ps(f0,-ww-6),ps(f0,-ww),ps(f0,ww+1),ps(f0-g*2,ww+6),[u0+g*R*1.6,v0-s1*R*.3],[u0+g*R*.5,v0-s1*R*.2]],2,'t',{ford:1,g:.8});{const p=[u0-g*R*.6,v0-s1*R*.7];Z.road([p,[p[0]-g*4,p[1]-s1*6],[p[0]-g*(8+12*r()),-s1*(V+5)]],1,'t',{bank:0})}
+  for(let d=-ww-.6;d<=ww+.6;d+=1.05)Z.put(b,...ps(s0-g*13*q+(b()-.5)*.4,d),{t:'r',s:1+.3*b()});
+  stones(R,12+Math.floor(r()*3),{gone:a=>{const p=at(a,R),i=Z.iu(...p);return i<0||F.d[i]*sg<ww+2.6},down:a=>{const p=l.q(...at(a,R));return p[1]*sg<ww+5?.6:.1}});for(const [s,d,v] of [[2.2,.2,1],[-1.6,-.9,1],[4.6,-1.6,1],[.4,ww+1.6,1],[-3.4,ww-.4,0]])Z.put(b,...ps(s0+g*s,d),{t:'Q',v,s:1.4+.2*b(),a:b()*6.283});altar(u0,v0-s1*.6);
+  {const p=ps(s0-g*2*q,-(ww+9.5*q));if(Math.abs(p[1])<V-4)barrow(p[0],p[1],(r()-.5)*.5,5.6*q,2.4,hB)}
+  for(let s=4;s<l.len-4;s+=2.4){const side=b()<.5?-1:1,p=ps(s,side*(ww+1.2+1.4*b()));if(Math.abs(s-s0)>8*q&&b()<.5&&Z.free(...p,.7)&&!(S.c[Z.iu(...p)]&48))Z.put(w_,...p,{t:w_()<.5?'t':'b',s:.8+.3*w_()})}
+  Z.smooth();long([u0,v0],R+3,R+13);Z.over(w_,(u,v)=>l.q(u,v)[1]*sg>16?.7:0,8+am);Z.done('stream',[u0,v0,R*.85],{},(u,v)=>Math.hypot(u-u0,v-v0)<R+3)}};
+// Quarry
+//   pit      an open pit cut square by square: a cart ramp down one side, ladders of steps on another, a rockfall on a third
+//   hillside a bite out of a hillside in benches, fans of waste tipped down the slope in front
+//   flooded  worked down to water and left; a rib of rock was never cut and makes a causeway, a ledge runs round the side
+//   twin     two pits, one deeper, and the ridge left between them that carries the cart road
+LAYOUTS.quarry=['pit','hillside','flooded','twin'];
+SCF.quarry=(RG,sd,am)=>{const Z=bKit(RG,sd,'quarry'),kind=layOf('quarry'),r=Z.R_('plan'),{U,V,k,e,t,K}=Z,q=cl(k,.55,1.15),N=W*H,u0=(r()-.5)*U*.24,v0=(r()-.5)*V*.16,b=Z.R_('stones'),w_=Z.R_('green'),g=r()<.5?-1:1,s1=r()<.5?-1:1,
+  und=(x,y)=>Math.round(fbm(x/15,y/15,sd+3)*2),
+  // cut to depth: faces follow the grain of the rock, so the edge of every bench runs in straight lengths with square corners
+  jag=(u,v,c,am)=>Math.round((vn(Math.floor((u+v*.18)/3.6)*3.1,Math.floor((v-u*.12)/3.4)*2.7,sd+c)-.5)*2*(am||1.4)),
+  // how far outside a pit's rim: the ground falls away from it in one uneven swell, not in the pit's own shape
+  away=(a,c,u,v)=>Math.hypot(Math.max(0,a),Math.max(0,c))*(1+.9*(vn(u*.055,v*.055,sd+761)-.5)),
+  cutIn=(i,h)=>{if(t[i]>=3&&t[i]!==4)return;e[i]=h;t[i]=2;S.r[i]=0;S.f[i]=0;K.push(i)},
+  // squared blocks waiting for the cart, a row of them; broken stone under a face; a crane at the lip; the masons' shed
+  blocks=(u,v,du,dv,n)=>{for(let j=0;j<n;j++){const a=u+du*j*1.25,c=v+dv*j*1.25;if(Z.free(a,c,.5))Z.put(b,a,c,{t:'Q',v:5,s:1.05+.25*b(),a:Z.ang(du,dv)+(b()-.5)*.25})}},
+  scree=()=>Z.each((i,u,v,x,y)=>{if(t[i]!==2||S.r[i]||S.c[i]&48||S.f[i])return;let up=0;for(const [dx,dy] of D){const j=i+dx+dy*W;if(x+dx>=0&&x+dx<W&&j>=0&&j<N&&e[j]-e[i]>=CLF)up=1}if(up&&vn(x*.3,y*.3,sd+763)>.6)S.r[i]=1;else if(!up&&vn(x*.23,y*.23,sd+764)>.74)S.r[i]=1}),
+  crane=(u,v,du,dv)=>{const i=Z.iu(u,v);if(i>=0&&t[i]<3&&Z.free(u,v,.7))Z.put(b,u,v,{t:'Fj',s:1,a:Z.ang(du,dv)})},
+  shed=(u,v,du,dv)=>{const a=Math.round(u),c=Math.round(v);return Z.house(a-2,c-1,a+1,c+1,du,dv,{k:'store',rooms:0})},
+  // a tip of waste: a long tongue of broken stone, flat on top where the carts ran, steep at the nose
+  tip=(u,v,an,L,w,h)=>{const ca=Math.cos(an),sa=Math.sin(an),H0=e[Z.iu(u,v)]??1;Z.each((i,a,c,x,y)=>{const p=(a-u)*ca+(c-v)*sa,s=Math.abs(-(a-u)*sa+(c-v)*ca)+.7*Z.n(x,y,.3,765);const W_=w*(.75+.5*cl(p/L,0,1));if(p<-1||p>L+1.5||s>W_+1.4||t[i]>=3||S.f[i]||S.c[i]&48)return;const m=Math.min(p>L?h-2.4*(p-L+.5):h*cl((p+1)/3.4,0,1),s>W_?h-2.6*(s-W_+.4):h);const z=H0+Math.round(m);if(z>e[i]){e[i]=z;t[i]=2;S.r[i]=hash(x,y,sd+766)<(s>W_||p>L?.6:.22)?1:0;K.push(i)}})};
+ if(kind==='pit'){const DP=cl(hgt(8),8,13),n=k>.6?DP>=12&&k>.85?3:2:2,fs=Math.floor(DP/n),top=cl(n*fs-6,1,8),hu=(16.5+2.5*r())*q,hv=(12+1.6*r())*q,bw=n>2?3.3*q:4.2*q,fl=top-n*fs,lv=(u,v)=>{const d=Math.min(hu-Math.abs(u-u0+jag(0,v,771)),hv-Math.abs(v-v0+jag(u,0,772)));return d<0?0:Math.min(n,1+Math.floor(d/bw))};
+  Z.each((i,u,v,x,y)=>{const L=lv(u,v);if(L)cutIn(i,top-L*fs);else{const d=away(Math.abs(u-u0)-hu,Math.abs(v-v0)-hv,u,v);e[i]=cl(top+Math.round(und(x,y)*sm(1,6,d)-Math.max(0,top-2)*sm(8,24,d)),-8,24);t[i]=0;S.r[i]=0}});
+  // the ramp: in at one corner, along the long side, down to the floor at the far end
+  const c1=[u0-g*(hu+4),v0+s1*(hv-bw*.45)],c2=[u0-g*(hu-2),v0+s1*(hv-bw*.5)],c3=[u0+g*(hu-bw*n-1),v0+s1*(hv-bw*(n>2?1.4:.95))],c4=[u0+g*(hu-bw*n-4*q),v0+s1*Math.max(1,hv-bw*n-2)];Z.road([[-g*(U+5),v0+s1*V*(r()-.3)],[c1[0]-g*6,c1[1]+s1*3],c1,c2,[(c2[0]+c3[0])/2,(c2[1]+c3[1])/2],c3,c4,[u0,v0]],3,'d',{g:Math.max(.55,n*fs/(hu*2)),cut:1});
+  Z.steps(u0+g*2*q,v0-s1*(hv-bw*n-2.5),0,-s1,1,n);{const x=u0+g*(hu-1),y=v0-s1*hv*.35;Z.cut([[x+g*4.5,y],[x-g*1,y+s1*.6],[x-g*bw*.9,y-s1*.6],[x-g*bw*n-g*2,y+s1*.4]],3,{rough:.85,g:1.7,cut:0});Z.rocks(b,x-g*bw,y,7,3,1.3)}
+  // a pillar of bad stone they worked round
+  {const x=Math.round(u0-g*(3+3*r())*q),y=Math.round(v0-s1*(1+2*r())*q),c=Z.box(x,y,k>.75?3:2,2);for(const i of c)if(!(S.c[i]&48)){e[i]=Math.min(top,fl+fs);t[i]=2;S.r[i]=0;K.push(i)}}
+  Z.smooth();scree();blocks(u0+g*3*q,v0+s1*1.5,g,0,3);blocks(u0-g*6*q,v0-s1*3.2*q,0,-s1,2);blocks(u0+g*(hu-bw*.5),v0+s1*2,0,1,2);crane(u0-g*hu*.35,v0-s1*(hv+1.2),0,s1);Z.gear(b,u0-g*hu*.35+3,v0-s1*(hv+2),[['X',0,0,.9],['X',1,.3,.8],['B',.3,-1,.8]]);Z.gear(b,...c2,[['C',-g*8,s1*2.6]]);
+  const sh=shed(u0-g*(hu-2),v0-s1*(hv+5),0,s1);{const a=[u0-g*(hu-2)+.5,v0-s1*(hv+2.6)];Z.road([a,[u0-g*(hu+3),v0-s1*hv*.6],[c1[0]-g*1,c1[1]]],1,'t')}tip(u0+g*(hu+4),v0+s1*(hv*.2),Math.atan2(s1*.5,g),9*q,2.6,cl(hgt(3),4,6));
+  Z.wood(w_,(u,v)=>{const d=Math.max(Math.abs(u-u0)-hu,Math.abs(v-v0)-hv);return d>5?.6*sm(.5,.66,vn(u*.09,v*.09,sd+773)):0});Z.done('pit',[u0,v0,Math.min(hu-bw*n,hv-bw*n)+1.4],{},(u,v)=>Math.max(Math.abs(u-u0)-hu,Math.abs(v-v0)-hv)<0)}
+ else if(kind==='hillside'){const n=2,fs=cl(hgt(4),4,8),top=n*fs+1,l=Z.across(r,u0,v0-s1*2,V*.18),F=l.field(),s0=l.q(u0,v0-s1*2)[0],sg=l.q(u0,v0-s1*30)[1]<0?-1:1,hw=(17+3*r())*q,dp=(8.5+1.2*r())*q,ps=(s,d)=>l.pt(s0+s,d*sg);
+  // d counts into the hill. Away from the workings the hill rises by itself; in them it has been cut back in benches
+  Z.each((i,u,v,x,y)=>{const s=F.s[i]-s0,d=F.d[i]*sg,o=und(x,y),nat=top*sm(-13*q,7*q,d+3*Z.n(x,y,.07,775))+o*sm(.2,1,Math.abs(d)/10);let h=Math.round(nat);const j=jag(s,0,776,1.2),w=hw+jag(0,d,777,1.6)-(d>dp*.45?3*q:0);
+    if(Math.abs(s)<w&&d>-13*q&&d<dp*1.5+j){const h2=d<dp*.45+j?1:1+fs;if(h>h2||d>-2)h=d>-3?h2:Math.min(h,Math.max(1,h2));if(d>-6*q&&d<dp*1.5+j){e[i]=Math.min(24,h);t[i]=2;S.r[i]=0;K.push(i);return}}e[i]=cl(h,-8,24);t[i]=0;S.r[i]=0});
+  const fl=ps(0,-2.5*q);
+  // the cart road along the foot; a ramp up one end of the bench; steps by the other; a sheep path down from the top at the back
+  Z.road([[-(U+5),ps(-hw*1.7,-10*q)[1]],ps(-hw*1.15,-8*q),ps(-hw*.6,-5*q),fl,ps(hw*.6,-5*q),ps(hw*1.15,-9*q),[U+5,ps(hw*1.7,-13*q)[1]]],2,'d',{g:.8});
+  Z.road([ps(g*(hw*.35),-3*q),ps(g*(hw*.8),dp*.05),ps(g*(hw*.74),dp*.62),ps(g*hw*.4,dp*.85)],2,'d',{g:1,cut:1});Z.steps(...ps(-g*hw*.42,-1),...(()=>{const a=ps(-g*hw*.42,-1),c=ps(-g*hw*.42,3),dx=c[0]-a[0],dy=c[1]-a[1];return Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)]})(),1,2);
+  Z.cut([ps(-g*hw*.72,dp*2.6),ps(-g*hw*.62,dp*1.5),ps(-g*hw*.5,dp*.9)],2,{rough:.7,g:1.7});Z.road([ps(-g*hw*.72,dp*2.6),ps(-g*hw*1.1,dp*2.8),[-g*(U+5),ps(-g*hw*1.6,dp*2)[1]]],1,'t',{g:1.2});
+  // waste tipped down in front, each from the end of its own barrow run
+  for(const [s,L] of [[-hw*.34,10*q],[hw*.38,8.5*q]]){const p=ps(s,-7*q),p2=ps(s*1.2,-17*q);tip(p[0],p[1],Math.atan2(p2[1]-p[1],p2[0]-p[0]),L,2.6*q+.4,cl(hgt(3),4,6))}
+  Z.smooth();scree();const f=l.tan(s0);blocks(...ps(-3*q,dp*.1),f[2],f[3],4);blocks(...ps(4*q,-4.2*q),f[2],f[3],3);blocks(...ps(1*q,dp*.95),f[2],f[3],2);{const c=ps(g*hw*.12,dp*.45+1.4),d=ps(g*hw*.12,0);crane(...c,d[0]-c[0],d[1]-c[1])}for(const s of [-.6,.1,.6])Z.rocks(b,...ps(hw*s,dp*.3),4,2,1.2);
+  const sp=ps(-g*hw*.95,-13*q),dv=Math.sign(fl[1]-sp[1])||1;shed(sp[0],sp[1],0,dv);Z.gear(b,...ps(-g*hw*.7,-7.6*q),[['C',0,0],['X',2,.6,.9],['B',2.6,-.5,.8]]);
+  Z.wood(w_,(u,v)=>{const p=l.q(u,v),d=p[1]*sg;return d>dp*1.5+3?.75*sm(.42,.58,vn(u*.09,v*.09,sd+778)):d<-24*q?.5*sm(.5,.62,vn(u*.09,v*.09,sd+779)):0});Z.done('hillside',[...ps(0,dp*.12),5*q],{},(u,v)=>{const p=l.q(u,v);return Math.abs(p[0]-s0)<hw&&p[1]*sg>-12*q&&p[1]*sg<dp*1.6})}
+ else if(kind==='flooded'){const fs=cl(hgt(4),4,7),top=cl(fs*2,8,13),hu=(18+2.5*r())*q,hv=(12.5+1.5*r())*q,wl=-1,an=0,dd=(u,v)=>Math.min(hu-Math.abs(u-u0+jag(0,v,781,1.8)),hv-Math.abs(v-v0+jag(u,0,782,1.8))),bw=3.4*q;
+  Z.each((i,u,v,x,y)=>{const d=dd(u,v);if(d>=bw+(vn(u*.14,v*.14,sd+783)>.55?2:0)){e[i]=wl;t[i]=3;S.r[i]=0;S.f[i]=0;K.push(i)}else if(d>=0)cutIn(i,Math.max(1,top-fs));else{const o=away(Math.abs(u-u0)-hu,Math.abs(v-v0)-hv,u,v);e[i]=cl(top+Math.round(und(x,y)*sm(1,6,o)-(top-2)*sm(4,26,o)),-8,24);t[i]=0;S.r[i]=0}});
+  // (no slots one square wide in the water's edge)
+  for(let q=0;q<3;q++){const w0=t.slice();for(let i=W+1;i<N-W-1;i++){if(w0[i]!==3&&!(w0[i]===2&&e[i]===Math.max(1,top-fs)))continue;let c=0;for(let b2=-1;b2<=1;b2++)for(let a2=-1;a2<=1;a2++)if((a2||b2)&&w0[i+a2+b2*W]===3)c++;if(w0[i]===3&&c<4){t[i]=2;e[i]=Math.max(1,top-fs)}else if(w0[i]===2&&c>4){t[i]=3;e[i]=wl}}}
+  // the rib: from the ledge on one side to the ledge on the other, bent, notched once where it has crumbled away to stones
+  const lh=Math.max(1,top-fs),ru=u0+g*2*q,rb=[[ru-g*1,v0-hv+bw*.6],[ru+g*2.5*q,v0-hv*.3],[ru-g*1.5*q,v0+hv*.25],[ru+g*1,v0+hv-bw*.6]],rl=Z.line(rb,6),rF=rl.field(),mid=Z.iu(u0-g*1*q,v0),nt=rl.len*(.68+.1*r());
+  Z.each((i,u,v,x,y)=>{if(t[i]!==3)return;const d=Math.abs(rF.d[i])+.5*Z.n(x,y,.4,784),s=rF.s[i],c=Math.hypot((u-ru)/1.25,v-v0);if(c<4.3*q||d<1.5){const nk=Math.abs(s-nt)<1.6&&c>4.3*q;e[i]=nk?0:c<4.3*q?1:Math.max(1,Math.round(1+(lh-1)*sm(rl.len*.36,rl.len*.5-1.5,Math.abs(s-rl.len*.5))));t[i]=2;S.r[i]=nk?1:0;if(nk&&hash(x,y,sd+785)<.4){t[i]=3;e[i]=wl}K.push(i)}});
+  // a cart ramp down to the ledge at one end, steps on the far side, and a slope of fallen rock into the shallows
+  Z.road([[-g*(U+5),v0+s1*V*(.2+.4*r())],[u0-g*(hu+9),v0+s1*hv*.7],[u0-g*(hu+1),v0+s1*(hv-bw*.6)],[u0-g*(hu-9*q),v0+s1*(hv-bw*.55)]],2,'d',{g:.75,cut:1});Z.steps(u0+g*(hu*.72),v0-s1*(hv-bw-.2),0,-s1,2,1);{const x=u0+g*(hu+3.4),y=v0+s1*hv*.3;Z.cut([[x,y],[x-g*4,y],[x-g*(bw+4.6),y-s1*.5]],3,{rough:.8,g:1.5});Z.blob(x-g*(bw+5.5),y,2.8,2.3,0,786,i=>{if(t[i]===3){t[i]=1;e[i]=0;S.r[i]=1}},.6);Z.rocks(b,x-g*(bw+3),y,6,3,1.3)}
+  // from the ledge down to the island in the middle there is a sunk raft and stepping blocks on the third side
+  for(let j=0;j<Math.ceil(hu-bw-5*q);j++){const x=ru-g*(4.6*q+1.1*j),i=Z.iu(x,v0+s1*1);if(i>=0&&t[i]===3)Z.put(b,x+(b()-.5)*.3,v0+s1*1+(b()-.5)*.5,{t:'r',s:1.05+.35*b()})}{const x=u0-g*(hu-bw*.55),y=v0+s1*1;if(lh>=CLF)Z.steps(x-g*0+g*3,y,-g,0,1,1)}
+  Z.smooth();scree();blocks(ru-g*1,v0-1,g,.2,3);crane(u0-g*hu*.2,v0-s1*(hv+1.3),0,s1);Z.gear(b,u0-g*hu*.2+3,v0-s1*(hv+2.2),[['X',0,0,.9],['B',1,.4,.8],['C',-6,-.6]]);blocks(u0+g*hu*.3,v0+s1*(hv-1.2),g,0,3);shed(u0-g*hu*.6,v0-s1*(hv+4.4),0,s1);
+  Z.each((i,u,v,x,y)=>{if(t[i]===3&&!S.r[i]&&vn(x*.2,y*.2,sd+787)>.66&&D.some(([dx,dy])=>{const j=i+dx+dy*W;return j>=0&&j<N&&t[j]===2&&e[j]<2}))S.r[i]=7});tip(u0+g*hu*.2,v0-s1*(hv+5),Math.atan2(-s1,g*.7),8*q,2.5,cl(hgt(3),4,6));
+  Z.wood(w_,(u,v)=>{const o=Math.max(Math.abs(u-u0)-hu,Math.abs(v-v0)-hv);return o>3?.75*sm(.42,.6,vn(u*.1,v*.1,sd+788)):0});Z.done('flooded',[ru,v0,3.9*q],{},(u,v)=>dd(u,v)>=0)}
+ else{const fs=cl(hgt(4),4,7),top=cl(fs*2-5,2,8),wu=(11.5+1.5*r())*q,hv=(12+1.8*r())*q,rw=2.6,A=u0-g*(wu+rw+.5),B=u0+g*(wu*.92+rw+.5),bw=3.6*q,dA=(u,v)=>Math.min(wu-Math.abs(u-A+jag(0,v,791,(u-A)*g>wu*.4?0:1.6)),hv-Math.abs(v-v0+jag(u,0,792))),dB=(u,v)=>Math.min(wu*.92-Math.abs(u-B+jag(0,v,793,(u-B)*g<-wu*.4?0:1.6)),hv*.84-Math.abs(v-v0-s1*2+jag(u,0,794)));
+  // the first pit goes down in two benches; the second was only begun
+  Z.each((i,u,v,x,y)=>{const a=dA(u,v),c=dB(u,v);if(a>=0)cutIn(i,a<bw?top-fs:top-fs*2);else if(c>=0)cutIn(i,top-fs);else{const o=Math.min(away(Math.abs(u-A)-wu,Math.abs(v-v0)-hv,u,v),away(Math.abs(u-B)-wu,Math.abs(v-v0)-hv,u,v));e[i]=cl(top+Math.round((Math.abs(u-u0)<rw+3?0:und(x,y)*sm(1,6,o))-(top-2)*sm(7,22,o)),-8,24);t[i]=0;S.r[i]=0}});
+  // the road along the ridge, a slip in its flank where the ridge is going; ramps into each pit; a cut through the ridge at floor level
+  const y0=v0-s1*(hv+4),rx=u0;Z.road([[rx+(r()-.5)*24,-s1*(V+5)],[rx,y0],[rx,v0],[rx,v0+s1*(hv+4)],[rx-g*(4+14*r()),s1*(V+5)]],2,'d',{g:.7});
+  Z.road([[rx,v0+s1*(hv+3.4)],[A+g*wu*.4,v0+s1*(hv+2)],[A-g*(wu-2),v0+s1*(hv-1)],[A-g*(wu-bw*.6),v0+s1*hv*.2],[A-g*(wu-bw*.8),v0-s1*hv*.45],[A-g*wu*.2,v0-s1*(hv-bw-2.6)]],2,'d',{g:Math.max(.6,fs*2/(hv*2.2)),cut:1});Z.road([[rx,y0+s1*1],[B-g*wu*.2,v0-s1*(hv+.5)],[B+g*wu*.45,v0-s1*(hv*.5)],[B+g*1,v0+s1*1]],2,'d',{g:.8,cut:1});
+  Z.steps(A+g*2*q,v0+s1*(hv-bw-2.6),0,s1,1,2);{const y=v0+s1*(2+2*r())*q;Z.cut([[rx-g*(rw+bw+2.6),y+s1*1],[rx-g*(rw+1),y],[rx-g*.6,y]],3,{rough:.85,g:1.8});Z.rocks(b,rx-g*(rw+bw*.6),y,6,2.6,1.3);Z.steps(rx+g*(rw+3.4),v0-s1*2.5*q,-g,0,1,1)}
+  Z.smooth();scree();blocks(A,v0-s1*1,g,0,4);blocks(B+g*2,v0+s1*4*q,0,s1,3);blocks(rx+1.7,v0-4*q,0,1,2);crane(rx-g*1.9,v0-s1*3.4*q,-g,0);Z.gear(b,A-g*3*q,v0+s1*2*q,[['X',0,0,.9],['B',1,.5,.8]]);Z.gear(b,rx+g*2.4,y0-s1*3,[['C',0,0],['X',2.4,.4,.9]]);shed(rx+g*6,y0-s1*5,0,s1);tip(A-g*(wu+3),v0-s1*hv*.4,Math.atan2(-s1*.4,-g),8*q,2.5,cl(hgt(3),4,6));tip(B+g*(wu+3),v0+s1*hv*.2,Math.atan2(s1*.5,g),8*q,2.5,cl(hgt(3),4,6));
+  {const c=Z.box(Math.round(B-g*3*q),Math.round(v0+s1*2),2,2);for(const i of c)if(!(S.c[i]&48)){e[i]=top;t[i]=2;S.r[i]=0;K.push(i)}}
+  Z.wood(w_,(u,v)=>{const o=Math.min(Math.max(Math.abs(u-A)-wu,Math.abs(v-v0)-hv),Math.max(Math.abs(u-B)-wu,Math.abs(v-v0)-hv));return o>5?.6*sm(.48,.64,vn(u*.09,v*.09,sd+795)):0});Z.done('twin',[A+g*1,v0,Math.min(wu,hv)-bw-1],{},(u,v)=>dA(u,v)>=0||dB(u,v)>=0||Math.abs(u-u0)<rw+1&&Math.abs(v-v0)<hv)}};

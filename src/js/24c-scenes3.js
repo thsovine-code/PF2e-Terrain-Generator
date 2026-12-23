@@ -62,26 +62,3 @@ SCF.frozen=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,751)
  const a0=ac+Math.PI/2,s0=rimCell(RG,a0),s1=rimCell(RG,a0+Math.PI),near=(i,X,Y,R)=>Math.hypot(i%W+.5-X,(i/W|0)+.5-Y)<R;
  const mid=route(s0,i=>near(i,mx,my,4.5),sd+755);if(mid){markRoute(mid,16);markRoute(route(mid[0],i=>i===s1,sd+756),16)}};
 
-// Stone circle: a ring of standing stones on a low rise (some fallen, one gone), a flat altar stone on bare earth in the middle,
-// barrows (burial mounds, each with a stone at its head) round about, tall
-// grass, a few dead trees, and a trail in from the edge.
-SCF.circle=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,771),put=o=>sPut(r,o);GEN.keep=GEN.keep||[];
- const cx=L.cx+(r()-.5)*2,cy=L.cy+(r()-.5)*2,Rc=cl(L.rc*.55,4.5,7),rise=hgt(2),base=cl(sE(cx,cy),-1,3),Rr=Rc+4;
- sDisk(cx,cy,Rr+5,(i,x,y,d)=>{const top=base+rise;e[i]=d<Rr?top:Math.round(top+(e[i]-top)*sm(Rr,Rr+5,d));if(t[i]>=3)t[i]=0;S.r[i]=0;
-  if(d<Rr)GEN.keep.push(i);t[i]=d<1.3?1:0});
- // the stones: evenly round the ring with a little jitter, turned along it; a gap where one has gone
- const n=9+Math.floor(r()*4),gap=Math.floor(r()*n),a0=r()*6.283;
- for(let k=0;k<n;k++){if(k===gap)continue;const a=a0+k*6.283/n+(r()-.5)*.12,x=cx+Math.cos(a)*Rc,y=cy+Math.sin(a)*Rc,fall=r()<(tierN()>=2?.2:.1);
-  put({x:fall?x+Math.cos(a)*.9:x,y:fall?y+Math.sin(a)*.9:y,t:'Q',s:1.35+.3*r(),a:fall?a+(r()-.5)*.5:a+Math.PI/2,v:fall?1:0})}
- put({x:cx,y:cy,t:'Q',s:1.3,a:a0,v:2});
- // barrows round about: long low mounds, a stone at the head of each
- const nb=2+(am>3?1:0);for(let k=0;k<nb;k++){const a=a0+.7+k*6.283/nb+(r()-.5)*.6,d=Rr+5+r()*3,bx=cx+Math.cos(a)*d,by=cy+Math.sin(a)*d,ln=2.6+r()*1.4,ca=Math.cos(a+Math.PI/2),sa=Math.sin(a+Math.PI/2),hb=sE(bx,by)+Math.max(1,Math.round(rise/2));
-  let ok=true;sDisk(bx,by,ln+1.5,(i)=>{if(t[i]>=3||S.c[i]&48)ok=false});if(!ok)continue;
-  sDisk(bx,by,ln+1.5,(i,x,y)=>{const u=(x+.5-bx)*ca+(y+.5-by)*sa,v=-(x+.5-bx)*sa+(y+.5-by)*ca;if((u/ln)**2+(v/1.6)**2<1){e[i]=hb;S.r[i]=0;GEN.keep.push(i)}});
-  const hx=bx+ca*(ln+.9),hy=by+sa*(ln+.9);if(sFree(hx,hy,.6))put({x:hx,y:hy,t:'Q',s:1,a:a+Math.PI/2,v:0})}
- // tall grass round the rise, dead trees and bushes beyond it
- for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y)||t[i]>=3)continue;const d=Math.hypot(x+.5-cx,y+.5-cy);if(d>Rr&&d<Rr+12&&!S.r[i]&&vn(x*.22,y*.22,sd+772)>.55)S.r[i]=2}
- for(let k=0,tr=0;k<3+am&&tr<100;tr++){const a=r()*6.283,d=Rr+3+r()*8,x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d,i=(y|0)*W+(x|0);if(x<0||y<0||x>=W||y>=H||!inReg(x|0,y|0)||t[i]>=3||!sFree(x,y,1))continue;PR.push({x,y,t:'k',s:.8+.4*r(),sd:(r()*1e6)|0,g:1});k++}
- // the trail comes in through the gap, round the stones
- const av=new Uint8Array(W*H);for(const p of PR)if(p.t==='Q'){const R=propR(p)+.3;for(let y=Math.floor(p.y-R);y<=p.y+R;y++)for(let x=Math.floor(p.x-R);x<=p.x+R;x++)if(x>=0&&y>=0&&x<W&&y<H)av[y*W+x]=1}
- markRoute(route(rimCell(RG,a0+6.283*(gap+.5)/n),i=>!av[i]&&Math.hypot(i%W+.5-cx,(i/W|0)+.5-cy)<Rc-1,sd+773,av),16)};

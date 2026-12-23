@@ -109,7 +109,7 @@ const SC2={swamp:[['hills',18,1],['lake',6,5],['rivr',10,2],['mud',8,0],['outpos
  mount:[['mount',16,5],['mterr',0,0],['outposts',0,3,'rocks'],['scat',8,5],['prp',10,3],...TAIL('rock')],
  canyon:[['plat',16,2],['rav',14,3],['bridge',0,0],['prp',10,4],['scat',8,3],...TAIL('dry',2)],
  ruins:[['ruins',0,3],...LTAIL('ruin')],
- quarry:[['hills',14,2],['quarry',0,3],['outposts',0,3,'rocks'],['scat',8,4],['prp',10,3],...TAIL('rock')],
+ quarry:[['quarry',0,3],...LTAIL('pit')],
  cross:[['hills',20,1],['cross',0,2],...LTAIL('cross')],
  camp:[['camp',0,4],...LTAIL('camp')],
  hill:[['hill',0,3],...LTAIL('ruin')],
@@ -133,7 +133,7 @@ const SC2={swamp:[['hills',18,1],['lake',6,5],['rivr',10,2],['mud',8,0],['outpos
  oasis:[['hills',20,1],['oasis',0,3],['scat',12,1],...TAIL('dry')],
  frozen:[['hills',18,1],['frozen',0,3],['scat',10,1],...TAIL('snow',2)],
  chasm:[['hills',18,1],['chasm',0,3],...LTAIL('lava')],
- circle:[['hills',20,2],['circle',0,3],['prp',13,2],['scat',10,1],...TAIL('open')]};
+ circle:[['circle',0,3],...LTAIL('ruin')]};
 // Look per scene: [theme, terrain style, time of day, season, weather, chasm style]
 const SLOOK={forest:['meadow',.5],gorge:['meadow',.35],swamp:['swamp',.6],cave:['mountain',.3,'n'],mount:['mountain',.6],canyon:['badlands',.4],ruins:['meadow',.2],quarry:['mountain',.3],cross:['meadow',.3],
  camp:['meadow',.4],hill:['meadow',.3],bones:['badlands',.35],ford:['meadow',.4],pass:['mountain',.45,'d','w'],
@@ -239,10 +239,6 @@ function wallFloor(edges,sd){const seen=new Set();
 SCF.woods=woods;
 SCF.bridge=(RG,sd)=>{const w=RG[2]-RG[0]+1;for(let n=0;n<2;n++){const xc=RG[0]+Math.floor(w*(.2+.6*hash(n,3,sd)));for(let x=Math.max(RG[0],xc-1);x<=Math.min(RG[2],xc+1);x++){let y=RG[1];while(y<=RG[3]){if(!(S.g[y*W+x]&4)){y++;continue}const ya=y;while(y<=RG[3]&&(S.g[y*W+x]&4))y++;const yb=y-1,e1=ya>0?S.e[(ya-1)*W+x]:0,e2=yb<H-1?S.e[(yb+1)*W+x]:0,len=yb-ya+1;
   for(let yy=ya;yy<=yb;yy++){const i=yy*W+x;if(S.l[i]||!inReg(x,yy))continue;S.e[i]=Math.round(e1+(e2-e1)*(yy-ya+1)/(len+1));S.t[i]=0;S.g[i]&=~4}}}}};
-SCF.quarry=(RG0,sd,am)=>{const RG=coreBox(RG0,1.7),cx=(RG[0]+RG[2]+1)/2+(hash(1,1,sd)-.5)*(RG[2]-RG[0])*.2,cy=(RG[1]+RG[3]+1)/2+(hash(2,2,sd)-.5)*(RG[3]-RG[1])*.2,rx=Math.max(5,(RG[2]-RG[0]+1)*.26),ry=Math.max(4,(RG[3]-RG[1]+1)*.26),K=Math.max(2,Math.min(4,am)),ang=hash(3,3,sd)*Math.PI*2,base=S.e[cl(cy|0,0,H-1)*W+cl(cx|0,0,W-1)];
- for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y))continue;const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry,d=Math.hypot(dx,dy)*(1+.12*Math.sin(Math.atan2(dy,dx)*3+sd));if(d>=1)continue;
-  let eh=base-2*Math.min(K,Math.floor((1-d)*(K+1)));const al=Math.atan2(dy,dx),da=Math.abs(Math.atan2(Math.sin(al-ang),Math.cos(al-ang)));if(da<.2)eh=base-Math.round((1-d)*K*2);
-  S.e[i]=cl(eh,-8,24);S.t[i]=d<.45?2:1;S.r[i]=0;S.g[i]&=~71}};
 // A worn footpath (trail squares) from a house door to the nearest road, wandering a little; it never crosses a floor.
 function footpath(sx,sy,RG,sd){if(sx<RG[0]||sy<RG[1]||sx>RG[2]||sy>RG[3])return;const N=W*H,D_=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),done=new Uint8Array(N),s0=sy*W+sx;
  if(S.f[s0]||S.c[s0]&32)return;D_[s0]=0;const open=[s0];let goal=-1;
