@@ -102,8 +102,9 @@ function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tie
   // cover that has come up round square q since C was made
   const upd=q=>{const x0=q%W,y0=q/W|0,on=(x,y)=>{for(let Y=y-1;Y<=y+1;Y++)for(let X=x-1;X<=x+1;X++)if(X>=0&&Y>=0&&X<W&&Y<H)C[Y*W+X]=1};for(let y=Math.max(0,y0-5);y<=Math.min(H-1,y0+5);y++)for(let x=Math.max(0,x0-6);x<=Math.min(W-1,x0+6);x++)if(S.r[y*W+x]===2||S.r[y*W+x]===7)on(x,y);for(let k=n0;k<PR.length;k++)if(PR[k].t!=='s'||PR[k].s>.5)on(PR[k].x|0,PR[k].y|0);n0=PR.length};let n0=PR.length;
   // from where each road and trail comes in, then from ten points round the rim
+  // (the path comes back from the goal outward; at a castle some squares inside its gate have gone by already)
   const st=[],rd=[];for(let i=0;i<N;i++){const x=i%W,y=i/W|0;if(road[i]&&(x===RG[0]||y===RG[1]||x===RG[2]||y===RG[3])&&!rd.some(j=>Math.abs(j%W-x)+Math.abs((j/W|0)-y)<4))rd.push(i)}st.push(...rd);for(let k=0;k<10;k++)st.push(rimCell(RG,L.a0+k*.6283+(r()-.5)*.2));
-  for(const s0 of st){const p=walkRoute(s0,goal);if(!p)continue;const P=p.path;let run=0;for(let j=0;j<P.length;j++){const c0=P[j],d0=j?c0-P[j-1]:0,sd0=Math.abs(d0)===1?W:1;
+  for(const s0 of st){const p=walkRoute(s0,goal,.85);if(!p)continue;const P=p.path;let run=L.cs?6:0;for(let j=0;j<P.length;j++){const c0=P[j],d0=j?c0-P[j-1]:0,sd0=Math.abs(d0)===1?W:1;
     // sheltered: cover beside this square and beside the ones to either side of it, so it is no use to step off the path
     if(C[c0]&&C[c0+sd0]!==0&&C[c0-sd0]!==0){run=0;continue}if(++run<11)continue;const j1=Math.max(0,j-4),q=P[j1],j2=P[Math.max(0,j-7)],dx=q%W-j2%W,dy=(q/W|0)-(j2/W|0),l=Math.hypot(dx,dy)||1;
     // beside the way, on whichever side has room; clear of the road itself

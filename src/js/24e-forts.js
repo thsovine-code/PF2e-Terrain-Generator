@@ -7,27 +7,32 @@
 //   causeway  a raised road out to the gate, a bank of wet sand beside it that can be waded, a walled basin for boats
 //   rocks     two rocks: a gun tower on the near one, the castle on the far one, a bridge to each and skerries between
 LAYOUTS.seafort=['islet','headland','causeway','rocks'];LAYOUTS.pfort=['switchback','spur','split','edge'];
-SCF.seafort=(RG,sd,am)=>{const L=LAY,{e,t}=S,r=rngOf(sd,'sea'),F=sFrame(RG,rngOf(sd,'side')()<.5?1:-1),{U0,U1,V0,V1,Vn,ix,inR,wOf,vOf,P}=F,K=GEN.keep=GEN.keep||[],put=o=>sPut(r,o),kind=layOf('seafort');
- const deep=kind==='headland'?9+4*r():5+2.5*r(),ml=u=>Vn-(deep+2.5*vn(u*.07,2,sd+712))+(vn(u*.3,3,sd+713)-.5)*1.2,bw=u=>2+1.5*vn(u*.1,4,sd+714),len=U1-U0+1,mid=F.hz?L.cx:L.cy,cu=mid+(r()-.5)*len*.2;
+SCF.seafort=(RG,sd,am)=>{const L=LAY,{e,t}=S,r=rngOf(sd,'sea'),F=sFrame(RG,rngOf(sd,'side')()<.5?1:-1),{U0,U1,V0,V1,Vn,ix,inR,wOf,vOf,P}=F,K=GEN.keep=GEN.keep||[],put=o=>sPut(r,o);let kind=layOf('seafort');
+ const deep=kind==='headland'?9+4*r():5+2.5*r(),ml=u=>Vn-(deep+2.5*vn(u*.07,2,sd+712))+(vn(u*.3,3,sd+713)-.5)*1.2,bw=u=>2+1.5*vn(u*.1,4,sd+714),len=U1-U0+1,mid=F.hz?L.cx:L.cy;let cu=mid+(r()-.5)*Math.max(0,len-46)*.5,wc=0;
  // sea (shallow along the shore), the beach, the land behind it
  for(let u=U0;u<=U1;u++)for(let v=V0;v<=V1;v++){const i=ix(u,v);if(S.l[i]||!inR(u,v))continue;const w=wOf(v)+.5,m=ml(u+.5);S.r[i]=0;
   if(w<m){t[i]=3;e[i]=w>m-3?-1:w<m-12?-3:-2}
   else if(w<m+bw(u+.5)){t[i]=0;e[i]=1;S.b[i]=6;S.g[i]|=1024;K.push(i)}
   else{t[i]=0;e[i]=cl(2+Math.round(fbm(u/14,v/14,sd+715)*2*sm(0,6,w-m)),-8,24)}}
  // The castle at (u,w), a smaller one when it does not fit. its: options for castle().
- const sea0=(u,w,its)=>{const p=P(u,w),rc0=L.rc;L.cx=p.x;L.cy=p.y;L.a0=F.ang;let C=null;for(const f of [1,.8,.62]){L.rc=rc0*f;const o={sea:true,gs:F.dw,noBarb:true,...its};if(o.A)o.A*=f;if(o.B)o.B*=f;C=castle(RG,sd,am,o);if(C)break}L.rc=rc0;return C},
+ const sea0=(u,w,its)=>{const rc0=L.rc;L.a0=F.ang;let C=null;for(const f of [1,.85,.7,.6]){L.rc=rc0*f;const o={sea:true,gs:F.dw,noBarb:true,...its,A:its.A*f,B:its.B*f};o.first=o.test=true;wc=w(f,o.B);if(wc+o.B+4>ml(cu)&&f>.6)continue;const p=P(u,wc);L.cx=p.x;L.cy=p.y;C=castle(RG,sd,am,o);if(C){last=o;break}}if(!C)L.rc=rc0;return C},
   U=(x,y)=>F.hz?x:y,WW=(x,y)=>F.hz?(F.sg>0?y-V0:V1+1-y):(F.sg>0?x-V0:V1+1-x),
   size={islet:[13,10],headland:[14,10],causeway:[12,10],rocks:[11,8]}[kind],tk=[0,.86,1,1.12][tierN()],hA=size[0]*tk,hB=size[1]*tk,flank=r()<.5?-1:1,
-  wc=Math.max(hB+6,ml(cu)-({islet:7+3*r(),headland:8+2*r(),causeway:11+3*r(),rocks:17+2*r()}[kind])-hB-3),
+  gaps={islet:7+3*r(),headland:8+2*r(),causeway:11+3*r(),rocks:17+2*r()},wcOf=(f,B)=>Math.max(B+4.6+1.4*Math.min(1,Math.max(0,(Vn-34)/8)),ml(cu)-gaps[kind]*f-B-3),
   plans={islet:['cut','poly','wallkeep','wards'],headland:['wallkeep','wards','cut','ridge'],causeway:['poly','cut','mound'],rocks:['cut','poly','wallkeep']}[kind],plan=plans[Math.floor(r()*plans.length)];
  // on the point of land the ground stands well above the sea
- const hb=kind==='headland'?cl(hgt(4),4,8):2,nk=w=>5.5+2*vn(w*.2,8,sd+717);
+ let last=null,hb=kind==='headland'?cl(hgt(4),4,8):2,nk=w=>5.5+2*vn(w*.2,8,sd+717);
+ const its=()=>({plan,A:hA,B:hB,base:hb,neck:kind==='headland',gx:kind==='headland'?-1:null,gs:kind==='causeway'&&r()<.5?(F.hz?(flank>0?1:3):(flank>0?2:0)):F.dw,
+   postW:(x,y)=>kind==='headland'?6*flank*(U(x,y)-cu)/hA:kind==='causeway'?-6*flank*(U(x,y)-cu)/hA:-3*(WW(x,y)-wc)/hB,brW:(x,y)=>kind==='causeway'||kind==='islet'?5*flank*(U(x,y)-cu)/hA:0});let room=sea0(cu,wcOf,its());
+ // no room for that (a small part of a combined map): the plain islet, close in, wherever along the shore it goes
+ if(!room){const c0=cu;kind='islet';hb=2;gaps.islet=5.5;for(const o of [0,5,-5,10,-10,16,-16,22,-22]){cu=c0+o;room=sea0(cu,wcOf,its());if(room)break}
+  if(!room){const p=P(cu=c0,wc=wcOf(.6,6));L.cx=p.x;L.cy=p.y;L.a0=F.ang;room=castle(RG,sd,am,last={...its(),A:7,B:6,sea:true,keepGate:true,first:false,test:true});if(room){cu=U(L.cx,L.cy);wc=WW(L.cx,L.cy)}}}
+ if(!room)return layNote('seafort','');
  if(kind==='headland')for(let u=U0;u<=U1;u++)for(let v=V0;v<=V1;v++){const i=ix(u,v),w=wOf(v)+.5,m=ml(u+.5);if(S.l[i]||!inR(u,v)||w<wc)continue;const du=u+.5-cu,n=nk(w)+Math.max(0,w-m+3)*.9,s=du*flank;
    if(Math.abs(du)<n){const k=sm(m+7,m-1,w);if(w<m+7){t[i]=0;S.b[i]=0;S.g[i]&=~1024;e[i]=Math.max(e[i]>0?e[i]:1,Math.round(2+(hb-2)*k))}}
    // the beach below, on one side of the neck and on past the castle's flank
    else if(w<m+1&&s>0&&s<n+4.5+2*vn(w*.17,6,sd+718)){t[i]=0;e[i]=1;S.b[i]=6;S.g[i]|=1024;K.push(i)}}
- const C=sea0(cu,wc,{plan,A:hA,B:hB,base:hb,neck:kind==='headland',gx:kind==='headland'?-1:null,gs:kind==='causeway'&&r()<.5?(F.hz?(flank>0?1:3):(flank>0?2:0)):F.dw,
-   postW:(x,y)=>kind==='headland'?6*flank*(U(x,y)-cu)/hA:kind==='causeway'?-6*flank*(U(x,y)-cu)/hA:-3*(WW(x,y)-wc)/hB,brW:(x,y)=>kind==='causeway'||kind==='islet'?5*flank*(U(x,y)-cu)/hA:0});
+ const C=castle(RG,sd,am,{...last,test:false,first:true});
  if(!C)return layNote('seafort','');layNote('seafort',kind,cHas(C));castleFacts(C);L.cgate=C.gate;const G=C.gate,isle=new Uint8Array(W*H);
  // the rock it stands on: bare ledges close under the walls, wider in lobes; a sandy beach on one flank
  const bx=C.breach?C.at(...eAt(C.breach.g,C.breach.s)):null,bA=bx?Math.atan2(bx[1]-L.cy,bx[0]-L.cx):Math.atan2(F.hz?0:flank,F.hz?flank:0);
@@ -86,11 +91,11 @@ SCF.seafort=(RG,sd,am)=>{const L=LAY,{e,t}=S,r=rngOf(sd,'sea'),F=sFrame(RG,rngOf
 //   split       a rift cuts the mesa in two: an outer ward on the near half, two bridges, a way through the bottom
 //   edge        a high plain that breaks off in a cliff right across the map, the fort on its rim, a road cut up the cliff
 SCF.pfort=(RG,sd,am)=>{const L=LAY,{e,t}=S,r=rngOf(sd,'mesa'),kind=layOf('pfort'),K=GEN.keep=GEN.keep||[],tk=[0,.86,1,1.15][tierN()],rc0=L.rc,st=cl(hgt(6),4,6),A=cl(rc0*.93,7,12.5)*tk,B=cl(rc0*.75,6,9.5)*tk,put=o=>sPut(r,o),
-  at=(x,y)=>x<0||y<0||x>=W||y>=H||!inReg(x,y)?-1:y*W+x,n2=(x,y,k,s)=>(vn(x*s,y*s,sd+k)-.5)*2,gs=Math.abs(Math.cos(L.a0))*L.rx>Math.abs(Math.sin(L.a0))*L.ry?(Math.cos(L.a0)>0?1:3):(Math.sin(L.a0)>0?2:0),
+  at=(x,y)=>x<0||y<0||x>=W||y>=H||!inReg(x,y)?-1:y*W+x,n2=(x,y,k,s)=>(vn(x*s,y*s,sd+k)-.5)*2,gs=gateSide(B+13),
   plans={switchback:['cut','wallkeep','poly'],spur:['cut','wards','wallkeep'],split:['cut','wallkeep','mound'],edge:['wallkeep','cut','poly','wards']}[kind],plan=plans[Math.floor(r()*plans.length)],
   // move the castle away from the side its gate is on, to leave room for what lies before it
   back=q=>{const [dx,dy]=[[0,1],[-1,0],[0,-1],[1,0]][gs],m=(gs%2?L.rx:L.ry)-B-9;q=Math.max(0,Math.min(q,m));L.cx+=dx*q;L.cy+=dy*q},
-  build=o=>{let C=null;for(const f of [1,.84,.68]){C=castle(RG,sd,am,{plan,gs,dry:true,noBarb:true,A:A*f,B:B*f,...o});if(C)break}return C},
+  build=o=>{let C=null;for(const f of [1,.84,.68,0]){if(!f){L.cx=c0[0];L.cy=c0[1]}C=castle(RG,sd,am,{plan,gs,dry:true,noBarb:true,A:A*(f||.6),B:B*(f||.6),first:!!f,keepGate:true,...o});if(C)break}return C},c0=[L.cx,L.cy],
   done=C=>{layNote('pfort',kind,cHas(C));castleFacts(C);L.cgate=C.gate},lo0=cl(e[cl(L.cy|0,0,H-1)*W+cl(L.cx|0,0,W-1)],-2,2);
  // ---- the castle on ground that falls away: along a ridge, or on the rim of a high plain
  if(kind==='spur'||kind==='edge'){const D_=2*st,sw=r()*9,nk=6.5+2*r();back(kind==='spur'?5:1);
@@ -103,6 +108,8 @@ SCF.pfort=(RG,sd,am)=>{const L=LAY,{e,t}=S,r=rngOf(sd,'mesa'),kind=layOf('pfort'
   // on the ridge: a wall from the outer gate to the drop on either hand, come down in one place
   if(kind==='spur'&&C.gate){const {p,dx,dy}=C.gate,rw=rngOf(sd,'neck wall'),gs2=rw()<.5?1:-1;for(const s of [1,-1]){const ux=dy?s:0,uy=dx?s:0,l=[];let [x,y]=p[0];for(let k=0;k<12&&!C.role[at(x,y)];k++){x-=dx;y-=dy}while(at(x,y)>=0&&C.role[at(x,y)]){x+=ux;y+=uy}for(let k=0;k<40;k++,x+=ux,y+=uy){const i=at(x,y),j=at(x-dx,y-dy);if(i<0||j<0||C.role[i]||C.role[j]||S.f[i]||(S.c[i]&48)||Math.min(e[i],e[j])<C.base-2||Math.abs(e[i]-e[j])>=CLF||t[i]>=3)break;l.push([i,j])}
     const n=l.length,g=s===gs2&&n>4?1+Math.floor(rw()*(n-4)):-9;l.forEach(([i,j],k)=>{const X=Math.max(i%W,j%W),Y=Math.max(i/W|0,j/W|0);if(k>=g&&k<g+2){for(const q of [i,j])if(rw()<.85){S.r[q]=8;K.push(q)}return}(dy?genHW:genVW)(X,Y,k===g-1||k===g+2||rw()<.18?67:3)})}}
+  // what the watch at the outer gate keeps behind it
+  if(kind==='spur'&&C.gate){const {p,dx,dy}=C.gate,rw=rngOf(sd,'gate stores');for(const s of [0,1])for(const [d,ty] of [[8.4,'X'],[9,'B'],[8.2+rw(),'B']]){const x=p[s][0]+.5-dx*d,y=p[s][1]+.5-dy*d,o=1.5+rw()*.9,q=p[1-s],X=x+Math.sign(p[s][0]-q[0])*o,Y=y+Math.sign(p[s][1]-q[1])*o,i=at(X|0,Y|0);if(i<0||C.role[i]||S.f[i]||t[i]>=3||Math.abs(e[i]-C.base)>1||ST.some(a=>a.x===(X|0)&&a.y===(Y|0))||!sFree(X,Y,.45))continue;rw();sPut(rw,{x:X,y:Y,t:ty,s:.8,a:rw()*6.283})}}
   goatPath(RG,sd,C);
   // on the rim: a road cut down the cliff to one side, well away from the walls
   if(kind==='edge'){for(const s of r()<.5?[1,-1]:[-1,1]){let ok=0;for(const f of [8,11,6,14]){const X=s*(C.A+f+2*r()),q=C.at(X,0);let [x,y]=q.map(Math.floor);const [ox,oy]=C.at(0,0),[qx,qy]=C.at(0,1),dx=Math.round(qx-ox),dy=Math.round(qy-oy);let k=0;while(k++<30&&at(x+dx,y+dy)>=0&&e[at(x+dx,y+dy)]>=C.base-3){x+=dx;y+=dy}if(at(x+dx*8,y+dy*8)<0||e[y*W+x]<C.base-3)continue;

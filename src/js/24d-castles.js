@@ -44,27 +44,38 @@ const CPLAN={
  mound:(A,B,r)=>{const a=4+Math.floor(r()*3),b=4+Math.floor(r()*3),c=3+Math.floor(r()*2);return{V:[[-A+a,-B],[A-b,-B],[A,-B+b],[A,B-c],[A-c,B],[-A+c,B],[-A,B-c],[-A,-B+a]],gx:cl(-1+Math.round((r()-.5)*A*.7),-A+a+3,A-b-5),keep:'shell',kx:Math.round((r()-.5)*A*.45)}}};
 const CMIN={cut:[7,6],ridge:[10,9],wards:[10,11],wallkeep:[9,8],mound:[11,9],poly:[9,9]};
 
+// The side the gate is on (0 top, 1 right, 2 bottom, 3 left): the one the scene is approached from, unless there is no
+// room on that side for a road up to the gate. need: squares from the middle to the far side of the moat.
+function gateSide(need){const L=LAY,a=L.a0,s0=Math.abs(Math.cos(a))>Math.abs(Math.sin(a))?(Math.cos(a)>0?1:3):(Math.sin(a)>0?2:0),
+  room=s=>{const [dx,dy]=[[0,-1],[1,0],[0,1],[-1,0]][s];let r=0,m=0,x=Math.round(L.cx),y=Math.round(L.cy);for(;x>=0&&y>=0&&x<W&&y<H;x+=dx,y+=dy,m++)if(r===m&&inReg(x,y))r++;return 2*Math.min(r-need-2,0)+Math.min(m-need-8,0)};
+ let b=s0,v=room(s0);for(let k=1;k<4;k++){const s=(s0+k)%4,q=room(s);if(q>v+.5){v=q;b=s}}return b}
 // Build a castle round LAY's centre. op: plan (a key of CPLAN, else by seed), gs (the side the gate is on, 0 top 1 right 2
 // bottom 3 left), sea (it stands in water: the moat is the sea), pf(i) (ground to leave alone, for a castle on a mesa),
 // A, B (half sizes to aim for), noBarb, dry. Returns null when it does not fit, else what the scenes round it need:
 // gate {p: its two squares at the outer end of the bridge, dx, dy, base}, post (outside the postern), at(X,Y) (a local
 // point on the map), sq(lx,ly) (a local square's index), dist (from the walls), plan, and facts for the notes.
-function castle(RG,sd,am,op){op=op||{};const L=LAY,{e,t}=S,tier=tierN(),rng=k=>rngOf(sd,'castle:'+k);GEN.keep=GEN.keep||[];
- const gs=op.gs??(Math.abs(Math.cos(L.a0))>Math.abs(Math.sin(L.a0))?(Math.cos(L.a0)>0?1:3):(Math.sin(L.a0)>0?2:0)),mir=op.mir??(rng('flip')()<.5),cx=Math.round(L.cx),cy=Math.round(L.cy),inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H,
+// When there is no room for it where it was wanted (a small part of a combined map), the smallest plan is tried a few
+// squares away to each side, then with its gate on the other sides; LAY's centre goes with it. With op.test nothing is
+// built: it only says whether there is room, and moves LAY's centre there.
+function castle(RG,sd,am,op){op=op||{};let C=castleAt(RG,sd,am,op);if(C||op.first)return C;const L=LAY,x0=L.cx,y0=L.cy,g0=op.gs??gateSide(L.rc*.88+7);
+ for(const tight of [false,true])for(const gs of op.keepGate?[g0]:[g0,(g0+1)%4,(g0+3)%4]){for(let q=0;q<25&&!C;q++){const R=q?(q<9?3:q<17?6:10):0,a=q*Math.PI/4;L.cx=x0+Math.round(Math.cos(a)*R);L.cy=y0+Math.round(Math.sin(a)*R);C=castleAt(RG,sd,am,{...op,plan:'cut',A:7,B:6,gs,tight})}if(C)return C}
+ L.cx=x0;L.cy=y0;return null}
+function castleAt(RG,sd,am,op){const L=LAY,{e,t}=S,tier=tierN(),rng=k=>rngOf(sd,'castle:'+k);GEN.keep=GEN.keep||[];
+ const gs=op.gs??gateSide(L.rc*.88+7),mir=op.mir??(rng('flip')()<.5),cx=Math.round(L.cx),cy=Math.round(L.cy),inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H,
   P2=(X,Y)=>{if(mir)X=-X;return gs===0?[cx+X,cy+Y]:gs===2?[cx-X,cy-Y]:gs===1?[cx-Y,cy+X]:[cx+Y,cy-X]},
   C2=(lx,ly)=>{const [x,y]=P2(lx+.5,ly+.5),X=Math.floor(x),Y=Math.floor(y);return inB(X,Y)?Y*W+X:-1},WS=s=>((mir&&s%2?4-s:s)+gs)%4,
   loc=(x,y)=>{const X=x-cx,Y=y-cy,[a,b]=gs===0?[X,Y]:gs===2?[-X,-Y]:gs===1?[Y,-X]:[-Y,X];return[mir?-a:a,b]},
   WK=wK(),wet=op.sea||(!op.dry&&!op.pf&&WK>=.13),mw=op.sea?3:wet?cl(Math.round(2.4*WK),1,4):2,m0=2.6,m1=m0+mw;
  // the size, then a plan that fits: the walls and three squares round them stay inside the region
- const rs=rng('size'),big=[0,.88,1,1.3][tier]*(.94+.16*rs());let kind=op.plan||layOf('castle'),pl=null,G=null;
+ const rs=rng('size'),big=op.A===7&&op.B===6?1:[0,.88,1,1.3][tier]*(.94+.16*rs());let kind=op.plan||layOf('castle'),pl=null,G=null;
  const sizeOf=k=>{const A=op.A||cl(L.rc*1.08,8,14.5)*big,B=op.B||cl(L.rc*.88,7,11.5)*big;return k==='poly'?[(A+B)/2,(A+B)/2]:k==='wards'?[A*.92,B*1.22]:k==='mound'?[A,B*.95]:[A,B]};
  for(const k of [kind,'cut']){let [A,B]=sizeOf(k).map(Math.round);const [mA,mB]=CMIN[k];A=Math.max(A,mA);B=Math.max(B,mB);
   for(;;){const p=CPLAN[k](A,B,rng('plan:'+k)),g=cRing(p.V),far=(p.keep==='tower'||p.keep==='shell')?6:3;let ok=true;
-   for(let ly=-B-5;ly<B+far&&ok;ly++)for(let lx=-A-4;lx<A+4;lx++){const d=pDist(g.O,lx+.5,ly+.5);if(d<3.2||(ly>=B&&Math.abs(lx-(p.kx||0))<7&&far>3)){const i=C2(lx,ly);if(i<0||!inReg(i%W,i/W|0)){ok=false;break}}}
+   for(let ly=-B-5;ly<B+far&&ok;ly++)for(let lx=-A-4;lx<A+4;lx++){const d=pDist(g.O,lx+.5,ly+.5);if(d<(op.tight?1.6:3.2)||(ly>=B&&Math.abs(lx-(p.kx||0))<7&&far>3)){const i=C2(lx,ly);if(i<0||!inReg(i%W,i/W|0)){ok=false;break}}}
    if(ok){pl=p;G=g;kind=k;pl.A=A;pl.B=B;break}
    if(A<=mA&&B<=mB)break;if(B<=mB||(A>mA&&A-mA>=B-mB))A--;else B--}
   if(pl)break}
- if(!pl)return null;
+ if(!pl||op.test)return pl;
  if(op.gx!=null){const g=G.ed.find(q=>q.uy===0&&q.ux>0&&Math.abs(q.a[1]+pl.B)<.01);if(g)pl.gx=cl(op.gx,Math.ceil(g.a[0])+3,Math.floor(g.b[0])-5)}
  const {A,B}=pl,rl=rng('build'),ri=(a,b)=>a+Math.floor(rl()*(b-a+1)),O=G.O,drop=op.drop||(pl.drop&&!op.sea&&!op.pf?cl(hgt(4),4,9):0);
  // squares by role: 1 yard, 2 wall-walk, 3 tower, 4 gate passage, 5 round room, 6 breach, 7 bridge, 8 postern, 9 mound
@@ -180,8 +191,8 @@ function castle(RG,sd,am,op){op=op||{};const L=LAY,{e,t}=S,tier=tierN(),rng=k=>r
  // a slanted corner wholly under its tower still has to be drawn between the walls that meet there: it borrows a square
  for(const p of pieces){if(p.cells.length||p.inn)continue;const [mx,my]=eAt(p.g,(p.a+p.b)/2,p.g.w/2);let b=4,j=-1;each((i,lx,ly)=>{const d=Math.hypot(lx+.5-mx,ly+.5-my);if(role[i]===2&&d<b){b=d;j=i}});if(j>=0)p.cells.push(j)}
  for(let y=Math.max(0,cy-ext);y<=Math.min(H-1,cy+ext);y++)for(let x=Math.max(0,cx-ext);x<=Math.min(W-1,cx+ext);x++){const i=y*W+x;if(y>0)meet(i-W,i,'h',x,y);if(x>0)meet(i-1,i,'v',x,y)}
- // one door from each stretch of walk into each tower it meets: the one nearest the middle of the walk
- for(const [key,l] of doors){const p=pieces[+key.split(':')[1]],mid=([k,x,y])=>{const [X,Y]=loc(k==='h'?x+.5:x,k==='h'?y:y+.5);if(p.inn)return Math.abs(Y-p.y-.5);return Math.abs(-((X-p.g.a[0])*p.g.nx+(Y-p.g.a[1])*p.g.ny)-p.g.w/2)};l.sort((a,b)=>mid(a)-mid(b));put(...l[0],4|3|(rw()<.5?8:0))}
+ // one door from each stretch of walk into each tower it meets, on each side of it: the one nearest the middle of the walk
+ for(const [key,l] of doors){const p=pieces[+key.split(':')[1]],mid=([k,x,y])=>{const [X,Y]=loc(k==='h'?x+.5:x,k==='h'?y:y+.5);if(p.inn)return Math.abs(Y-p.y-.5);return Math.abs(-((X-p.g.a[0])*p.g.nx+(Y-p.g.a[1])*p.g.ny)-p.g.w/2)};l.sort((a,b)=>mid(a)-mid(b));const got=[];for(const q of l)if(got.every(p=>Math.hypot(p[1]-q[1],p[2]-q[2])>2.2)){got.push(q);put(...q,4|3|(rw()<.5?8:0))}}
  // the gate tower beyond the moat is climbed from behind, by a stair to a door in each side of it
  for(const [lx,ly] of pl.sd||[]){const i=C2(lx,ly),j=C2(lx,ly+1);if(i<0||j<0)continue;const x=Math.max(i%W,j%W),y=Math.max(i/W|0,j/W|0);put(Math.abs(i-j)===1?'v':'h',x,y,4|3)}
  posts.forEach(([k,x,y],n)=>put(k,x,y,n?3:4|2));
@@ -220,7 +231,9 @@ function castle(RG,sd,am,op){op=op||{};const L=LAY,{e,t}=S,tier=tierN(),rng=k=>r
  if(pl.foot)kdoor=pl.foot;
  // stairs up to every stretch of wall-walk that can be reached from the yard: near its ends, clear of the gate
  {const comp=new Int16Array(W*H).fill(-1),cs=[];each(i=>{if((role[i]!==2&&role[i]!==3)||comp[i]>=0)return;const q=[i];comp[i]=cs.length;for(let k=0;k<q.length;k++){const x=q[k]%W,y=q[k]/W|0;for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if(!inB(X,Y))continue;const j=Y*W+X;if(comp[j]>=0||(role[j]!==2&&role[j]!==3))continue;const w=dx?S.vw[y*(W+1)+Math.max(x,X)]:S.hw[Math.max(y,Y)*W+x];if(w&&!(w&4))continue;comp[j]=cs.length;q.push(j)}}cs.push(q)});
-  for(const q of cs){const c=[];for(const i of q){if(role[i]!==2)continue;const x=i%W,y=i/W|0;D.forEach(([dx,dy])=>{const X=x+dx,Y=y+dy,X2=X+dx,Y2=Y+dy;if(!inB(X2,Y2))return;const j=Y*W+X,j2=Y2*W+X2;if(role[j]!==1||busy[j]||role[j2]!==1||busy[j2])return;const d=sdir(-dx,-dy),n2=D.filter(([a,b])=>role[(Y+b)*W+X+a]===2),dg=n2.length>1;c.push([x,y,X,Y,d,dg,n2])})}
+  for(const q of cs){const c=[];
+   // where there is no clear place, one beside a way in will do, and failing that one straight up to a tower
+   for(let ease=0;ease<3&&!c.length;ease++)for(const i of q){if(role[i]!==(ease>1?3:2))continue;const x=i%W,y=i/W|0;D.forEach(([dx,dy])=>{const X=x+dx,Y=y+dy,X2=X+dx,Y2=Y+dy;if(!inB(X2,Y2))return;const j=Y*W+X,j2=Y2*W+X2;if(role[j]!==1||role[j2]!==1||(busy[j]||busy[j2])&&(!ease||S.f[j]||S.f[j2]||ST.some(s=>s.x===X&&s.y===Y)||[post,breach].some(p=>p&&(([a,b])=>Math.hypot(a-X-.5,b-Y-.5)<1.1)(P2(...eAt(p.g,p.s,p.g.w+.5))))))return;const d=sdir(-dx,-dy),n2=D.filter(([a,b])=>role[(Y+b)*W+X+a]===role[i]),dg=n2.length>1;c.push([x,y,X,Y,d,dg,n2])})}
    if(!c.length)continue;const n=q.length>16?2:1,got=[];for(let k=0;k<n;k++){let b=null;for(const s of c){const [lx,ly]=loc(s[2]+.5,s[3]+.5),g=Math.hypot(lx-gx-1,ly+B),sp=got.length?Math.min(...got.map(p=>Math.hypot(p[2]-s[2],p[3]-s[3]))):0;if(got.length&&sp<8)continue;const sc=(got.length?Math.min(sp,16):-Math.abs(g-7))+2*hash(s[2],s[3],sd+647);if(!b||sc>b[0])b=[sc,s]}
      if(!b)break;const s=b[1];got.push(s);const st={x:s[2],y:s[3],d:s[4]};if(s[5]){const a=s[6].reduce((v,p)=>[v[0]+p[0],v[1]+p[1]],[0,0]),w=Math.atan2(a[1],a[0]),h=Math.atan2(SDY[s[4]],SDX[s[4]]);st.ra=+Math.atan2(Math.sin(w-h),Math.cos(w-h)).toFixed(3)}
      ST.push(st);GEN.st.push(st);const dx=SDX[s[4]],dy=SDY[s[4]];for(let m=0;m<2;m++){const j=(s[3]-dy*m)*W+s[2]-dx*m;if(j>=0&&j<W*H)busy[j]=1}}}}
@@ -299,6 +312,6 @@ function ledgeDown(px,py,nx,ny,base,no){const {e,t}=S;let best=null;for(const s 
 function loneTower(cx,cy,n,h,dx,dy){const {e,t}=S,[f,R]=TWR[n],sx=Math.floor(cx+.5-f)+f,sy=Math.floor(cy+.5-f)+f,c=[],set=new Map(),r=R+1.2;let base=e[(cy|0)*W+(cx|0)];
  for(let y=Math.floor(sy-r);y<sy+r;y++)for(let x=Math.floor(sx-r);x<sx+r;x++){if(Math.hypot(x+.5-sx,y+.5-sy)>=r)continue;if(x<1||y<1||x>=W-1||y>=H-1||!inReg(x,y)||S.l[y*W+x]||S.f[y*W+x])return null;if(Math.hypot(x+.5-sx,y+.5-sy)<R)c.push(y*W+x)}
  const C=new Set(c),K=GEN.keep=GEN.keep||[];for(let y=Math.floor(sy-r);y<sy+r;y++)for(let x=Math.floor(sx-r);x<sx+r;x++){const i=y*W+x;if(Math.hypot(x+.5-sx,y+.5-sy)>=r)continue;if(t[i]!==3||C.has(i)){e[i]=base;if(t[i]>=3)t[i]=2;S.r[i]=0}K.push(i)}
- let b=null;for(const i of c){e[i]=base+h;t[i]=2;S.f[i]=2;S.c[i]=0;const x=i%W,y=i/W|0;for(const [a,q] of D){const j=i+a+q*W;if(C.has(j))continue;const v=hash(i,j,77)<.3?35:3;(a?genVW:genHW)(a>0?x+1:x,q>0?y+1:y,v);set.set((a?'v':'h')+(a?y*(W+1)+(a>0?x+1:x):(q>0?y+1:y)*W+x),v);const s=a*dx+q*dy+.3*((x+.5-sx)*dx+(y+.5-sy)*dy)-.2*Math.abs((x+.5-sx)*dy-(y+.5-sy)*dx);if(t[j]!==3&&(!b||s>b[0]))b=[s,x,y,a,q,j]}}
+ let b=null;for(const i of c){e[i]=base+h;t[i]=2;S.f[i]=2;S.c[i]=0;const x=i%W,y=i/W|0;for(const [a,q] of D){const j=i+a+q*W;if(C.has(j)){(a?genVW:genHW)(a>0?x+1:x,q>0?y+1:y,0);continue}const v=hash(i,j,77)<.3?35:3;(a?genVW:genHW)(a>0?x+1:x,q>0?y+1:y,v);set.set((a?'v':'h')+(a?y*(W+1)+(a>0?x+1:x):(q>0?y+1:y)*W+x),v);const s=a*dx+q*dy+.3*((x+.5-sx)*dx+(y+.5-sy)*dy)-.2*Math.abs((x+.5-sx)*dy-(y+.5-sy)*dx);if(t[j]!==3&&(!b||s>b[0]))b=[s,x,y,a,q,j]}}
  if(b){const [,x,y,a,q,j]=b,X=a>0?x+1:x,Y=q>0?y+1:y;(a?genVW:genHW)(X,Y,7);set.set((a?'v':'h')+(a?Y*(W+1)+X:Y*W+X),7);const s={x:j%W,y:j/W|0,d:sdir(-a,-q)};ST.push(s);GEN.st.push(s);e[j]=base}
  PR=PR.filter(p=>!(p.g&&Math.hypot(p.x-sx,p.y-sy)<r));woAdd('t',pRound(sx,sy,R),pRound(sx,sy,R).map(()=>1),c,b?b[5]:c[0]-W);woSeal(set);return{x:sx,y:sy,R,c}}
