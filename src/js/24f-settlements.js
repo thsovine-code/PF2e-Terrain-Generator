@@ -416,11 +416,13 @@ PLANS.mine=Z=>{const {U,V,k,r,L}=Z,q=n=>Math.round(n*k),h=Z.hill,Cu=Math.min(U-3
  L.main={...(([x,y])=>({x,y}))(Z.P(ua+1,(yd[1]+yd[3])/2)),r:4};Z.box=[-Cu+4,vb+1,Cu-4,lv+3];return{church:!!Z.ch,moot:!!Z.mt,inn:!!inn}};
 // The main street climbs from the west gate through the market to a castle gate; the town wall runs from the castle's
 // ditch right round the houses.
-PLANS.gate=Z=>{const {U,V,k,r,L}=Z,q=n=>Math.round(n*k),h=Z.hill,uc=U-11,Cu=Math.min(U-4,q(33)),R=Math.min(V-4,q(25)),b=Z.base,T=cl(hgt(h?5:3),3,8),v0=0,gu=uc-11;
- Z.ground((u,v,g)=>{const s=h?(u+(vn(v*.1,2,Z.sd+824)-.5)*4*sm(8,18,Math.abs(v))):u;return b+(g-b)*sm(1,1.5,Math.max((-u)/(Cu+3),Math.abs(v)/(R+3)))+(h?Math.round(T*sm(gu-13,gu-2,s)):Math.round(T*sm(gu-10,gu-1,s)))});
+PLANS.gate=Z=>{const {U,V,k,r,L}=Z,q=n=>Math.round(n*k),h=Z.hill,uc=U-11,Cu=Math.min(U-4,q(33)),R=Math.min(V-4,q(25)),b=Z.base,Th=cl(hgt(4),3,6),T=h?Th*2:cl(hgt(3),3,8),v0=0,gu=uc-11,m0=-q(5),sq=[m0-q(7),-5,m0+q(7),6],s1=sq[0]-2,s2=sq[2]+1;
+ // on a hill: the market stands on a step of its own, the houses under the castle on the next
+ if(h)stSite(Z,Cu,R-3,'u',1,[[s1-1,Th],[s2+1,Th]]);else
+ Z.ground((u,v,g)=>b+(g-b)*sm(1,1.5,Math.max((-u)/(Cu+3),Math.abs(v)/(R+3)))+Math.round(T*sm(gu-10,gu-1,u)));
  const cs=[L.cx,L.cy,L.main],[X,Y]=Z.P(uc,0);L.cx=Math.round(X);L.cy=Math.round(Y);const C=castle(Z.RG,Z.sd,3,{plan:'cut',A:7,B:6,gs:Z.side(3),keepGate:1,first:1,base:b+T,dry:1,noBreach:1});L.cx=cs[0];L.cy=cs[1];const own=new Uint8Array(W*H);
  let gp=[uc-12,0];if(C){castleFacts(C);L.cs=null;for(const i of C.own){own[i]=C.role[i]?1:0;Z.res[i]=1;Z.built[i]=C.role[i]?98:0}if(C.gate){const [x,y]=C.gate.p[0],[x2,y2]=C.gate.p[1];gp=Z.loc((x+x2)/2+.5,(y+y2)/2+.5);for(const [a,b2] of C.gate.p)Z.built[b2*W+a]=0}for(const i of C.apron)if(!S.f[i]&&S.t[i]<3){Z.res[i]=1}}
- const m0=-q(5),sq=[m0-q(7),-5,m0+q(7),6],s1=sq[0]-2,s2=sq[2]+1,lN=-q(14),lS=q(15),s3=Math.min(gu-3,s2+q(9));Z.square(...sq,'s');const M0=Z.bend(v0,1.4,.12),M=Z.mv=u=>u>sq[2]?v0+(gp[1]-v0)*sm(sq[2],gp[0]-1,u):M0(u);Z.mv0=v0;
+ const lN=-q(14),lS=q(15),s3=Math.min(gu-3,s2+q(9));Z.square(...sq,'s');const M0=Z.bend(v0,1.4,.12),M=Z.mv=u=>u>sq[2]?v0+(gp[1]-v0)*sm(sq[2],gp[0]-1,u):M0(u);Z.mv0=v0;
  Z.street(Z.line(-Cu,Math.floor(gp[0])),3,'s');Z.street([[s1,M(s1)],[s1,lN]],2,'s');Z.street([[s2,M(s2)],[s2,lS]],2,'s');Z.street([[s1+1,lS],[s1+1,sq[3]-1]],2,'d');Z.street([[s2-1,lN],[s2-1,sq[1]+1]],2,'d');
  Z.street(Z.lane(lN,-Cu+q(5),s3,1.2),2,'d');Z.street(Z.lane(lS,-Cu+q(5),s3,1.2),2,'d');Z.street([[s3,lN],[s3+1,M(s3+1)]],2,'d');Z.street([[s3,lS],[s3+1,M(s3+1)]],2,'d');Z.street([[-Cu+q(5),lN],[-Cu+q(4),M(-Cu+q(4))]],2,'d');Z.street([[-Cu+q(5),lS],[-Cu+q(4),M(-Cu+q(4))]],2,'d');
  const sg=r()<.5?-1:1,pu=sg<0?s1:s2;Z.street([[pu,sg<0?lN:lS],[pu,sg*(R+3)]],sg<0?2:2,'d');Z.street(Z.trek(pu,sg*(R+3),0,sg,'side'),2,'d');const pv=-sg,pp=s2-(pv<0?1:0);Z.street([[pp,pv<0?lN:lS],[pp+1,pv*(R+3)]],1,'t');Z.street(Z.trek(pp+1,pv*(R+3),.5,pv,'back'),1,'t');
@@ -455,6 +457,8 @@ PLANS.river=Z=>{const {U,V,k,r}=Z,q=n=>Math.round(n*k),b=Z.base=2,vs=Math.min(V-
  Z.river(c,v=>v>-q(14)?hw:hw*(1-.35*sm(-q(14),-q(24),v)),{lv:()=>b-1,edge:1,v0:-V-2,v1:vs});
  // stone banks as far up as the bridge and a little beyond
  for(let v=-q(13);v<vs;v++)for(const sg of [-1,1]){const u0=c(v)+sg*hw;for(let j=0;j<bank+1;j++){const i=Z.at(Math.floor(u0+sg*(j+.1)),v);if(i<0||S.t[i]===3||Z.built[i])continue;S.t[i]=2;S.e[i]=b;S.r[i]=0;Z.res[i]=1;Z.keep(i);if(!j||D.some(([a,d])=>S.t[i+a+d*W]===3))S.c[i]|=64}}
+ // further up the banks are earth, and slope down to the water
+ Z.each(-U,-V,U,-q(13),i=>{if(S.t[i]===3)return;let w=99;for(const [dx,dy] of D){const j=i+dx+dy*W;if(S.t[j]===3)w=Math.min(w,S.e[j])}if(w<99)S.e[i]=Math.min(S.e[i],w+2)});
  const w0=Math.round(ur-hw-bank-1),e0=Math.round(ur+hw+bank+1),sd2=r()<.5?-1:1,sq=sd2>0?[e0,-q(12),e0+q(11),-q(2)]:[w0-q(11),-q(12),w0,-q(2)];Z.square(...sq,'s');const M0=Z.bend(v0,1.6,.15),M=Z.mv=u=>v0+(M0(u)-v0)*sm(9,16,Math.abs(u-ur));Z.mv0=v0;
  Z.street(Z.line(-Cu,Cu),3,'s');const lw=w0-q(13),le=e0+q(13);for(const [x,o] of [[lw,-1],[le,1]]){Z.street([[x,vs-4],[x,lN]],2,'d');Z.street(Z.trek(x,lN,o*.2,-1,o<0?'north':'upper'),2,'d')}
  Z.street(Z.trek(-Cu,M(-Cu),-1,0,'west'),3,'d');Z.street(Z.trek(Cu,M(Cu),1,0,'east'),3,'d');Z.street([[ur-q(18),vs-1.5],[Math.floor(c(vs-1)-hw-.5),vs-1.5]],2,'s');Z.street([[Math.ceil(c(vs-1)+hw+.5),vs-1.5],[ur+q(18),vs-1.5]],2,'s');
@@ -556,7 +560,7 @@ const TURNS={crossing:1,crossroads:1,mill:1,four:1,stagger:1,fork:1,sunken:1};
 const ST_SMALL={mill:'crossroads',gate:'market'};
 // So do plans with a river, a sea or a hill of their own when the other scene of a blend has brought one (LAY.wet).
 const ST_WET=(w,town)=>['crossing','mill','mine','harbour'].includes(w)?town?'market':'crossroads':w;
-function settle(RG,sd,sc,o){const L=LAY,rm=stRoom(RG,L),w0=layOf(sc),w1=L.wet&&!o.sea&&!LAYF?ST_WET(w0,o.town):w0,why=Math.min(rm.rx,rm.ry)<21&&!LAYF?ST_SMALL[w1]||w1:w1,{e}=S,Z=stParts(stKit(RG,sd,{...o,turn:TURNS[why]&&rngOf(sd,'set:turn')()<.5})),tier=tierN(),town=o.town;
+function settle(RG,sd,sc,o){if(o.hill)sd=seedOf(sd,'hill');const L=LAY,rm=stRoom(RG,L),w0=layOf(sc),w1=L.wet&&!o.sea&&!LAYF?ST_WET(w0,o.town):w0,why=Math.min(rm.rx,rm.ry)<21&&!LAYF?ST_SMALL[w1]||w1:w1,{e}=S,Z=stParts(stKit(RG,sd,{...o,turn:TURNS[why]&&rngOf(sd,'set:turn')()<.5})),tier=tierN(),town=o.town;
  Z.why=why;Z.sc=sc;Z.hill=o.hill&&hK()>=.13;Z.k=cl(Math.min(Math.max(Z.U0,Z.V0)/39,Math.min(Z.U0,Z.V0)/29),.5,1.35)*[0,.86,1,1.1][tier];Z.r=Z.R_('plan');Z.walled=town&&tier===3&&Math.max(Z.U,Z.V)>=30&&Math.min(Z.U,Z.V)>=22&&['market','crossing','crossroads','harbour'].includes(why);if(Z.walled)Z.k*=.88;Z.nh=Math.round([0,6,9,12][tier]*cl(Z.k,.6,1.3));Z.base=Math.max(2,e[cl(Math.round(L.cy),0,H-1)*W+cl(Math.round(L.cx),0,W-1)]);
  // rows on both sides of a village street that runs along u at v, from a to b
  Z.rowsV=(a,b,n,want)=>{const h=town?2:1,z=c=>cl(Math.abs(c-a)/9+.2,0,2),n1=Math.ceil(n/2);Z.row({ax:'u',a,b,f0:c=>Math.floor(Z.mv(c))-h,n:-1,max:n1,want,z});Z.row({ax:'u',a,b,f0:c=>Math.floor(Z.mv(c))+h,n:1,max:n-n1,want,z})};
