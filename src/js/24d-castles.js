@@ -65,7 +65,8 @@ function castle(RG,sd,am,op){op=op||{};const L=LAY,{e,t}=S,tier=tierN(),rng=k=>r
    if(A<=mA&&B<=mB)break;if(B<=mB||(A>mA&&A-mA>=B-mB))A--;else B--}
   if(pl)break}
  if(!pl)return null;
- const {A,B}=pl,rl=rng('build'),ri=(a,b)=>a+Math.floor(rl()*(b-a+1)),O=G.O,drop=pl.drop&&!op.sea&&!op.pf?cl(hgt(4),4,9):0;
+ if(op.gx!=null){const g=G.ed.find(q=>q.uy===0&&q.ux>0&&Math.abs(q.a[1]+pl.B)<.01);if(g)pl.gx=cl(op.gx,Math.ceil(g.a[0])+3,Math.floor(g.b[0])-5)}
+ const {A,B}=pl,rl=rng('build'),ri=(a,b)=>a+Math.floor(rl()*(b-a+1)),O=G.O,drop=op.drop||(pl.drop&&!op.sea&&!op.pf?cl(hgt(4),4,9):0);
  // squares by role: 1 yard, 2 wall-walk, 3 tower, 4 gate passage, 5 round room, 6 breach, 7 bridge, 8 postern, 9 mound
  const role=new Int8Array(W*H),tid=new Int16Array(W*H).fill(-1),busy=new Uint8Array(W*H),moat=new Uint8Array(W*H),X0=-A-9,X1=A+9,Y0=-B-16,Y1=B+10,
   each=f=>{for(let ly=Y0;ly<Y1;ly++)for(let lx=X0;lx<X1;lx++){const i=C2(lx,ly);if(i>=0)f(i,lx,ly)}},ro=(lx,ly)=>{const i=C2(lx,ly);return i<0?0:role[i]};
@@ -109,12 +110,12 @@ function castle(RG,sd,am,op){op=op||{};const L=LAY,{e,t}=S,tier=tierN(),rng=k=>r
   runs=min=>{const o=[];G.ed.forEach((g,k)=>{let a=null;const N=Math.floor(g.l/.25);for(let j=0;j<=N;j++){const s=j*.25,[x,y]=eAt(g,s,g.w/2),ok=j<N&&s>.6&&s<g.l-.6&&TW.every(T=>Math.hypot(T.x-x,T.y-y)>T.R+1.2)&&mnd(x,y)>(mound?mound.rt+1.6:0)&&cuts[k].every(c=>s<c[0]-1.2||s>c[1]+1.2);if(ok&&a===null)a=s;if(!ok&&a!==null){if(s-a>=min)o.push([k,a,s]);a=null}}});return o},
   back=(k,s)=>{const [x,y]=eAt(G.ed[k],s);return Math.hypot(x-gx-1,y+B)};
  // the postern: a small door as far from the gate as the wall allows (on a ridge, over the cliff)
- let post=null;{const c=runs(3.2).map(([k,a,b])=>{const g=G.ed[k],s=(a+b)/2+(rl()-.5)*Math.max(0,b-a-3.4);return[back(k,s)+4*rl()+(drop&&dropS(...eAt(g,s,-2.5))?6:0)-(wet&&g.diag?7:0),k,s]}).sort((a,b)=>b[0]-a[0])[0];
+ let post=null;{const c=runs(3.2).map(([k,a,b])=>{const g=G.ed[k],s=(a+b)/2+(rl()-.5)*Math.max(0,b-a-3.4);return[back(k,s)+4*rl()+(drop&&dropS(...eAt(g,s,-2.5))?6:0)-(wet&&g.diag?7:0)+(op.postW?op.postW(...P2(...eAt(g,s))):0),k,s]}).sort((a,b)=>b[0]-a[0])[0];
   if(c){const g=G.ed[c[1]],w=g.diag?Math.SQRT2:1,s0=eCut(g,c[2]-w/2),s1=s0+w,cs=inCut(g,s0,s1);if(cs.length===(g.diag?2:1)){inCut(g,s0,s1,8);cuts[c[1]].push([s0,s1,8]);post={k:c[1],g,s0,s1,s:(s0+s1)/2,c:cs}}}}
- function dropS(X,Y){return drop&&(X>=A-3?(Y+B-3)+.7*(X-A)>0:Y>=B-4?(X+A-4)+.7*(Y-B)>0:X+Y>0)}
+ function dropS(X,Y){return drop&&(op.dropS?op.dropS(X,Y,pl):X>=A-3?(Y+B-3)+.7*(X-A)>0:Y>=B-4?(X+A-4)+.7*(Y-B)>0:X+Y>0)}
  // the breach (Standard and up): a stretch come down in a spill of rubble, inside and out, two squares wide at Standard
  // and wider on a Set piece; never by the gate or the postern
- let breach=null;if(tier>=2&&!op.noBreach){const rb=rng('breach'),w=tier===3?ri(4,5):ri(2,3),c=runs(w+2).filter(([k,a,b])=>!pl.cross||eAt(G.ed[k],(a+b)/2)[1]<pl.cross.y-1||rb()<.35).map(([k,a,b])=>{const s=a+1+w/2+rb()*Math.max(0,b-a-2-w);return[Math.min(back(k,s),16)+5*rb()+(G.ed[k].diag?3:0)-(drop&&dropS(...eAt(G.ed[k],s,-3))?9:0),k,s]}).sort((a,b)=>b[0]-a[0])[0];
+ let breach=null;if(tier>=2&&!op.noBreach){const rb=rng('breach'),w=tier===3?ri(4,5):ri(2,3),c=runs(w+2).filter(([k,a,b])=>!pl.cross||eAt(G.ed[k],(a+b)/2)[1]<pl.cross.y-1||rb()<.35).map(([k,a,b])=>{const s=a+1+w/2+rb()*Math.max(0,b-a-2-w);return[Math.min(back(k,s),16)+5*rb()+(G.ed[k].diag?3:0)-(drop&&dropS(...eAt(G.ed[k],s,-3))?9:0)+(op.brW?op.brW(...P2(...eAt(G.ed[k],s))):0),k,s]}).sort((a,b)=>b[0]-a[0])[0];
   if(c){const g=G.ed[c[1]],s0=eCut(g,c[2]-w/2),s1=eCut(g,s0+w),cs=inCut(g,s0,s1,6);if(cs.length){cuts[c[1]].push([s0,s1,6]);breach={g,s0,s1,s:(s0+s1)/2,w:s1-s0,c:cs}}}}
  // ===== the ground =====
  const dist=(X,Y)=>{let d=pDist(O,X,Y);for(const [x,y,R] of rounds)if(R>3)d=Math.min(d,Math.hypot(X-x,Y-y)-R);if(mound)d=Math.min(d,mnd(X,Y)-mound.rb);return d};
@@ -125,10 +126,10 @@ function castle(RG,sd,am,op){op=op||{};const L=LAY,{e,t}=S,tier=tierN(),rng=k=>r
   for(let i=0;i<W*H;i++)if(lift[i]){e[i]=cl(Math.min(e[i],wmax()+3)+drop,-8,24);if(t[i]===3)t[i]=0}}
  const yd=base,ww=yd+CW_,tt=ww+CT_,ext=Math.ceil(Math.max(A,B)*1.2+m1)+12,keepS=new Set();
  for(let y=cy-ext;y<=cy+ext;y++)for(let x=cx-ext;x<=cx+ext;x++){if(!inB(x,y)||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;const [X,Y]=loc(x+.5,y+.5),d0=dist(X,Y),d=d0+(d0<0?0:(vn(x*.25,y*.25,sd+632)-.5)*(op.sea?2.2:.35)),kz=m1+4+2.5*vn(x*.15,y*.15,sd+633);
-  if(d>kz+3||(op.pf&&d0>0&&op.pf(i)))continue;if(drop&&d0>2.6&&e[i]<base-2)continue;keepS.add(i);S.r[i]=0;S.c[i]&=~48;S.f[i]=0;
+  if(d>kz+3||(op.pf&&d0>0&&op.pf(i)))continue;if(drop&&d0>2.6&&e[i]<base-2)continue;keepS.add(i);S.r[i]=0;S.c[i]&=~48;S.f[i]=0;if(op.sea&&d0<m0){S.b[i]=0;S.g[i]&=~1024}
   if(d0<0){e[i]=yd;t[i]=vn(x*.3,y*.3,sd+635)>.62?0:1}
   else if(d<m0){e[i]=base;t[i]=op.sea&&vn(x*.4,y*.4,sd+636)>.5?2:0}
-  else if(op.sea){if(d<m1&&t[i]===3){e[i]=Math.min(e[i],base-1)}if(t[i]===3)moat[i]=1}
+  else if(op.sea){if(t[i]===3)moat[i]=1;else if(op.neck&&d<m1){moat[i]=1;e[i]=base-Math.min(4,base);t[i]=1;S.r[i]=1}}
   else if(d<m1&&!op.noMoat){moat[i]=1;if(wet&&!drop){e[i]=base-1;t[i]=3}else{e[i]=base-2;t[i]=1;if(vn(x*.5,y*.5,sd+634)>.5)S.r[i]=1}}
   else if(!op.pf){e[i]=Math.round(base+(e[i]-base)*sm(kz,kz+3,d));if(t[i]>=3)t[i]=0}}
  for(const i of keepS)GEN.keep.push(i);PR=PR.filter(p=>!(p.g&&keepS.has((p.y|0)*W+(p.x|0))));
@@ -145,8 +146,8 @@ function castle(RG,sd,am,op){op=op||{};const L=LAY,{e,t}=S,tier=tierN(),rng=k=>r
   pl.foot=[mound.x-1,yt-mound.h/2];const an=(rl()<.5?.25:.75)*Math.PI+(rl()-.5)*.3;
   for(let k=0;k<5;k++)for(const o of [-.5,.5]){const d=mound.rt+.3+k,lx=Math.floor(mound.x+Math.cos(an)*d-Math.sin(an)*o),ly=Math.floor(mound.y+Math.sin(an)*d+Math.cos(an)*o);map(lx,ly,i=>{if(role[i]===5||role[i]===2||role[i]===3)return;role[i]=9;e[i]=Math.max(yd,yd+mound.h-2*(k+1));t[i]=1;S.r[i]=1;moat[i]=0;S.f[i]=0})}}
  // the bridge over the moat and the road beyond
- let py=-B-3;const pave=(lx,ly)=>{const a=C2(gx,ly),b=C2(gx+1,ly),w=(a>=0&&moat[a])||(b>=0&&moat[b]);map(lx,ly,i=>{if(op.pf&&op.pf(i))return;e[i]=base;t[i]=1;S.r[i]=0;if(w){role[i]=7;S.f[i]=1}else S.c[i]|=32})};
- if(pl.barb&&!op.noBarb&&!op.pf){const yb=-B-Math.ceil(m1)-3;let ok=true;for(let ly=yb-5;ly<=yb+1;ly++)for(let lx=gx-4;lx<gx+6;lx++){const i=C2(lx,ly);if(i<0||!inReg(i%W,i/W|0)||S.l[i])ok=false}
+ let py=-B-3;const pave=(lx,ly)=>{const a=C2(gx,ly),b=C2(gx+1,ly),w=(a>=0&&(moat[a]||(op.sea&&t[a]===3)))||(b>=0&&(moat[b]||(op.sea&&t[b]===3)));map(lx,ly,i=>{if(op.pf&&op.pf(i))return;e[i]=base;t[i]=1;S.r[i]=0;if(w){role[i]=7;S.f[i]=1}else S.c[i]|=32})};
+ if((pl.barb||op.barb)&&!op.noBarb&&!op.pf){const yb=-B-Math.ceil(m1)-3;let ok=true;for(let ly=yb-5;ly<=yb+1;ly++)for(let lx=gx-4;lx<gx+6;lx++){const i=C2(lx,ly);if(i<0||!inReg(i%W,i/W|0)||S.l[i])ok=false}
   if(ok){for(let ly=yb-5;ly<=yb+1;ly++)for(let lx=gx-4;lx<gx+6;lx++)map(lx,ly,i=>{if(!role[i]&&!moat[i]){e[i]=base;if(t[i]>=3)t[i]=0;S.r[i]=0}});
    for(let ly=-B-3;ly>yb;ly--)for(const lx of [gx,gx+1])pave(lx,ly);const n0=TW.length;gates.push({...gateAt(gx,yb,'s'),out:1});
    for(let k=n0;k<TW.length;k++)for(const i of TW[k].cells){e[i]=tt;t[i]=2;S.f[i]=2;S.r[i]=0;S.c[i]=0}for(let ly=yb-2;ly<=yb;ly++)for(const lx of [gx,gx+1])map(lx,ly,i=>{e[i]=base;t[i]=2;S.f[i]=2;S.r[i]=0;S.c[i]=0});
@@ -256,29 +257,46 @@ function castle(RG,sd,am,op){op=op||{};const L=LAY,{e,t}=S,tier=tierN(),rng=k=>r
  const out=i=>{const x=i%W,y=i/W|0;let b=-1;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(!inB(X,Y))continue;const j=Y*W+X;if((role[j]===0||role[j]===1||role[j]===9)&&!S.f[j]&&(b<0||e[j]<e[b]))b=j}return b},low=cs=>{let b=-1;for(const i of cs){const j=out(i);if(j>=0&&(b<0||e[j]<e[b]))b=j}return b};
  for(const p of pieces){if(!p.cells.length)continue;const o=low(p.cells);if(o<0)continue;
   if(p.inn){const x0=p.xa===pl.cross.xa?p.xa-.9:p.xa,x1=p.xb===pl.cross.xb?p.xb+.9:p.xb;woAdd('w',[[x0,p.y],[x1,p.y],[x1,p.y+1],[x0,p.y+1]].map(q=>P2(...q)),[1,0,2,0],p.cells,o);continue}
-  const {g}=p,q=g.diag?.13:0,sa=p.a-(p.fa===3?q:0),sb=p.b+(p.fb===3?q:0),oA=p.a<=0?g.a:eAt(g,sa),oB=p.b>=g.l?g.b:eAt(g,sb),iB=p.b>=g.l?g.c:eAt(g,sb,g.w),iA=p.a<=0?g.d:eAt(g,sa,g.w);woAdd('w',[oA,oB,iB,iA].map(q=>P2(...q)),[1,p.fb,2,p.fa],p.cells,o)}
+  const {g}=p,q=g.diag?.13:0,sa=p.a-(p.fa?q:0),sb=p.b+(p.fb?q:0),oA=p.a<=0?g.a:eAt(g,sa),oB=p.b>=g.l?g.b:eAt(g,sb),iB=p.b>=g.l?g.c:eAt(g,sb,g.w),iA=p.a<=0?g.d:eAt(g,sa,g.w);woAdd('w',[oA,oB,iB,iA].map(q=>P2(...q)),[1,p.fb,2,p.fa],p.cells,o)}
  for(const T of TW){const o=low(T.cells);if(o>=0)woAdd(T.role===5?'r':'t',T.P.map(q=>P2(...q)),T.P.map(()=>T.role===5?4:1),T.cells,o)}
- if(post){const {g,s0,s1}=post;woAdd('p',[eAt(g,s0),eAt(g,s1),eAt(g,s1,g.w),eAt(g,s0,g.w)].map(q=>P2(...q)),[1,0,0,0],post.c,post.c[0]);const [x,y]=P2(...eAt(g,post.s,-1));post.x=x|0;post.y=y|0;const n=[P2(g.nx,g.ny)[0]-cx,P2(g.nx,g.ny)[1]-cy];post.nx=n[0];post.ny=n[1]}
+ if(post){const {g}=post,q=g.diag?.13:0,s0=post.s0+q,s1=post.s1-q;woAdd('p',[eAt(g,s0),eAt(g,s1),eAt(g,s1,g.w),eAt(g,s0,g.w)].map(q=>P2(...q)),[1,0,0,0],post.c,post.c[0]);const [x,y]=P2(...eAt(g,post.s,-1));post.x=x|0;post.y=y|0;const n=[P2(g.nx,g.ny)[0]-cx,P2(g.nx,g.ny)[1]-cy];post.nx=n[0];post.ny=n[1]}
  woSeal(set);
  const ctr=pl.main?P2(...pl.main):P2(0,mound?-1:0);L.main={x:ctr[0],y:ctr[1],r:L.rc*.4};
  const own=[],apron=[];for(const i of keepS){const [X,Y]=loc(i%W+.5,(i/W|0)+.5);(role[i]||dist(X,Y)<m1+.7||moat[i]?own:apron).push(i)}
- return{gate,post,breach,own,apron,plan:kind,pl,at:P2,sq:C2,loc,dist,base,drop,dropS,wet,mw,m1,gs,mir,A,B,role,moat}}
+ const dr=[C2(gx,-B-3),C2(gx+1,-B-3),C2(gx,-B-4)],door=dr[0]<0||dr[1]<0||dr[2]<0?null:{p:dr.slice(0,2).map(i=>[i%W,i/W|0]),dx:dr[2]%W-dr[0]%W,dy:(dr[2]/W|0)-(dr[0]/W|0)};
+ return{gate,door,sea:!!op.sea,gx,post,breach,own,apron,plan:kind,pl,at:P2,sq:C2,loc,dist,base,drop,dropS,ledge:!!op.pf,wet,mw,m1,gs,mir,A,B,role,moat}}
 const vt_=fr=>fr%2?Math.PI/2:0;
+// a:the fields castle() is given: plan (a key of CPLAN, else by seed), gs (the side the gate is on), A, B (half sizes to aim
+// for), base (the yard's height), sea (it stands in water), neck (a ditch where dry land reaches it), pf (nothing outside
+// the walls is touched), dry (no water in the ditch), drop and dropS (the land falls away by drop where dropS(X,Y) says),
+// gx (where along the wall the gate is), postW and brW (where the postern and the breach had better be: a score for a point on the map), noBarb, noBreach.
 // what the country round it needs to know (23b-land): is the moat wet, where is the breach (outside, looking out), which
 // squares are the castle's own
 function castleFacts(C){const L=LAY,b=C.breach;let br=null;if(b){const [x,y]=C.at(...eAt(b.g,b.s)),[a,c]=C.at(b.g.nx,b.g.ny),[o,p]=C.at(0,0);br={x,y,nx:a-o,ny:c-p}}
- L.cs={wet:C.wet&&!C.drop,gate:C.gate,breach:br,solid:C.role,apron:C.apron}}
+ L.cs={own:C.own,wet:C.wet&&!C.drop&&!C.sea,gate:C.gate,breach:br,solid:C.role,apron:C.apron}}
 // the castle on open land: its road runs out to the edge of the map, and on a ridge a goat path climbs to the postern
 SCF.castle=(RG,sd,am)=>{const L=LAY;delete L.cgate;const C=castle(RG,sd,am);if(!C)return;L.lay=C.plan;L.cgate=C.gate;castleFacts(C);
  if(C.gate){const {p,dx,dy}=C.gate,x=p[0][0]+dx,y=p[0][1]+dy;if(x>=0&&y>=0&&x<W&&y<H)markRoute(route(y*W+x,rimGoal(RG),sd+636),32)}
  if(C.post)goatPath(RG,sd,C)};
 // From the postern to open ground: a worn trail; where the land drops away behind the wall, a ledge one square wide cut
-// slantwise down the cliff first, 5 ft to a square.
-function goatPath(RG,sd,C){const {e,t}=S,{post,base}=C;const av=new Uint8Array(W*H);for(let i=0;i<W*H;i++)if(C.role[i]&&C.role[i]!==7)av[i]=1;
- if(!C.drop){markRoute(route(post.y*W+post.x,rimGoal(RG),sd+651,av),16);return}
- // walk along the lip of the drop, then step down it
- const [px,py]=[post.x,post.y];let best=null;for(const s of [-1,1]){const ux=-post.ny*s,uy=post.nx*s;let x=px+post.nx*1.2,y=py+post.ny*1.2,h=base,ok=0;const cs=[];for(let k=0;k<26;k++){const X=Math.round(x),Y=Math.round(y);if(X<1||Y<1||X>=W-1||Y>=H-1||!inReg(X,Y))break;const i=Y*W+X;if(C.role[i])break;cs.push(i);const [lx,ly]=C.loc(X+.5,Y+.5),d=C.dist(lx,ly);if(e[i]<=h-2)ok=1;x+=ux*.9+post.nx*(d<3.4?.5:.18);y+=uy*.9+post.ny*(d<3.4?.5:.18);if(ok&&e[i]>=h-2*(cs.length)&&cs.length>C.drop/2+1)break}
-  if(ok&&cs.length>=C.drop/2&&(!best||cs.length<best.length))best=cs}
- if(!best)return;const n=C.drop/2,path=[];let h=base;best.forEach((i,k)=>{const j=best[k-1];if(j!==undefined&&(i%W!==j%W)&&((i/W|0)!==(j/W|0)))path.push((i/W|0)*W+j%W);path.push(i)});
- path.forEach((i,k)=>{if(k>0)h=Math.max(e[i]<h-2?h-2:Math.min(h,e[i]),-8);if(S.l[i]||S.f[i])return;e[i]=h;t[i]=1;S.r[i]=0;S.c[i]|=16;GEN.keep.push(i)});
- const last=path[path.length-1];markRoute(route(last,rimGoal(RG),sd+652,av),16)}
+// slantwise down the cliff first.
+function goatPath(RG,sd,C){const {post}=C;if(!post)return;const av=new Uint8Array(W*H);for(let i=0;i<W*H;i++)if(C.role[i]&&C.role[i]!==7)av[i]=1;
+ let from=post.y*W+post.x;if(C.drop||C.ledge){// down each tier of the cliff in turn
+  for(let k=0,x=post.x,y=post.y,h=C.base;k<3;k++){const l=ledgeDown(x,y,post.nx,post.ny,h,i=>C.role[i]);if(l<0){if(!k)return;break}from=l;x=l%W;y=l/W|0;h=S.e[l]}}
+ markRoute(route(from,rimGoal(RG),sd+652,av),16)}
+// A way down a cliff from (px,py), which faces (nx,ny): along the lip and then slanting down the face, one square wide, 5 ft
+// to a square, whichever way is shorter. Returns the square at its foot, or -1 when there is no room.
+function ledgeDown(px,py,nx,ny,base,no){const {e,t}=S;let best=null;for(const s of [-1,1]){const ux=-ny*s,uy=nx*s;let x=px+nx*.6,y=py+ny*.6,h=base;const cs=[];let done=0,over=0;for(let k=0;k<46;k++){const X=Math.round(x),Y=Math.round(y);if(X<1||Y<1||X>=W-1||Y>=H-1||!inReg(X,Y))break;const i=Y*W+X;if(no(i)||S.l[i]||(t[i]>=3&&!S.f[i]))break;
+   if(cs[cs.length-1]!==i){const j=cs[cs.length-1];if(j!==undefined&&i%W!==j%W&&(i/W|0)!==(j/W|0)){const m=(j/W|0)*W+i%W;if(no(m)||S.l[m])break;cs.push(m)}cs.push(i)}
+   // out to the lip, then along it, sinking 5 ft a square once past it
+   if(!over){if(e[i]<=base-2)over=cs.length;x+=nx*.55+ux*.2;y+=ny*.55+uy*.2}else{h-=2;x+=ux+nx*.12;y+=uy+ny*.12;if(e[i]>=h-1&&e[i]<=h+2&&cs.length>over+1){done=1;break}}}
+  if(done&&(!best||cs.length<best.cs.length))best={cs,over}}
+ if(!best)return -1;let h=base;best.cs.forEach((i,k)=>{if(k>=best.over-1)h=Math.max(-8,Math.max(h-2,k===best.cs.length-1?e[i]:-8));if(S.f[i])return;e[i]=h;t[i]=1;S.r[i]=0;S.c[i]|=16;(GEN.keep=GEN.keep||[]).push(i)});return best.cs[best.cs.length-1]}
+// A tower on its own, n squares in all (a size in TWR), its top h above the ground at its foot, with a stair and a door on
+// the side facing (dx,dy).
+function loneTower(cx,cy,n,h,dx,dy){const {e,t}=S,[f,R]=TWR[n],sx=Math.floor(cx+.5-f)+f,sy=Math.floor(cy+.5-f)+f,c=[],set=new Map(),r=R+1.2;let base=e[(cy|0)*W+(cx|0)];
+ for(let y=Math.floor(sy-r);y<sy+r;y++)for(let x=Math.floor(sx-r);x<sx+r;x++){if(Math.hypot(x+.5-sx,y+.5-sy)>=r)continue;if(x<1||y<1||x>=W-1||y>=H-1||!inReg(x,y)||S.l[y*W+x]||S.f[y*W+x])return null;if(Math.hypot(x+.5-sx,y+.5-sy)<R)c.push(y*W+x)}
+ const C=new Set(c),K=GEN.keep=GEN.keep||[];for(let y=Math.floor(sy-r);y<sy+r;y++)for(let x=Math.floor(sx-r);x<sx+r;x++){const i=y*W+x;if(Math.hypot(x+.5-sx,y+.5-sy)>=r)continue;if(t[i]!==3||C.has(i)){e[i]=base;if(t[i]>=3)t[i]=2;S.r[i]=0}K.push(i)}
+ let b=null;for(const i of c){e[i]=base+h;t[i]=2;S.f[i]=2;S.c[i]=0;const x=i%W,y=i/W|0;for(const [a,q] of D){const j=i+a+q*W;if(C.has(j))continue;const v=hash(i,j,77)<.3?35:3;(a?genVW:genHW)(a>0?x+1:x,q>0?y+1:y,v);set.set((a?'v':'h')+(a?y*(W+1)+(a>0?x+1:x):(q>0?y+1:y)*W+x),v);const s=a*dx+q*dy+.3*((x+.5-sx)*dx+(y+.5-sy)*dy)-.2*Math.abs((x+.5-sx)*dy-(y+.5-sy)*dx);if(t[j]!==3&&(!b||s>b[0]))b=[s,x,y,a,q,j]}}
+ if(b){const [,x,y,a,q,j]=b,X=a>0?x+1:x,Y=q>0?y+1:y;(a?genVW:genHW)(X,Y,7);set.set((a?'v':'h')+(a?Y*(W+1)+X:Y*W+X),7);const s={x:j%W,y:j/W|0,d:sdir(-a,-q)};ST.push(s);GEN.st.push(s);e[j]=base}
+ PR=PR.filter(p=>!(p.g&&Math.hypot(p.x-sx,p.y-sy)<r));woAdd('t',pRound(sx,sy,R),pRound(sx,sy,R).map(()=>1),c,b?b[5]:c[0]-W);woSeal(set);return{x:sx,y:sy,R,c}}

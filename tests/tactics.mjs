@@ -19,10 +19,10 @@ const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); retu
 const SEEDS = (opt('--seeds') || '1,2,3,4,5,6').split(',').map(Number), ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
 
 // Scenes given their layouts so far (v52 on).
-const REWORKED = ['castle'];
+const REWORKED = ['castle', 'seafort', 'pfort'];
 // The most alike two maps of a scene may be on average, 0 to 1 (see sameness). Scenes that are one strip of land by
 // nature have fewer shapes to choose from.
-const SAME = {default: .5};
+const SAME = {default: .5, seafort: .7};// the sea takes three quarters of every sea fort
 
 // Runs in the page after a scene is generated. LAY (centre, radius, and L.main when the scene names its main feature) is
 // caught by the wrapper round SCF.connect set up in open(), since the generator forgets it when it is done.
@@ -113,11 +113,11 @@ export const probe = () => {
 // Each check: what it asks, the test on one map, and the scenes it does not fit (with why).
 export const CHECKS = {
   ways: {ask: 'three separate ways in (climbing and swimming count), the dearest at least a quarter dearer than the cheapest', ok: m => { const c = m.all.map(w => w.cost).sort((a, b) => a - b); return c.length >= 3 && c[c.length - 1] >= 1.25 * c[0]; }},
-  walk: {ask: 'two of them on foot', ok: m => m.walk.length >= 2},
+  walk: {ask: 'two of them on foot', ok: m => m.walk.length >= 2, skip: {seafort: 'a rock in the sea: the other ways are by water'}},
   choke: {ask: 'when the ways on foot are under 4 squares wide in all, a slower or riskier way round', ok: m => m.flow >= 4 || (m.all.length >= 3 && m.all.length > m.walk.length)},
   high: {ask: 'high ground within 26 squares with two ways up', ok: m => m.high.some(h => h.d <= 26 && h.up >= 2), skip: {swamp: 'flat by nature', frozen: 'flat by nature', farm: 'a hayloft or a wagon does the job'}},
   cover: {ask: 'two ways with at most 12 squares in the open at a stretch', ok: m => m.all.filter(w => w.bare <= 12).length >= 2},
-  bare: {ask: 'no way with more than 20 squares in the open at a stretch', ok: m => m.all.length > 0 && m.all.every(w => w.bare <= 20), skip: {frozen: 'straight across the ice is meant to be bare'}},
+  bare: {ask: 'no way with more than 20 squares in the open at a stretch', ok: m => m.all.length > 0 && m.all.every(w => w.bare <= 20), skip: {frozen: 'straight across the ice is meant to be bare', seafort: 'the open sea is bare'}},
   sight: {ask: 'a clear line of 20 squares or more from the main feature', ok: m => m.sight >= 20, skip: {cave: 'underground', quarry: 'a pit', castle: 'inside walls', seafort: 'inside walls', pfort: 'inside walls'}},
   fall: {ask: 'places to fall back to in five of eight directions', ok: m => m.sectors >= 5, skip: {cove: 'the sea takes half the map', seafort: 'the sea takes half the map', harbour: 'the sea takes half the map', cliff: 'the drop takes a third of the map'}},
   odd: {ask: 'roads cross water only at bridges and fords, and no tree stands on a road', ok: m => !m.odd.length},

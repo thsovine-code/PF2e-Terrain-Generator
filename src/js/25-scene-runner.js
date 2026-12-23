@@ -1,12 +1,13 @@
 // Generated walls never sit on or run across a cliff. A wall along a drop of 7.5 ft or more is removed (the cliff already
 // does its job), and where a wall line meets a cliff it stops a square short on the high side rather than running down the
 // face. Walls beside floors (watchtowers, buildings) or along a chasm (a railing at the edge) are left alone, and
-// hand-painted walls are never touched.
-function wallFix(){const {e}=S,cliff=(a,b)=>!S.f[a]&&!S.f[b]&&S.t[a]!==5&&S.t[b]!==5&&Math.abs(e[a]-e[b])>=CLF,hi=(a,b)=>cliff(a,b)&&e[a]>e[b],kill=[];
- for(const k of new Set(GEN.hw)){if(!S.hw[k])continue;const x=k%W,y=k/W|0;if(y<1||y>=H)continue;const A=(y-1)*W+x,B=y*W+x;
+// hand-painted walls are never touched. Nor are a castle's (GEN.wo): it stands on a cliff because it was built there.
+function wallFix(){const kh=new Set(),kv=new Set();for(const p of GEN.wo||[])for(let k=0;k<p.ed.length;k+=3)(p.ed[k]?kv:kh).add(p.ed[k+1]);
+ const {e}=S,cliff=(a,b)=>!S.f[a]&&!S.f[b]&&S.t[a]!==5&&S.t[b]!==5&&Math.abs(e[a]-e[b])>=CLF,hi=(a,b)=>cliff(a,b)&&e[a]>e[b],kill=[];
+ for(const k of new Set(GEN.hw)){if(!S.hw[k]||kh.has(k))continue;const x=k%W,y=k/W|0;if(y<1||y>=H)continue;const A=(y-1)*W+x,B=y*W+x;
   if(cliff(A,B)){kill.push(['h',k]);continue}
   for(const dx of [-1,1]){const X=x+dx;if(X<0||X>=W)continue;if(hi(A,(y-1)*W+X)||hi(B,y*W+X)){kill.push(['h',k]);break}}}
- for(const k of new Set(GEN.vw)){if(!S.vw[k])continue;const x=k%(W+1),y=k/(W+1)|0;if(x<1||x>=W)continue;const A=y*W+x-1,B=y*W+x;
+ for(const k of new Set(GEN.vw)){if(!S.vw[k]||kv.has(k))continue;const x=k%(W+1),y=k/(W+1)|0;if(x<1||x>=W)continue;const A=y*W+x-1,B=y*W+x;
   if(cliff(A,B)){kill.push(['v',k]);continue}
   for(const dy of [-1,1]){const Y=y+dy;if(Y<0||Y>=H)continue;if(hi(A,Y*W+x-1)||hi(B,Y*W+x)){kill.push(['v',k]);break}}}
  for(const [d,k] of kill)(d==='h'?S.hw:S.vw)[k]=0;return kill.length}

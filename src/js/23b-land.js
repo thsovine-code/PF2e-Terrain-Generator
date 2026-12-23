@@ -24,7 +24,7 @@ function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tie
   free=(x,y,R)=>!PR.some(p=>Math.abs(p.x-x)<4&&Math.abs(p.y-y)<4&&Math.hypot(p.x-x,p.y-y)<R+propR(p)*.8);
  for(let i=0;i<N;i++){if(S.c[i]&48)road[i]=1;if(t[i]===3)wet[i]=1}
  // what the main feature covers; with nothing kept, its middle
- let any=0;for(let i=0;i<N;i++)any|=km[i];const core=any?km:new Uint8Array(N);if(!any)core[at(L.cx,L.cy)]=1;
+ let any=0;for(let i=0;i<N;i++)any|=km[i];const core=L.cs?(()=>{const m=new Uint8Array(N);for(const i of L.cs.own)m[i]=1;return m})():any?km:new Uint8Array(N);if(!any)core[at(L.cx,L.cy)]=1;
  const dH=distTo(core),dR=distTo(road),spot=(r,ok,score)=>{let b=null;for(let k=0;k<60;k++){const x=RG[0]+1+r()*(rw-2),y=RG[1]+1+r()*(rh-2),i=at(x,y);if(i<0||bad(i)||!ok(x,y,i))continue;const s=score?score(x,y,i):r();if(!b||s>b[0])b=[s,x,y]}return b?[b[1],b[2]]:null};
  // ---- a stream feeds the moat and drains it, from high ground to low, with a gravel ford where a path would cross
  const cs=L.cs;if(cs&&cs.wet&&cs.gate){const r=R_('stream'),ga=Math.atan2(cs.gate.dy,cs.gate.dx),sg=r()<.5?-1:1;if(r()<.85)for(const [k,off] of [[0,1.1+.5*r()],[1,2.1+.7*r()]]){if(k&&r()<.35)break;const an=ga+(k?-1:1)*sg*off,goal=rimCell(RG,an),pts=[];
