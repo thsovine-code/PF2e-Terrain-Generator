@@ -102,8 +102,8 @@ $('#gsd').value=Math.random()*9999|0;
 const TAIL=(set,nl)=>[['ecology',0,0],...(nl===0?[]:[['lanes',0,nl||3,set]]),['thin',0,0],['feats',0,0,set],['converge',0,0,set],['connect',0,0]],
  // the ending of scenes whose surroundings are laid by land (23b-land) instead
  LTAIL=set=>[['land',0,3,set],['ecology',0,0],['connect',0,0]];
-const SC2={swamp:[['hills',18,1],['lake',6,5],['rivr',10,2],['mud',8,0],['outposts',0,3,'isle'],['causeway',0,0],['prp',8,6],['scat',8,2],...TAIL('wet')],
- forest:[['hills',14,3],['rivr',12,2],['outposts',0,3,'knoll'],['woods',0,6,'trail'],['scat',10,1],...TAIL('wood')],
+const SC2={swamp:[['swamp',0,3],...LTAIL('marsh')],
+ forest:[['forest',0,4],...LTAIL('wild')],
  gorge:[['ledge',14,4],['rivr',12,3],['prp',10,5],['scat',8,2],...TAIL('open',2)],
  cave:[['cave',0,4],['lake',9,2],['prp',10,5]],
  mount:[['mount',16,5],['mterr',0,0],['outposts',0,3,'rocks'],['scat',8,5],['prp',10,3],...TAIL('rock')],
@@ -114,7 +114,7 @@ const SC2={swamp:[['hills',18,1],['lake',6,5],['rivr',10,2],['mud',8,0],['outpos
  camp:[['camp',0,4],...LTAIL('camp')],
  hill:[['hill',0,3],...LTAIL('ruin')],
  bones:[['bones',0,3],...LTAIL('bones')],
- ford:[['hills',16,2],['ford',0,3],['outposts',0,3,'knoll'],['woods',0,4],['scat',10,1],...TAIL('wood',2)],
+ ford:[['ford',0,3],...LTAIL('river')],
  pass:[['pass',0,3],...LTAIL('snow')],
  castle:[['hills',22,1],['castle',0,3],...LTAIL('open')],
  fort:[['fort',0,3],...LTAIL('fort')],
