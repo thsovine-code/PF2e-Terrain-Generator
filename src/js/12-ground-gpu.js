@@ -111,7 +111,7 @@ void main(){int X=int(gl_FragCoord.x),Y=uHpx-1-int(gl_FragCoord.y),P=uP,x=X/P,y=
   vec4 dd4=mix(mix(dt(X0,Y0),dt(X0+1,Y0),ax),mix(dt(X0,Y0+1),dt(X0+1,Y0+1),ax),ay);float wA=dd4.x,wB=dd4.y;
   float t1=sm(.3,big?4.2:2.8,d),t2=sm(big?3.6:2.2,big?10.:7.,d);vec3 s3,m3,d3;
   if(uTKK[bb]==2){s3=mix(col,vec3(206.,232.,240.),.5);m3=col;d3=col*vec3(.55,.72,.86);}
-  else if(murk){s3=mix(col,vec3(120.,116.,78.),.6);m3=mix(col,vec3(68.,84.,56.),.8);d3=mix(col,vec3(34.,46.,40.),.8);}
+  else if(murk){s3=mix(col,vec3(78.,112.,92.),.7);m3=mix(col,vec3(36.,80.,76.),.8);d3=mix(col,vec3(14.,46.,54.),.82);}
   else if(big){s3=mix(col,vec3(122.,214.,200.),.68);m3=col*vec3(.86,.98,1.02);d3=col*vec3(.34,.54,.74);}
   else{s3=mix(col,vec3(150.,205.,190.),.5);m3=col*vec3(.86,.94,.98);d3=col*vec3(.42,.6,.78);}
   col=mix(mix(s3,m3,t1),d3,t2);col*=1.+(wA-.5)*(murk?.2:.14);

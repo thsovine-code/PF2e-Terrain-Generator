@@ -206,7 +206,7 @@ function groundFill(o,x0,y0,x1,y1){const {P,SH,AO,L,L2,WD,FB,nw,ww,cf,WK,SW}=o,r
       tu=u*dcs-v*dsn+137.5,tw=u*dsn+v*dcs+291.3,X0=Math.floor(tu),Y0=Math.floor(tw),ax=tu-X0,ay=tw-Y0,i00=(Y0&DM)*512+(X0&DM),i10=(Y0&DM)*512+((X0+1)&DM),i01=((Y0+1)&DM)*512+(X0&DM),i11=((Y0+1)&DM)*512+((X0+1)&DM),
       wA=bil4(DT.a,i00,i10,i01,i11,ax,ay),t1=sm(.3,big?4.2:2.8,dp),t2=sm(big?3.6:2.2,big?10:7,dp),mv=1+(wA-.5)*(murk?.2:.14);let sr,sg,sb,mr,mg,mb,dr,dg,db;
      if(TKK[bb]==='s'){sr=r+(206-r)*.5;sg=g+(232-g)*.5;sb=c+(240-c)*.5;mr=r;mg=g;mb=c;dr=r*.55;dg=g*.72;db=c*.86}
-     else if(murk){sr=r+(120-r)*.6;sg=g+(116-g)*.6;sb=c+(78-c)*.6;mr=r+(68-r)*.8;mg=g+(84-g)*.8;mb=c+(56-c)*.8;dr=r+(34-r)*.8;dg=g+(46-g)*.8;db=c+(40-c)*.8}
+     else if(murk){sr=r+(78-r)*.7;sg=g+(112-g)*.7;sb=c+(92-c)*.7;mr=r+(36-r)*.8;mg=g+(80-g)*.8;mb=c+(76-c)*.8;dr=r+(14-r)*.82;dg=g+(46-g)*.82;db=c+(54-c)*.82}
      else if(big){sr=r+(122-r)*.68;sg=g+(214-g)*.68;sb=c+(200-c)*.68;mr=r*.86;mg=g*.98;mb=c*1.02;dr=r*.34;dg=g*.54;db=c*.74}
      else{sr=r+(150-r)*.5;sg=g+(205-g)*.5;sb=c+(190-c)*.5;mr=r*.86;mg=g*.94;mb=c*.98;dr=r*.42;dg=g*.6;db=c*.78}
      sr+=(mr-sr)*t1;sg+=(mg-sg)*t1;sb+=(mb-sb)*t1;r=(sr+(dr-sr)*t2)*mv;g=(sg+(dg-sg)*t2)*mv;c=(sb+(db-sb)*t2)*mv;

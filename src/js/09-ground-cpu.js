@@ -86,7 +86,7 @@ function shoreData(){const F=shoreData,{t,e}=S;let h=0;for(let i=0;i<t.length;i+
 function drawShore(c,z,ox,oy,x0,y0,x1,y1){const SD=shoreData();if(!SD.length)return;const LV=[.5,.58,.68,.8],PS=LV.concat(LV).map(()=>new Path2D()),WK=CGND&&CGND.WK;// the second four: murky water, which hardly foams
  for(const l of SD){if(l.bb[2]<x0-1||l.bb[3]<y0-1||l.bb[0]>x1+1||l.bb[1]>y1+1)continue;const q0=l.pts[0],P_=PS[LV.indexOf(l.lv)+(WK&&WK[cl(q0[1]|0,0,H-1)*W+cl(q0[0]|0,0,W-1)]===1?4:0)];if(!P_)continue;l.pts.forEach(([X,Y],i)=>i?P_.lineTo(ox+X*z,oy+Y*z):P_.moveTo(ox+X*z,oy+Y*z));if(l.closed)P_.closePath()}
  c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=th.sw;c.globalAlpha=.22;c.lineWidth=Math.max(3,z*.2);c.stroke(PS[1]);c.globalAlpha=.85;c.lineWidth=Math.max(1.3,z*.05);c.stroke(PS[1]);
- c.strokeStyle='#a9ab84';c.globalAlpha=.4;c.lineWidth=Math.max(1,z*.035);c.stroke(PS[5]);
+ c.strokeStyle='#c2cba6';c.globalAlpha=.6;c.lineWidth=Math.max(1,z*.045);c.stroke(PS[5]);
  c.strokeStyle=th.ink;c.globalAlpha=.4+.45*+$('#ink').value;c.lineWidth=LWm(z)*.85;c.stroke(PS[0]);c.stroke(PS[4]);c.strokeStyle=th.sw;
  [[2,.5,.032,[.32,.2]],[3,.32,.026,[.16,.28]]].forEach(([i,al,w,ds])=>{c.globalAlpha=al;c.lineWidth=Math.max(1,z*w);c.setLineDash(ds.map(q=>q*z));c.stroke(PS[i])});c.restore()}
 const chN=(ch,q,sd)=>(vn(q[0]*3,q[1]*3,ch.k0+sd)-.5)*.22+(vn(q[0]*9,q[1]*9,ch.k0+sd+7)-.5)*.09;

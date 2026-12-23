@@ -72,7 +72,7 @@ function lightMap(lava){const F=lightMap,key=lightKey()+'|'+W+'x'+H+lava;if(F.k=
 // The multiply picture for the time of day: night-blue (or dusk's afterglow) plus the light, eased toward full day colour.
 // Where a flame lights the ground it takes the place of the blue, so firelight stays amber;
 // water by night is darker and greyer than its day blue would give.
-const LAMB={n:[.4,.45,.56],k:[.86,.69,.62]};
+const LAMB={n:[.43,.48,.6],k:[.93,.755,.64]};
 function lightImg(tod){const F=lightImg,V=lightMap.v,key=lightMap.ver+tod;if(F.k===key&&F.c)return F.c;const w=W*LSG,h=H*LSG,A=LAMB[tod],c=F.c||(F.c=document.createElement('canvas'));c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data,ez=v=>v<.6?v:.6+.4*(1-Math.exp(-(v-.6)/.4)),g=tod==='n'?1:.55;
  for(let k=0,o=0,q=0;k<w*h;k++,o+=4,q+=3){const a=1-.62*g*Math.min(1,V[q]),b=tod==='n'&&S.t[(k/w/LSG|0)*W+(k%w/LSG|0)]===3?.78:1;d[o]=255*ez(A[0]*a+V[q]*g);d[o+1]=255*ez(A[1]*a*(b*.5+.5)+V[q+1]*g);d[o+2]=255*ez(A[2]*a*b+V[q+2]*g);d[o+3]=255}
  x.putImageData(im,0,0);F.k=key;return c}
