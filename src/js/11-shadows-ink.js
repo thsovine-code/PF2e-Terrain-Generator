@@ -136,7 +136,7 @@ function wallPick(u,v,wall,K){K=K||4;const gx=u-.5,gy=v-.5,cx=Math.floor(gx),cy=
 function wallB(u,v,K){const t=S.t;let s=0;for(const [ox,oy] of [[-.35,-.35],[.35,-.35],[-.35,.35],[.35,.35]]){const gx=u+ox-.5,gy=v+oy-.5,cx=Math.floor(gx),cy=Math.floor(gy),tx=gx-cx,ty=gy-cy;
   for(let k=0;k<4;k++){const X=cl(cx+(k&1),0,W-1),Y=cl(cy+(k>>1),0,H-1);if(t[Y*W+X]===K)s+=((k&1)?tx:1-tx)*((k>>1)?ty:1-ty)}}return s/4}
 function wallPx(u,v,K){K=K||4;const i=cl(Math.floor(v),0,H-1)*W+cl(Math.floor(u),0,W-1),f=wallF(u,v,K);return S.t[i]===K?f>WALL_IN:f>WALL_OUT}
-function groundFill(o,x0,y0,x1,y1){const {P,SH,AO,L,L2,WD,FB,nw,ww,cf}=o,r9=new Float32Array(9),j9=new Int32Array(9),d=o.img.data,w=W*P,CW=W+1,{e,t,b}=S,RT=new Float32Array(192),BKC=new Float32Array(24),TK=new Float32Array(8),HI=[],TKK=[],n9=new Float32Array(9),inv=1/P,
+function groundFill(o,x0,y0,x1,y1){const {P,SH,AO,L,L2,WD,FB,nw,ww,cf,WK,SW}=o,r9=new Float32Array(9),j9=new Int32Array(9),d=o.img.data,w=W*P,CW=W+1,{e,t,b}=S,RT=new Float32Array(192),BKC=new Float32Array(24),TK=new Float32Array(8),HI=[],TKK=[],n9=new Float32Array(9),inv=1/P,
   DT=detailTile(),DM=511,STYv=o.sty,TR=STYv<.999,fineA=sm(9,22,P),cw=Math.max(.05,2.4/P),cwA=.05/cw,dcs=Math.cos(.41)*32,dsn=Math.sin(.41)*32,LXg=o.lx,LYg=o.ly,LKg=o.SC,TW=Math.pow(1-STYv,.6),wd=.05+.25*Math.pow(STYv,1.5),PNg=o.pnt,cls=o.cls,lv=o.lv,WS=o.WS;
  for(let q=0;q<8;q++){const T=TB(q);if(!T)continue;TK[q]=T.tk||.05;HI[q]=T.hi||WHT;TKK[q]=T.snow?'s':T.kind;BKC.set([1,3,5].map(j=>parseInt(T.bank.slice(j,j+2),16)),q*3);for(let a=0;a<8;a++)RT.set(rgbT(T,a),(q*8+a)*3)}
  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x,oa=t[i],ob=b[i],ei=e[i],k00=y*CW+x,k10=k00+1,k01=k00+CW,k11=k01+1,NW=nw[i],WW=ww[i],CF=cf[i];
@@ -201,24 +201,37 @@ function groundFill(o,x0,y0,x1,y1){const {P,SH,AO,L,L2,WD,FB,nw,ww,cf}=o,r9=new 
     const X=x*P+px;
     if(a<=2){if(WW&&wvv>.2){const kb=sm(.22,.44,wvv)*.62,q3=bb*3;r+=(BKC[q3]-r)*kb;g+=(BKC[q3+1]-g)*kb;c+=(BKC[q3+2]-c)*kb}const sh=cl((sL+(sR-sL)*fx)*(1-.6*TW)+tsh,-.6,.45);if(sh>0){r+=(255-r)*sh;g+=(255-g)*sh;c+=(255-c)*sh}else{r*=1+sh;g*=1+sh;c*=1+sh}
      const gn=(1-(aL+(aR-aL)*fx))*(WW?1-.1*sm(.42,.5,wvv):1)*(1+((((Math.imul(X,73856093)^Math.imul(Y,19349663))>>>0)%997)/997-.5)*.06);r*=gn;g*=gn;c*=gn}
-    else if(a===3){// water: shallow-to-deep colour ramp, mottling and pale flecks from the detail tile
-     const WDv=dL+(dR-dL)*fx,shv=WW?sm(.5,.9,wvv):1,t2=cl(sm(.2,3,WDv)*.85+.15*shv,0,1),
+    else if(a===3){// water: from the shallows over the middle depths to the deep, mottled from the detail tile; keep the GPU pass in step
+     const shv=WW?sm(.45,.75,wvv):1,dp=(dL+(dR-dL)*fx)*(.3+.7*shv),murk=WK[i]===1,big=WK[i]===2,
       tu=u*dcs-v*dsn+137.5,tw=u*dsn+v*dcs+291.3,X0=Math.floor(tu),Y0=Math.floor(tw),ax=tu-X0,ay=tw-Y0,i00=(Y0&DM)*512+(X0&DM),i10=(Y0&DM)*512+((X0+1)&DM),i01=((Y0+1)&DM)*512+(X0&DM),i11=((Y0+1)&DM)*512+((X0+1)&DM),
-      wA=bil4(DT.a,i00,i10,i01,i11,ax,ay),wB=bil4(DT.b,i00,i10,i01,i11,ax,ay),sr=r+(225-r)*.42,sg=g+(245-g)*.42,sb=c+(240-c)*.38,dr2=r*.55,dg2=g*.72,db2=c*.86;
-     r=sr+(dr2-sr)*t2;g=sg+(dg2-sg)*t2;c=sb+(db2-sb)*t2;const mv=1+(wA-.5)*.14;r*=mv;g*=mv;c*=mv;
-     if(wB>.84&&t2<.85){const k=sm(.84,.95,wB)*.45*(1-t2*.5)*fineA;r+=(255-r)*k;g+=(255-g)*k;c+=(255-c)*k}
-     if(WW){const s2=(1-sm(.5,.7,wvv))*.4,q3=bb*3;r+=(BKC[q3]-r)*s2;g+=(BKC[q3+1]-g)*s2;c+=(BKC[q3+2]-c)*s2}}
+      wA=bil4(DT.a,i00,i10,i01,i11,ax,ay),t1=sm(.3,big?4.2:2.8,dp),t2=sm(big?3.6:2.2,big?10:7,dp),mv=1+(wA-.5)*(murk?.2:.14);let sr,sg,sb,mr,mg,mb,dr,dg,db;
+     if(TKK[bb]==='s'){sr=r+(206-r)*.5;sg=g+(232-g)*.5;sb=c+(240-c)*.5;mr=r;mg=g;mb=c;dr=r*.55;dg=g*.72;db=c*.86}
+     else if(murk){sr=r+(120-r)*.6;sg=g+(116-g)*.6;sb=c+(78-c)*.6;mr=r+(68-r)*.8;mg=g+(84-g)*.8;mb=c+(56-c)*.8;dr=r+(34-r)*.8;dg=g+(46-g)*.8;db=c+(40-c)*.8}
+     else if(big){sr=r+(122-r)*.68;sg=g+(214-g)*.68;sb=c+(200-c)*.68;mr=r*.86;mg=g*.98;mb=c*1.02;dr=r*.34;dg=g*.54;db=c*.74}
+     else{sr=r+(150-r)*.5;sg=g+(205-g)*.5;sb=c+(190-c)*.5;mr=r*.86;mg=g*.94;mb=c*.98;dr=r*.42;dg=g*.6;db=c*.78}
+     sr+=(mr-sr)*t1;sg+=(mg-sg)*t1;sb+=(mb-sb)*t1;r=(sr+(dr-sr)*t2)*mv;g=(sg+(dg-sg)*t2)*mv;c=(sb+(db-sb)*t2)*mv;
+     // light wavering on the bottom of the shallows
+     if(!murk&&t1<1){const k=(1-sm(0,.16,bil4(DT.e,i00,i10,i01,i11,ax,ay)))*(1-t1)*sm(.3,1,dp)*(big?.3:.16)*fineA;r+=(255-r)*k;g+=(255-g)*k;c+=(255-c)*k}
+     // swell on open water: long broken lines, along the shore near land and across the wind further out, each with a shade behind it
+     if(big&&dp>.9){const F3=j=>{const a=SW[k00*4+j],b=SW[k10*4+j],a2=SW[k01*4+j],b2=SW[k11*4+j];return(a+(a2-a)*fy)*(1-fx)+(b+(b2-b)*fy)*fx},gt=F3(2);
+      if(gt>0){let pa=F3(0),pb=F3(1);pa-=Math.floor(pa);pb-=Math.floor(pb);const A1=sm(.9,1.7,dp)*(1-sm(4.5,7,dp)),B1=sm(4.5,7.5,dp),k=Math.max((sm(.3,.52,pa)-sm(.52,.6,pa))*A1,(sm(.36,.5,pb)-sm(.5,.56,pb))*B1)*gt*.22,dk=1-.1*gt*Math.max((sm(.52,.6,pa)-sm(.6,.86,pa))*A1,(sm(.5,.56,pb)-sm(.56,.76,pb))*B1);
+       r=(r+(232-r)*k)*dk;g=(g+(246-g)*k)*dk;c=(c+(248-c)*k)*dk}}
+     if(WW){const s2=(1-sm(.5,.72,wvv))*(murk?.55:.42),q3=bb*3,bk=murk?.7:1;r+=(BKC[q3]*bk-r)*s2;g+=(BKC[q3+1]*bk-g)*s2;c+=(BKC[q3+2]*bk-c)*s2}}
     if(wsh>0&&a<=3){const k=1-.26*wsh;r*=k;g*=k;c*=k}
     // chasm rim: lit rock just inside the edge, fading into the dark over about half a square
-    if(a===5&&crf<.45){const k=.55*(1-sm(0,.45,crf));r+=(120-r)*k;g+=(105-g)*k;c+=(95-c)*k}
+    if(a===5&&crf<.45){const k=.55*(1-sm(0,.45,crf)),lv=o.chs===2;r+=((lv?150:120)-r)*k;g+=((lv?88:105)-g)*k;c+=((lv?62:95)-c)*k}
     // chasm style (Look ▸ Chasms): a sea of cloud with soft billows, or lava (glowing pools between dark crust), filling in
     // from the lit rim; 0 leaves the dark drop
     if(a===5&&o.chs){const n1=vn(u*.45,v*.45,4411),k=sm(.04,.45,crf);let tr,tg2,tb;
      if(o.chs===1){// billows: big soft heaps lit on top, blue-grey in the hollows between them
       const n2=vn(u*1.3+n1*1.5,v*1.3,4412),n3=vn(u*3.1,v*3.1,4413),bl=sm(.25,.85,n1*.65+n2*.35),f=158+82*bl+12*n3,cool=1-bl;tr=f+8-14*cool;tg2=f+4-6*cool;tb=f-2+8*cool}
-     else{// crust plates split by glowing cracks, with molten pools where the crust has gone
-      const n2=vn(u*2.2+n1*1.2,v*2.2,4412),ck=1-sm(.025,.085,Math.abs(n2-.5)),pl=sm(.58,.72,n1),gl2=Math.max(ck,pl),hm=sm(.2,.9,n1*.7+ck*.5),cs=.8+.35*vn(u*4,v*4,4414);
-      tr=58*cs+(222+33*hm-58*cs)*gl2;tg2=26*cs+(70+126*hm-26*cs)*gl2;tb=20*cs+(16+54*hm-20*cs)*gl2}
+     else{// a dark crust broken into plates (cells of the detail tile, about a square and a half wide, bent a little), the cracks
+      // between them glowing wider where it is hot, finer ones across the plates, and molten pools where the crust has gone
+      const n2=vn(u*1.1,v*1.1,4412),wu=u+(n2-.5)*.7,wv=v+(vn(u*1.1,v*1.1,4413)-.5)*.7,LS=(q,a)=>{const X=(wu*.8-wv*.6)*q+91.5,Y=(wu*.6+wv*.8)*q+47.5,X0=Math.floor(X),Y0=Math.floor(Y);return bil4(a,(Y0&DM)*512+(X0&DM),(Y0&DM)*512+((X0+1)&DM),((Y0+1)&DM)*512+(X0&DM),((Y0+1)&DM)*512+((X0+1)&DM),X-X0,Y-Y0)},
+       e1=LS(10.5,DT.e),e2=LS(27,DT.e),nb=LS(32,DT.a),heat=sm(.3,.72,n1),w1=.035+.1*heat,ck=Math.max(1-sm(w1*.5,w1*1.5,e1),(1-sm(.03,.1,e2))*.6*heat*heat),pl=sm(.66,.74,n1+(nb-.5)*.1),g2=Math.max(ck,pl),em=Math.exp(-e1*(9-5*heat))*(.35+.5*heat),
+       hm=pl>ck?.35+.75*(vn(u*1.7+n2*1.5,v*1.7,4414)-.5)+.35*nb:ck*(.35+.65*heat),cs=(.72+.4*nb)*(.86+.28*Math.min(1,e1*2.2)),
+       cr=50*cs+130*em,cg=39*cs+26*em,cb=38*cs+4*em,H1=cl(hm*1.6,0,1),H2=cl(hm*1.8-.9,0,1);
+      tr=cr+(206+44*H1+5*H2-cr)*g2;tg2=cg+(52+78*H1+92*H2-cg)*g2;tb=cb+(16+18*H1+86*H2-cb)*g2}
      r+=(tr-r)*k;g+=(tg2-g)*k;c+=(tb-c)*k}
     if(PNg>0){const wv=(wsL+(wsR-wsL)*fx-.5)*PNg;r*=1+wv*.14;g*=1+wv*.04;c*=1-wv*.14}
     const pi=row+X,o4=pi*4;cls[pi]=a*8+bb+((a===1||a===2)&&(S.c[src]&32)?64:0);lv[pi]=(TR&&TW>.7&&a<=2)?Math.round(ec):0;d[o4]=r;d[o4+1]=g;d[o4+2]=c;d[o4+3]=255}}}}

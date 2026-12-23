@@ -74,7 +74,9 @@ function slopeMarks(c,z,ox,oy,x0,y0,x1,y1){const LA=+$('#la').value*Math.PI/180,
 // a light per-theme colour grade, then time of day, then a vignette at the map edges.
 function grade(c,z,ox,oy,x0,y0,x1,y1){const t=$('#tod').value,X=ox+x0*z,Y=oy+y0*z,Wd=(x1-x0)*z,Hd=(y1-y0)*z;c.save();
  c.globalCompositeOperation='soft-light';c.fillStyle=th.gr;c.globalAlpha=.32;c.fillRect(X,Y,Wd,Hd);c.globalAlpha=1;
- if(t!=='d'){c.globalCompositeOperation='multiply';c.fillStyle=t==='n'?'rgb(128,142,188)':'rgb(255,206,168)';c.fillRect(X,Y,Wd,Hd);c.globalCompositeOperation='soft-light';c.fillStyle=t==='n'?'rgba(10,20,60,.3)':'rgba(255,150,90,.3)';c.fillRect(X,Y,Wd,Hd)}
+ // dusk and night: the light map (11b-light) over a slight tint; by day only lava lights its surroundings
+ if(t!=='d'){c.fillStyle=t==='n'?'rgba(10,20,60,.14)':'rgba(255,150,90,.3)';c.fillRect(X,Y,Wd,Hd);lightLay(c,z,ox,oy,x0,y0,x1,y1,lightImg(t),'multiply')}
+ else if(lightLava()){const im=lavaImg();if(im)lightLay(c,z,ox,oy,x0,y0,x1,y1,im,'screen')}
  const vg=+$('#vig').value;if(vg>0){c.globalCompositeOperation='source-over';const cx=ox+W*z/2,cy=oy+H*z/2,R=Math.hypot(W,H)*z/2,g=c.createRadialGradient(cx,cy,R*.45,cx,cy,R),ik=th.ink.slice(1).match(/../g).map(h=>parseInt(h,16)).join(',');
   g.addColorStop(0,`rgba(${ik},0)`);g.addColorStop(.7,`rgba(${ik},${.18*vg})`);g.addColorStop(1,`rgba(${ik},${.6*vg})`);c.fillStyle=g;c.fillRect(X,Y,Wd,Hd)}
  c.restore()}
@@ -99,7 +101,7 @@ function gmOverlay(c,z,ox,oy,x0,y0,x1,y1,G,sg){if(G.dif)drawDifficult(c,z,ox,oy,
  if(G.gm&&G.gm!=='off'&&G.gm!=='s'&&!G.notags)cxSafe(cliffTags,c,z,ox,oy,sg||cliffSegs(x0,y0,x1,y1))}
 // Smooth castle walls (07b): the map is drawn as if their squares were plain ground, with the walls painted on top; the
 // GM overlay then reads the real squares again.
-function draw(c,z,ox,oy,x0,y0,x1,y1,G){const old=woSwap();let sg;try{sg=drawMap(c,z,ox,oy,x0,y0,x1,y1,G)}finally{if(old)woBack(old)}
+function draw(c,z,ox,oy,x0,y0,x1,y1,G){lightPrep();const old=woSwap();let sg;try{sg=drawMap(c,z,ox,oy,x0,y0,x1,y1,G)}finally{if(old)woBack(old)}
  gmOverlay(c,z,ox,oy,x0,y0,x1,y1,G,old?null:sg)}
 function drawMap(c,z,ox,oy,x0,y0,x1,y1,G){
  const {e,t,r}=S;c.lineCap='round';
@@ -116,9 +118,12 @@ function drawMap(c,z,ox,oy,x0,y0,x1,y1,G){
    {const w=z*.45,g=c.createLinearGradient(ex,ey,ex-dx*w,ey-dy*w);g.addColorStop(0,'rgba(120,105,95,.55)');g.addColorStop(1,'rgba(120,105,95,0)');c.fillStyle=g;c.fillRect(dx?Math.min(ex,ex-dx*w):px,dy?Math.min(ey,ey-dy*w):py,dx?w:z,dy?w:z);
     c.strokeStyle=th.ink;c.lineWidth=LWm(z)*1.2;c.beginPath();if(dx){c.moveTo(ex,py);c.lineTo(ex,py+z)}else{c.moveTo(px,ey);c.lineTo(px+z,ey)}c.stroke()}}}
  // water ripples and swamp lily pads
- c.save();c.strokeStyle=th.sw;c.lineCap='round';
+ const WK=CGND.WK;c.save();c.strokeStyle=th.sw;c.lineCap='round';
  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){if(t[y*W+x]!==3)continue;const px=ox+x*z,py=oy+y*z,T=TB(S.b[y*W+x]);
-  if(hash(x,y,77)>.45&&waterF(x+.45+hash(x,y,78)*.3,y+.25+hash(x,y,79)*.5)>.64){c.globalAlpha=.35;c.lineWidth=Math.max(1,z*.035);const a=hash(x,y,78),b=hash(x,y,79);c.beginPath();c.moveTo(px+(.15+a*.3)*z,py+(.25+b*.5)*z);c.quadraticCurveTo(px+(.35+a*.3)*z,py+(.15+b*.5)*z,px+(.6+a*.25)*z,py+(.25+b*.5)*z);c.stroke()}
+  // short ripples in streams and ponds, few on murky water; open water has its swell from the ground pass and only a wavelet here and there
+  const kd=WK?WK[y*W+x]:0,hr=hash(x,y,77);
+  if(hr>(kd===2?.9:kd?.8:.55)&&waterF(x+.45+hash(x,y,78)*.3,y+.25+hash(x,y,79)*.5)>.64){c.globalAlpha=kd===1?.22:.35;c.lineWidth=Math.max(1,z*.032);const a=hash(x,y,78),b=hash(x,y,79),l=.55+.65*hash(x,y,80);c.beginPath();
+   for(let k=0;k<(hr>.93?2:1);k++){const X=px+(.12+a*.3+k*.16)*z,Y=py+(.25+b*.5+k*.13)*z,L=l*(1-.35*k)*.5*z;c.moveTo(X,Y);c.quadraticCurveTo(X+L*.45,Y-.1*z,X+L,Y)}c.stroke()}
   if(T.kind==='w'&&!T.snow){c.globalAlpha=.55;c.fillStyle=mixX(PC.w.bu[1],T.lit||th.lit,.2);for(let k=0;k<3;k++){const a=hash(x,y,300+k),b=hash(x,y,310+k);c.beginPath();c.arc(px+a*z,py+b*z,z*.025,0,7);c.fill()}
    if(hash(x,y,320)>.72&&waterF(x+.25+hash(x,y,321)*.5,y+.25+hash(x,y,322)*.5)>.66){const lx=px+(.25+hash(x,y,321)*.5)*z,ly=py+(.25+hash(x,y,322)*.5)*z,lr=z*.13;c.globalAlpha=.9;c.fillStyle=mixX(PC.w.bu[0],PC.w.bu[1],.4);c.beginPath();c.arc(lx,ly,lr,.35,6.0);c.lineTo(lx,ly);c.closePath();c.fill();c.strokeStyle=mixH(PC.w.tr[0],th.ink,.4);c.lineWidth=Math.max(1,z*.02);c.stroke();c.strokeStyle=th.sw}}}
  c.restore();
@@ -137,7 +142,7 @@ function drawMap(c,z,ox,oy,x0,y0,x1,y1,G){
  if(G.on&&(G.ly||'a')==='a')drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);
  // with canopies hidden (Look option, or the VTT ground layer) trees show as trunks and roots: the roots under the undergrowth above, the trunks here; their shadows stay
  drawProps(c,z,ox,oy,x0,y0,x1,y1,'notrees');if(noCan)natTrunks(c,z,ox,oy,x0,y0,x1,y1,'d');drawWalls(c,z,ox,oy,x0,y0,x1,y1);woTop(c,z,ox,oy);drawRoofs(c,z,ox,oy,x0,y0,x1,y1,G);if(!noCan)drawProps(c,z,ox,oy,x0,y0,x1,y1,'trees');// tree canopies overhang walls
- if(G.on&&G.ly==='t')drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);drawPaper(c,z,ox,oy,x0,y0,x1,y1);grade(c,z,ox,oy,x0,y0,x1,y1);drawGlow(c,z,ox,oy,x0,y0,x1,y1);if(!G.nowx)drawWeather(c,z,ox,oy,x0,y0,x1,y1);
+ if(G.on&&G.ly==='t')drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);drawTorches(c,z,ox,oy,x0,y0,x1,y1);drawPaper(c,z,ox,oy,x0,y0,x1,y1);grade(c,z,ox,oy,x0,y0,x1,y1);drawGlow(c,z,ox,oy,x0,y0,x1,y1);if(!G.nowx)drawWeather(c,z,ox,oy,x0,y0,x1,y1);
  // Grayscale (Look ▸ Atmosphere): a grey fill in saturation mode keeps each pixel's lightness and drops its colour
  if(G.gray){c.save();c.globalCompositeOperation='saturation';c.fillStyle='#808080';c.fillRect(ox+x0*z,oy+y0*z,(x1-x0)*z,(y1-y0)*z);c.restore()}
  return sg}

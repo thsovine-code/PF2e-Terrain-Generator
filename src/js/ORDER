@@ -12,6 +12,7 @@
 09b-ground-art.js
 10-cliffs.js
 11-shadows-ink.js
+11b-light.js
 12-ground-gpu.js
 13-render.js
 14-input.js

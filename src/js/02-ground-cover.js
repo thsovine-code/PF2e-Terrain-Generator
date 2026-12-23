@@ -112,9 +112,11 @@ function coverGeo(LX,LY){const F=coverGeo,{r,b,c:C}=S;let h=0;for(let i=0;i<r.le
      if(big){const [j1x,j1y]=Tp(w*(hs(2695+k)-.5)*.6,-h),[j2x,j2y]=Tp(w*(hs(2696+k)-.5)*.6,h);P_(o,'uj').moveTo(j1x,j1y);P_(o,'uj').lineTo(j2x,j2y)}}
     for(let k=0;k<6;k++){const X=x+.08+.84*hs(2700+k),Y=y+.08+.84*hs(2706+k),R=.015+.015*hs(2712+k);P_(o,'uc').moveTo(X+R,Y);P_(o,'uc').arc(X,Y,R,0,7)}}
    else if(g.v===9){// snowdrifts: soft mounds lying across the wind, a bright crest toward the sun and blue shade behind
-    const n=2+Math.floor(hs(2750)*2);for(let k=0;k<n;k++){const X=x+.1+.8*hs(2760+k),Y=y+.1+.8*hs(2770+k),R=.2+.14*hs(2780+k),el=1.35+.5*hs(2785+k),a=.55+(hs(2790+k)-.5)*.5;if(!inO(X,Y,.5))continue;
-     P_(o,'ds').moveTo(X-LX*R*.3+R*el*Math.cos(a),Y-LY*R*.3+R*el*Math.sin(a));P_(o,'ds').ellipse(X-LX*R*.3,Y-LY*R*.3,R*el,R*.62,a,0,7);
-     P_(o,'dw').moveTo(X+LX*R*.18+R*el*.86*Math.cos(a),Y+LY*R*.18+R*el*.86*Math.sin(a));P_(o,'dw').ellipse(X+LX*R*.18,Y+LY*R*.18,R*el*.86,R*.46,a,0,7)}
+    // each mound is a long crescent, high in the middle and thin at the tips, lying the way the wind bends there; about one square
+    // in two starts one, in sizes from half a square to three, so they overlap and no square looks like the next
+    const n=(hs(2750)<.52?1:0)+(hs(2751)<.3?1:0);for(let k=0;k<n;k++){const X=x+hs(2760+k),Y=y+hs(2770+k),big=hs(2780+k),L=.5+1.5*big*big+.3*hs(2783+k),R=L*(.2+.1*hs(2785+k)),a=.55+vs(X*.11,Y*.11,2791)*1.7+(hs(2790+k)-.5)*.35,bw=(hs(2787+k)-.3)*L*.5,ca=Math.cos(a),sa=Math.sin(a);if(!inO(X,Y,.35))continue;
+     const Q=(u,v,d)=>[X+u*ca-v*sa+LX*d,Y+u*sa+v*ca+LY*d],cr=(P,d,q)=>{const p0=Q(-L*q,bw,d),p1=Q(L*q,bw,d),c1=Q(-L*.35*q,-R*1.5*q-bw*.3,d),c2=Q(L*.45*q,-R*1.2*q-bw*.3,d),c3=Q(L*.4*q,R*1.1*q+bw*.2,d),c4=Q(-L*.3*q,R*1.3*q+bw*.2,d);P.moveTo(p0[0],p0[1]);P.bezierCurveTo(c1[0],c1[1],c2[0],c2[1],p1[0],p1[1]);P.bezierCurveTo(c3[0],c3[1],c4[0],c4[1],p0[0],p0[1]);P.closePath()};
+     cr(P_(o,'ds'),-.05-.1*L*.5,1);cr(P_(o,'dw'),.03,.93)}
     for(let k=0;k<3;k++)if(hs(2795+k)<.6){const X=x+.1+.8*hs(2800+k),Y=y+.1+.8*hs(2803+k),R=.012+.01*hs(2806+k);P_(o,'dg').moveTo(X+R,Y);P_(o,'dg').arc(X,Y,R,0,7)}}
    else if(g.v===11){// crops: four rows of grain per square along the field's longer side, a furrow between rows, heads along each row
     const run=(dx,dy)=>{let n=0,X=x+dx,Y=y+dy;while(n<40&&X>=0&&Y>=0&&X<W&&Y<H&&m[Y*W+X]){n++;X+=dx;Y+=dy}return n},hz=run(1,0)+run(-1,0)>=run(0,1)+run(0,-1);

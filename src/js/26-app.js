@@ -62,14 +62,13 @@ const exOpts=px=>({...gridOpts(),gp:px?gpFor(px):0,on:$('#xg').checked,...($('#x
 // VTT layers: cast shadows on their own (the ground layer is built without them) and the tree canopy tinted for time of day.
 function shadowLayer(c,px){const csh=+$('#csh').value*sun().cf,aos=+$('#aos').value;if(csh<=0&&aos<=0)return;const LA=+$('#la').value*Math.PI/180,CS=castShadow(Math.cos(LA),Math.sin(LA),csh,+$('#csl').value),GW=W*SG,GH=H*SG,cv2=document.createElement('canvas');cv2.width=GW;cv2.height=GH;
  const x=cv2.getContext('2d'),im=x.createImageData(GW,GH),d=im.data;for(let k=0;k<GW*GH;k++){const AO=castShadow.ao,a=Math.min(1,Math.min(1,CS[k]*csh*1.25)*.5+(AO?AO[k]*aos*.45:0)),o=k*4;d[o]=0;d[o+1]=25;d[o+2]=70;d[o+3]=Math.round(a*255)}x.putImageData(im,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(cv2,0,0,W*px,H*px)}
-function layerGrade(c){const t=$('#tod').value;if(t==='d')return;c.save();c.globalCompositeOperation='source-atop';c.fillStyle=t==='n'?'rgba(20,32,80,.55)':'rgba(255,140,80,.22)';c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore()}
 const encImg=async c=>{let b=await toBlob(c,'image/webp',.92);if(b&&b.type==='image/webp')return[b,'webp'];b=await toBlob(c,'image/png');return[b,'png']};
 const tooBig=px=>W*px>16000||H*px>16000||W*H*px*px>2.5e8,toBlob=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
 $('#xp').onclick=async()=>{const px=+$('#xpx').value;if(tooBig(px)){flash('That size is too large for the browser. Lower the pixels per square or the map size.');return}const c=document.createElement('canvas');c.width=W*px;c.height=H*px;
  draw(c.getContext('2d'),px,0,0,0,0,W,H,exOpts(px));const [b,ext]=await encImg(c);
  if(!b){flash('This browser couldn’t create the image.',6000);return}give(fnameD(ext,'_'+px+'px'),b)};
 $('#xl').onclick=async()=>{const px=+$('#xpx').value;if(tooBig(px)){flash('That size is too large for the browser. Lower the pixels per square or the map size.');return}const G=exOpts(px),
- jobs=[['ground',c=>draw(c,px,0,0,0,0,W,H,{...G,on:false,gm:'off',dif:false,nocs:true,notrees:true,nowx:true,noshadow:true})],['shadows',c=>shadowLayer(c,px)],['canopy',c=>{drawProps(c,px,0,0,0,0,W,H,'trees');layerGrade(c)}],
+ jobs=[['ground',c=>draw(c,px,0,0,0,0,W,H,{...G,on:false,gm:'off',dif:false,nocs:true,notrees:true,nowx:true,noshadow:true})],['shadows',c=>shadowLayer(c,px)],['canopy',c=>{drawProps(c,px,0,0,0,0,W,H,'trees');lightLayer(c,px)}],
  ['grid',c=>drawGrid(c,px,0,0,0,0,W,H,G)]];
  if($('#wx').value!=='none')jobs.push(['weather',c=>drawWeather(c,px,0,0,0,0,W,H)]);if(G.gm!=='off'||G.dif)jobs.push(['overlay',c=>gmOverlay(c,px,0,0,0,0,W,H,G)]);
  for(const [nm,f] of jobs){const c=document.createElement('canvas');c.width=W*px;c.height=H*px;f(c.getContext('2d'));if(G.gray&&nm!=='ground'&&nm!=='overlay')grayLayer(c);const [b,ext]=await encImg(c);if(!b){flash('This browser couldn’t create the image.',6000);return}await give(fnameD(ext,'_'+nm),b)}};

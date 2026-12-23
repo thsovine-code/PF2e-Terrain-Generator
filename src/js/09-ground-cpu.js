@@ -20,6 +20,10 @@ function waterF(u,v){// above .5 = water. A square's centre keeps its own type e
  // a slow warp bends the shore away from the squares; squares that touch only at a corner join through a neck of water
  const gx=u+(vn(u*.55,v*.55,425)-.5)*.3+vs(u*.22,v*.22,427)*.42-.5,gy=v+(vn(u*.55,v*.55,426)-.5)*.3+vs(u*.22,v*.22,428)*.42-.5,cx=Math.floor(gx),cy=Math.floor(gy),rx=gx-cx,ry=gy-cy,tx=rx*rx*(3-2*rx),ty=ry*ry*(3-2*ry),
   A=I(cx,cy),B=I(cx+1,cy),C=I(cx,cy+1),D_=I(cx+1,cy+1);let f=(A*(1-tx)+B*tx)*(1-ty)+(C*(1-tx)+D_*tx)*ty;
+ // a slanting shore is a staircase of squares: mostly a rounder vote of the 3x3 squares around the point, which runs straight
+ // through the steps, and a third of the four-square blend above, which keeps a lone square (a stepping stone) its own type
+ {const nx=rx<.5?cx:cx+1,ny=ry<.5?cy:cy+1,qx=gx-nx,qy=gy-ny,wx0=.5*(.5-qx)*(.5-qx),wx1=.75-qx*qx,wx2=.5*(.5+qx)*(.5+qx),wy0=.5*(.5-qy)*(.5-qy),wy1=.75-qy*qy,wy2=.5*(.5+qy)*(.5+qy);
+  f=f*.35+.65*((I(nx-1,ny-1)*wx0+I(nx,ny-1)*wx1+I(nx+1,ny-1)*wx2)*wy0+(I(nx-1,ny)*wx0+I(nx,ny)*wx1+I(nx+1,ny)*wx2)*wy1+(I(nx-1,ny+1)*wx0+I(nx,ny+1)*wx1+I(nx+1,ny+1)*wx2)*wy2)}
  if(A===D_&&B===C&&A!==B){const q=(rx-.5)*(rx-.5)+(ry-.5)*(ry-.5);if(q<.2)f+=.45*(1-q/.2)}
  return f+(vn(u*1.2,v*1.2,421)-.5)*.3+(vn(u*3.1,v*3.1,422)-.5)*.14}
 // Where two ground types meet: a smooth, warped field over the four nearest squares picks the type (rounded, curving edges
@@ -34,6 +38,32 @@ function terrPick(U,V,i,ei){const {t,b,e}=S,cx=Math.floor(U),cy=Math.floor(V);le
  for(let k=0;k<9;k++){const dx=U-(cx+k%3-.5),dy=V-(cy+((k/3)|0)-.5),w=Math.exp(-(dx*dx+dy*dy)*2.2);TPW9[k]=w;tw+=w}
  let best=i,bs=-9,bw=-1;for(let k=0;k<9;k++){let s=0;for(let m=0;m<9;m++)if(TPK9[m]===TPK9[k])s+=TPW9[m];s=s/tw+(vn(U*1.5+TPK9[k]*.37,V*1.5,405)-.5)*.26;if(s>bs+1e-6||(Math.abs(s-bs)<=1e-6&&TPW9[k]>bw)){bs=s;bw=TPW9[k];best=TPJ9[k]}}
  return best}
+// How deep the water is, for its colours. Each body of water is measured on its own: the distance to the shore from each of
+// its squares, stretched in a small one so a river or a pond darkens toward its middle too. Fills WD (depth at the squares'
+// corners, 0 to about 12) and o.WK (per square: 1 murky, a moat or a swamp; 2 open water), and returns SW, four numbers a
+// corner: the phase of the swell along the shore, the phase of the swell out at sea, where it shows, 0.
+function waterDepth(o,WD){const {t,f,b}=S,N=W*H,CW=W+1,wd=new Float32Array(N),WK=o.WK=new Uint8Array(N),SW=new Float32Array(CW*(H+1)*4);let any=false;
+ // a deck over water (a bridge, a jetty) is not a shore
+ for(let i=0;i<N;i++){if(t[i]===3){wd[i]=99;any=true}else if(S.f[i]&&t[i]<3){const x=i%W;if((x>0&&t[i-1]===3)||(x<W-1&&t[i+1]===3)||t[i-W]===3||t[i+W]===3)wd[i]=99}}
+ if(!any)return{SW};
+ // (nor are the squares in the middle of a wide one, or where two meet)
+ for(let q=0;q<2;q++)for(let i=0;i<N;i++)if(!wd[i]&&S.f[i]){const x=i%W,y=i/W|0;let k=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H||wd[Y*W+X]===99)k++}if(k>=(q?6:7))wd[i]=99}
+ const lo=(i,j,c)=>{if(wd[j]+c<wd[i])wd[i]=wd[j]+c};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!wd[i])continue;if(x)lo(i,i-1,1);if(y){lo(i,i-W,1);if(x)lo(i,i-W-1,1.4);if(x<W-1)lo(i,i-W+1,1.4)}}
+ for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;if(!wd[i])continue;if(x<W-1)lo(i,i+1,1);if(y<H-1){lo(i,i+W,1);if(x<W-1)lo(i,i+W+1,1.4);if(x)lo(i,i+W-1,1.4)}}
+ const near=new Uint8Array(N);for(const p of GEN.wo||[])for(const c of p.c){const x=c%W,y=c/W|0;for(let Y=Math.max(0,y-4);Y<=Math.min(H-1,y+4);Y++)near.fill(1,Y*W+Math.max(0,x-4),Y*W+Math.min(W-1,x+4)+1)}
+ const seen=new Uint8Array(N);for(let s=0;s<N;s++){if(t[s]!==3||seen[s])continue;const q=[s];seen[s]=1;let mx=0,nc=0,nw=0,n=0;
+  for(let k=0;k<q.length;k++){const i=q[k],x=i%W,y=i/W|0;if(t[i]===3){n++;mx=Math.max(mx,wd[i]);if(near[i])nc++;if(TB(b[i]).kind==='w')nw++}
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy,j=Y*W+X;if(X<0||Y<0||X>=W||Y>=H||seen[j]||!wd[j])continue;seen[j]=1;q.push(j)}}
+  mx=Math.min(mx,12)-.5;const kind=nw*2>n||(nc>n*.4&&mx<4.5)?1:mx>=5.5?2:0,k=cl(6/Math.max(.5,mx),1,2.4);for(const i of q){wd[i]=Math.min(12,(wd[i]-.5)*k);WK[i]=kind}}
+ // the first squares of land take the kind of the water beside them (the shoreline runs through them)
+ for(let i=0;i<N;i++){if(t[i]===3||wd[i])continue;const x=i%W,y=i/W|0;for(let dy=-1;dy<=1&&!WK[i];dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&t[Y*W+X]===3){WK[i]=WK[Y*W+X];break}}}
+ const at=(x,y)=>wd[cl(y,0,H-1)*W+cl(x,0,W-1)],R=new Float32Array(CW*(H+1));for(let j=0;j<=H;j++)for(let i=0;i<=W;i++)R[j*CW+i]=(at(i-1,j-1)+at(i,j-1)+at(i-1,j)+at(i,j))/4;
+ for(let j=0;j<=H;j++)for(let i=0;i<=W;i++){const k=j*CW+i,l=i?k-1:k,r=i<W?k+1:k,u=j?-CW:0,d=j<H?CW:0,s=(R[k]*4+(R[l]+R[r]+R[k+u]+R[k+d])*2+R[l+u]+R[r+u]+R[l+d]+R[r+d])/16;if(s<=0)continue;
+  // sand banks and hollows: the bottom is uneven, more so away from the shore
+  const v=WD[k]=Math.max(0,s+(vn(i*.31,j*.31,4420)-.5)*Math.min(3,s*1.1)),n2=vn(i*.17,j*.17,4421)-.5;
+  SW[k*4]=v*.72+n2*1.2;SW[k*4+1]=(j*.94+i*.26)*.46+n2*1.1+(vn(i*.06,j*.06,4423)-.5)*1.8;SW[k*4+2]=sm(.44,.66,vn(i*.2,j*.42,4422))}
+ return{SW}}
 function msLines(g,GW,GH,SB,fl,s){const segs=[],nb=new Map(),add=(id,si)=>{const a=nb.get(id);if(a)a.push(si);else nb.set(id,[si])};
  // only the flagged squares hold lines; they are visited in the order a scan of the whole grid would
  for(let sy=0;sy<H;sy++){const xs=[];for(let sx=0;sx<W;sx++)if(fl[sy*W+sx])xs.push(sx);if(xs.length)for(let j=sy*SB;j<(sy+1)*SB;j++)for(const sx of xs)for(let i=sx*SB;i<(sx+1)*SB;i++){const a=g[j*GW+i],b=g[j*GW+i+1],c=g[(j+1)*GW+i+1],d=g[(j+1)*GW+i],k=(a>s?1:0)|(b>s?2:0)|(c>s?4:0)|(d>s?8:0);if(k===0||k===15)continue;
@@ -53,10 +83,11 @@ function shoreData(){const F=shoreData,{t,e}=S;let h=0;for(let i=0;i<t.length;i+
  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=Math.min(W-1,(i/SB)|0),y=Math.min(H-1,(j/SB)|0);g[j*GW+i]=t[y*W+x]===3?1:0}
  for(let c=0;c<W*H;c++)if(fl[c]){const x=c%W,y=c/W|0;for(let j=y*SB;j<=(y+1)*SB;j++)for(let i=x*SB;i<=(x+1)*SB;i++)g[j*GW+i]=waterF(i/SB,j/SB)}
  const out=[.5,.58,.68,.8].flatMap(lv=>msLines(g,GW,GH,SB,fl,lv));F.k=key;F.v=out;F.w=W;F.h=H;return out}
-function drawShore(c,z,ox,oy,x0,y0,x1,y1){const SD=shoreData();if(!SD.length)return;const LV=[.5,.58,.68,.8],PS=LV.map(()=>new Path2D());
- for(const l of SD){if(l.bb[2]<x0-1||l.bb[3]<y0-1||l.bb[0]>x1+1||l.bb[1]>y1+1)continue;const P_=PS[LV.indexOf(l.lv)];if(!P_)continue;l.pts.forEach(([X,Y],i)=>i?P_.lineTo(ox+X*z,oy+Y*z):P_.moveTo(ox+X*z,oy+Y*z));if(l.closed)P_.closePath()}
+function drawShore(c,z,ox,oy,x0,y0,x1,y1){const SD=shoreData();if(!SD.length)return;const LV=[.5,.58,.68,.8],PS=LV.concat(LV).map(()=>new Path2D()),WK=CGND&&CGND.WK;// the second four: murky water, which hardly foams
+ for(const l of SD){if(l.bb[2]<x0-1||l.bb[3]<y0-1||l.bb[0]>x1+1||l.bb[1]>y1+1)continue;const q0=l.pts[0],P_=PS[LV.indexOf(l.lv)+(WK&&WK[cl(q0[1]|0,0,H-1)*W+cl(q0[0]|0,0,W-1)]===1?4:0)];if(!P_)continue;l.pts.forEach(([X,Y],i)=>i?P_.lineTo(ox+X*z,oy+Y*z):P_.moveTo(ox+X*z,oy+Y*z));if(l.closed)P_.closePath()}
  c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=th.sw;c.globalAlpha=.22;c.lineWidth=Math.max(3,z*.2);c.stroke(PS[1]);c.globalAlpha=.85;c.lineWidth=Math.max(1.3,z*.05);c.stroke(PS[1]);
- c.strokeStyle=th.ink;c.globalAlpha=.4+.45*+$('#ink').value;c.lineWidth=LWm(z)*.85;c.stroke(PS[0]);c.strokeStyle=th.sw;
+ c.strokeStyle='#a9ab84';c.globalAlpha=.4;c.lineWidth=Math.max(1,z*.035);c.stroke(PS[5]);
+ c.strokeStyle=th.ink;c.globalAlpha=.4+.45*+$('#ink').value;c.lineWidth=LWm(z)*.85;c.stroke(PS[0]);c.stroke(PS[4]);c.strokeStyle=th.sw;
  [[2,.5,.032,[.32,.2]],[3,.32,.026,[.16,.28]]].forEach(([i,al,w,ds])=>{c.globalAlpha=al;c.lineWidth=Math.max(1,z*w);c.setLineDash(ds.map(q=>q*z));c.stroke(PS[i])});c.restore()}
 const chN=(ch,q,sd)=>(vn(q[0]*3,q[1]*3,ch.k0+sd)-.5)*.22+(vn(q[0]*9,q[1]*9,ch.k0+sd+7)-.5)*.09;
 

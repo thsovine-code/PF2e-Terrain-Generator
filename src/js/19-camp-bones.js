@@ -72,7 +72,7 @@ function campArt(c,p,z,ox,oy,lx,ly,lk){const a=p.a||0,ca=Math.cos(a),sa=Math.sin
   c.strokeStyle='#4d4b48';c.lineWidth=.045;c.beginPath();c.arc(0,0,r*.84,0,7);c.stroke();c.lineWidth=.03;c.beginPath();c.arc(0,0,r*.97,0,7);c.stroke();c.lineWidth=ow*1.5;c.strokeStyle=ink;c.beginPath();c.arc(0,0,r,0,7);c.stroke();
   c.fillStyle='rgba(255,248,230,.35)';c.beginPath();c.arc(Lx*r*.35,Ly*r*.35,r*.32,0,7);c.fill();
   if(win){c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.ellipse(Lx*r*.15,Ly*r*.15,r*.55,r*.45,0,0,7);c.fill()}}
- else if(t==='F'){// fire pit: ring of stones, ash, charred logs, embers (they glow at dusk and night, see drawGlow)
+ else if(t==='F'){// fire pit: ring of stones, ash, charred logs, embers (they glow at dusk and night, see 11b-light)
   const cs=(PC[T.kind]||PC.m).rk;c.fillStyle='#3d3631';c.beginPath();c.arc(0,0,.38,0,7);c.fill();c.fillStyle='#5f554b';c.globalAlpha=.6;c.beginPath();c.arc(0,0,.25,0,7);c.fill();c.globalAlpha=1;
   for(let k=0;k<3;k++){const an=rg(k)*.6+k*1.05,X=Math.cos(an)*.24,Y=Math.sin(an)*.24;c.strokeStyle=ink;c.lineWidth=.1+ow;ln(-X,-Y,X,Y);c.strokeStyle='#2c2119';c.lineWidth=.08;ln(-X,-Y,X,Y)}
   for(let k=0;k<7;k++){const an=rg(k+10)*6.283,d=rg(k+20)*.18;c.fillStyle=k%2?'#ffb347':'#ff6a2a';c.beginPath();c.arc(Math.cos(an)*d,Math.sin(an)*d,.03+.025*rg(k+30),0,7);c.fill()}
@@ -236,9 +236,4 @@ function campOcc(p,solid){const a=p.a||0,ca=Math.cos(a),sa=Math.sin(a),s=p.s,t=p
  else if(t==='A')box(-.35,.35,-1,1,.5);
  else if(t==='N'){const [x,y]=W2(0,0);solid(x,y,.26*s,2.2)}
  else if(t==='Q'){const v=p.v||0;if(v===0){for(const u of [-.22,0,.22]){const [x,y]=W2(u,0);solid(x,y,.2*s,4)}}else if(v===1)box(-.25,.25,-.9,.9,.7);else if(v===3)solid(...W2(0,0),.3*s,3.2);else if(v===5)box(-.44,.44,-.32,.32,.9);else if(v===4)box(-.2,.2,-.9,.9,.6);else box(-.5,.5,-.3,.3,.6)}}
-// Fire light at dusk and night: a warm pool round each fire pit, drawn after the colour grade so it stays bright.
-function drawGlow(c,z,ox,oy,x0,y0,x1,y1){const t=$('#tod').value;if(t==='d')return;const L=PR.filter(p=>(p.t==='F'||p.t==='N'||p.t==='Fh'||p.t==='Fg')&&p.x>x0-6&&p.x<x1+6&&p.y>y0-6&&p.y<y1+6&&!(p.bid&&bRoofed(p.bid)));if(!L.length)return;const k=t==='n'?1:.6;c.save();c.globalCompositeOperation='screen';
- for(const p of L){const X=ox+p.x*z,Y=oy+p.y*z,R=z*(p.t==='F'?4.5:p.t==='N'?2.2:2.6)*p.s,g=c.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(255,196,120,${.6*k})`);g.addColorStop(.2,`rgba(255,160,80,${.32*k})`);g.addColorStop(.55,`rgba(255,130,60,${.1*k})`);g.addColorStop(1,'rgba(255,120,40,0)');c.fillStyle=g;c.fillRect(X-R,Y-R,2*R,2*R)}
- c.globalCompositeOperation='lighter';for(const p of L){const X=ox+p.x*z,Y=oy+p.y*z,R=z*.45*p.s,g=c.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(255,170,70,${.7*k})`);g.addColorStop(1,'rgba(255,90,20,0)');c.fillStyle=g;c.fillRect(X-R,Y-R,2*R,2*R)}
- c.restore()}
 const campAngle=t=>t==='G'?(Math.random()-.5)*.12:'TCRKWVEA'.indexOf(t)>=0?Math.floor(Math.random()*4)*Math.PI/2+(Math.random()-.5)*.3:Math.random()*6.283;
