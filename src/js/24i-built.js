@@ -2,7 +2,7 @@
 // bKit is gKit (24g) with the things people put up: a palisade or wall round any patch of squares, gates and back doors in
 // it, a bank to stand on behind it, a ditch in front, timber towers, streams dug or run past, ruined rooms and columns.
 // Everything stands on whole squares and is given in the scene's own frame (u along, v across), so a fort can face any way.
-function bKit(RG,sd,sc){const Z=gKit(RG,sd,sc),{e,t,K}=Z,N=W*H,c4=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+function bKit(RG,sd,sc){const Z=gKit(RG,sd,sc),{e,t,K}=Z,N=W*H,c4=(x,y)=>x>=0&&y>=0&&x<W&&y<H;if(Z.L.wet)Z.L.flat=1;// (in a blend: this scene lays its own ground, see relandAll)
  // rolling ground under everything, amp steps high
  Z.ground=(amp,s)=>Z.each((i,u,v,x,y)=>{e[i]=Math.round(fbm(x/(s||16),y/(s||16),sd+3)*amp*Math.min(1.5,hK()));t[i]=0;S.r[i]=0});
  Z.mask=f=>{const m=new Uint8Array(N);Z.each((i,u,v,x,y)=>{if(f(u,v,x,y,i))m[i]=1});return m};
@@ -14,7 +14,7 @@ function bKit(RG,sd,sc){const Z=gKit(RG,sd,sc),{e,t,K}=Z,N=W*H,c4=(x,y)=>x>=0&&y
  Z.level=(u,v,R,h,o)=>{Z.blob(u,v,R+(o||3),R+(o||3),0,61,(i,d)=>{if(t[i]>=3||S.f[i])return;const q=d*(R+(o||3));e[i]=Math.round(h+(e[i]-h)*sm(R,R+(o||3),q))},.25)};
  // a straight piece in the edge of patch m for a gate w squares wide, on the side toward (du,dv), from square c along it.
  // o: a point just outside, i: just inside, s: how far out the edge is, k: the edges it takes up
- Z.gate=(m,du,dv,c,w)=>{const sg=du||dv,pt=(q,s)=>dv?[c+q+.5,s*sg]:[s*sg,c+q+.5];let s0=null;for(let s=60.5;s>-60&&s0===null;s--){const i=Z.iu(...pt(0,s));if(i>=0&&m[i])s0=s}if(s0===null)return null;
+ Z.gate=(m,du,dv,c,w)=>{const sg=du||dv,pt=(q,s)=>dv?[c+q+.5,s*sg]:[s*sg,c+q+.5];let s0=null;for(let g=0;g<30&&s0===null;g++){if(g)c-=Math.sign(c+.5);for(let s=60.5;s>-60&&s0===null;s--){const i=Z.iu(...pt(0,s));if(i>=0&&m[i])s0=s}}if(s0===null)return null;
   for(let q=-1;q<=w;q++){for(let s=s0-3;s<=s0+5;s++){const i=Z.iu(...pt(q,s));if(i>=0)m[i]=s<=s0?1:0}}
   const [dx,dy]=Z.dir(du,dv),k=[];for(let q=0;q<w;q++){const i=Z.iu(...pt(q,s0));if(i>=0)k.push([i%W,i/W|0,dx,dy])}k.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
   return{o:pt((w-1)/2,s0+1),i:pt((w-1)/2,s0),far:n=>pt((w-1)/2,s0+n),s:s0*sg,k,du,dv,c,w}};
