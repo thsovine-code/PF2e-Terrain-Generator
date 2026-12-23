@@ -9,6 +9,13 @@ const genCopy=g=>g?{hw:g.hw.slice(),vw:g.vw.slice(),st:g.st.map(q=>({...q})),...
 let ONMAP=null;// the scenes on the map: {s:[names], m:'s' side by side or 'b' blended}; kept with undo, tabs and saves
 const snap=()=>{const o={W,H,sc:ONMAP,gen:genCopy(GEN),rg:reg?[...reg]:null,rm:rmask?rmask.slice():null,pr:PR.map(p=>({...p})),st:ST.map(s=>({...s})),bl:BL.map(bCopy),gm:S.gm?S.gm.slice():null,ob:OB.map(obCopy)};K.forEach(k=>o[k]=S[k].slice());return o};
 const loadSnap=o=>{W=o.W;H=o.H;S={};K.forEach(k=>S[k]=o[k].slice());S.gm=o.gm?o.gm.slice():null;GMV++;OB=(o.ob||[]).map(obCopy);if(!obById(OSEL))OSEL=null;PR=o.pr.map(p=>({...p}));ST=o.st.map(s=>({...s}));BL=(o.bl||[]).map(bCopy);reg=o.rg||null;rmask=o.rm||null;GEN=genCopy(o.gen);ONMAP=o.sc||null;notesUI();$('#gw').value=W;$('#gh').value=H};
+// While a stroke or a drag is under way (PAINT), line work that is built for the whole map may lag behind it. paced(F,ms): may
+// function F's cached result (F.v) be shown again instead of building it afresh? It is rebuilt at most every ms milliseconds,
+// never so often that it takes more than about a seventh of the time, and no more than one costly kind a frame, so strokes stay
+// smooth on big maps. built(F) notes the size, the time and what it cost. The first frame after the stroke brings all up to date.
+const PACE={fr:0,at:-1,ms:0};
+const paced=(F,ms)=>{const now=performance.now();if(PAINT&&F.v!==undefined&&F.w===W&&F.h===H&&(now-F.t<Math.max(ms,6*(F.ms||0))||(PACE.at===PACE.fr&&PACE.ms>8)))return true;F.t0=now;return false};
+const built=F=>{const now=performance.now();F.w=W;F.h=H;F.t=now;F.ms=now-F.t0;if(PACE.at!==PACE.fr){PACE.at=PACE.fr;PACE.ms=0}PACE.ms+=F.ms};
 let pv=null,gnOn=false,PAINT=false,CLIP=null;const push=()=>{if(pv&&!gnOn)pvEnd(true);und.push(snap());if(und.length>40)und.shift();red=[]};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const inReg=(x,y)=>!reg||(x>=reg[0]&&x<=reg[2]&&y>=reg[1]&&y<=reg[3]&&(!rmask||rmask[y*W+x]===1));
@@ -67,8 +74,9 @@ const mixH=(a,b,k)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),x=p(
 // unit normal (x, y on the map, z up): soft Lambert light from the sun (wrapped, so faces turned away still get a little)
 // plus sky light that falls off on standing faces. Cliffs, retaining walls, raised floors, ledges, stair risers, roofs and
 // the ground's slopes all use it, so the same facing reads the same everywhere.
-const SUNW=.8;let SUNK='',SUNV=null;
-function sun(){const la=+$('#la').value,csl=+$('#csl').value,lk=+$('#lk').value,k=la+'|'+csl+'|'+lk;if(k===SUNK)return SUNV;
+// (paint() reads the sliders once and sets SUNH, so the many thousand calls of one frame don't each look them up again)
+const SUNW=.8;let SUNK='',SUNV=null,SUNH=false;
+function sun(){if(SUNH)return SUNV;const la=+$('#la').value,csl=+$('#csl').value,lk=+$('#lk').value,k=la+'|'+csl+'|'+lk;if(k===SUNK)return SUNV;
  const LA=la*Math.PI/180,lx=Math.cos(LA),ly=Math.sin(LA),rise=(1-csl)*2.6+.6,el=Math.atan(rise/2),ce=Math.cos(el),se=Math.sin(el),amb=1-.6*lk,dir=lk;
  SUNK=k;SUNV={lx,ly,LA,lk,csl,rise,el,sx:lx*ce,sy:ly*ce,sz:se,amb,dir,key:k};SUNV.I0=1;SUNV.I0=sunI(0,0,1);
  // how strongly a gentle slope reads (1 at the default settings): scales the ground's slope and terrace shading

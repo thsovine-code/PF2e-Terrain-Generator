@@ -123,6 +123,13 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
   re-lays it (with stairs that meet the ground) and undo brings the generated street back exactly.
 - **Invert heights.** After inverting a hill town every stair still meets the ground, walls stand on the high side,
   and inverting twice gives the same heights back.
+- **Reloading.** After a real page reload, every tab still has its shapes, hand-painted ground, props, stairs, buildings and
+  walls, with the browser's database and with the fallback store; shapes can still be edited, and an undo is kept.
+- **Buttons and keys.** Every tool in the list has a button on the toolbar and a key, and both bring it up.
+- **Base terrain and add-ons.** Each one changes the map and can be kept, without errors.
+- **Quick drawing.** Ground painted in the background (new scene, sliders, strokes and an undo that interrupt it) is the
+  same, pixel for pixel, as ground painted in one go, allowing a faint difference in shading after an edit. Shadows
+  updated round an edit are the same as shadows cast afresh.
 - **One sun.** Flat ground is the reference, sunny faces are lighter than shaded ones, a lower sun widens the gap, and
   an overcast day has no sunny sides and no cast shadows.
 
@@ -135,12 +142,16 @@ reworked with layouts must pass the limits at the top of the file; the others mu
 (`tests/tactics-base.json`). Scenes a rule doesn't suit are exempt, with the reason beside it. It takes `--only` and
 `--seeds` too. These are checks on the generator; the app has no cover or movement calculator.
 
-Options: `--only castle,htown` runs just those scenes (`--only tools` the editing tools), and `--seeds 3,7,11` changes the seeds.
+Options: `--only castle,htown` runs just those scenes (`--only tools` the editing tools, `--only saves` reloading, `--only ground` the quick drawing), and `--seeds 3,7,11` changes the seeds.
 
 The screenshots come from the processor ground pass in headless Chromium, so they're stable from run to run on one
 machine. Different machines or Chrome versions may draw a few pixels differently. If the first run on a new machine
 fails everywhere by a small amount, regenerate the references there with `npm run test:update` before relying on
 them.
+
+On screen, a ground that takes long to paint on the processor is shown as a draft first and finished in the background
+(`groundImg` in `src/js/12-ground-gpu.js`). A direct call to `paint()` or `draw()`, as in the tests and exports, always
+gives the finished picture at once.
 
 The WebGL ground pass refuses software renderers. To test it headless, set `localStorage['tmp-gl-force']='1'` before
 the page loads. The ground should look the same as the processor pass.

@@ -166,13 +166,21 @@ function glGround(o,P){if(!$('#gpu').checked||!glInit())return false;const w=W*P
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.col);gl.uniform1i(V('uCol'),0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,T.cls);gl.uniform1i(V('uCls'),1);
   gl.uniform1f(V('uInk'),o.ink);gl.uniform1f(V('uPn'),o.pnt);gl.uniform1f(V('uWI'),Math.max(.8,P*.05));gl.uniform1f(V('uPd'),P*.3);gl.uniform3fv(V('uIC'),o.inkC);gl.uniform1i(V('uWpx'),w);gl.uniform1i(V('uHpx'),h);
   gl.drawArrays(gl.TRIANGLES,0,3);const er=gl.getError();if(er)throw new Error('GL error '+er);
-  o.ctx.clearRect(0,0,w,h);o.ctx.drawImage(GLG.cv,0,0);o.gl=true;return true}
+  o.ctx.clearRect(0,0,w,h);o.ctx.drawImage(GLG.cv,0,0);o.cgp=null;return true}
  catch(err){GLG.err=String(err&&err.message||err);console.warn('GPU ground failed, using CPU: '+GLG.err);GLG.ok=false;return false}}
-function groundBuild(o,P,LA,LK,nocs){const lx=Math.cos(LA),ly=Math.sin(LA);o.lx=lx;o.ly=ly;o.LK=LK;o.SC=sun().sc;o.sty=Math.round(+$('#sty').value*20)/20;o.chs=+$('#chs').value||0;o.csh=0;o.ink=Math.round(+$('#ink').value*20)/20;o.pnt=Math.round(+$('#pnt').value*20)/20;const w=W*P,h=H*P;
- if(!o.c)o.c=document.createElement('canvas');o.c.width=w;o.c.height=h;o.ctx=o.c.getContext('2d');o.inkC=[1,3,5].map(i=>parseInt(th.ink.slice(i,i+2),16));
- o.P=P;o.w0=W;o.h0=H;groundFields(o);
- o.gl=false;if(glGround(o,P)){o.img=null;return}
- o.img=o.ctx.createImageData(w,h);o.cls=new Uint8Array(w*h);o.lv=new Int8Array(w*h);o.CS=null;groundFill(o,0,0,W,H);groundInk(o,0,0,W*P,H*P);o.ctx.putImageData(o.img,0,0)}
+// Get ground o ready for a new look: its settings, its fields (kept when only the look changed: fk names what they were made
+// from) and its canvas. The GPU paints it here and now. On the CPU its pixels are left to do: o.todo is the box of squares
+// ([x0,y0,x1,y1), in squares) still to be painted, for groundFinish (at once) or groundStep (bit by bit).
+function groundBuild(o,P,LA,LK,fk){const lx=Math.cos(LA),ly=Math.sin(LA);o.lx=lx;o.ly=ly;o.LK=LK;o.SC=sun().sc;o.sty=Math.round(+$('#sty').value*20)/20;o.chs=+$('#chs').value||0;o.csh=0;o.ink=Math.round(+$('#ink').value*20)/20;o.pnt=Math.round(+$('#pnt').value*20)/20;
+ o.inkC=[1,3,5].map(i=>parseInt(th.ink.slice(i,i+2),16));if(!o.fk||o.fk!==fk){groundFields(o);o.fk=fk}
+ groundCanvas(o,P);o.todo=null;o.ok=false;if(glGround(o,P)){o.gl=true;o.img=o.cls=o.lv=null;return}
+ groundPixels(o);o.todo=[0,0,W,H]}
+function groundCanvas(o,P){const w=W*P,h=H*P;if(!o.c)o.c=document.createElement('canvas');if(o.c.width!==w||o.c.height!==h){o.c.width=w;o.c.height=h}o.ctx=o.c.getContext('2d');o.P=P;o.w0=W;o.h0=H;o.gl=false;o.cgp=null}
+function groundPixels(o){const w=W*o.P,h=H*o.P;if(!o.img||o.img.width!==w||o.img.height!==h){o.img=o.ctx.createImageData(w,h);o.cls=new Uint8Array(w*h);o.lv=new Int8Array(w*h)}}
+// paint the squares in box b on the CPU and show them
+function groundBox(o,b){const [x0,y0,x1,y1]=b,P=o.P;groundFill(o,x0,y0,x1,y1);groundInk(o,x0*P,y0*P,x1*P,y1*P);o.ctx.putImageData(o.img,0,0,x0*P,y0*P,(x1-x0)*P,(y1-y0)*P)}
+function groundFinish(o){if(GJ.o===o)GJ.o=null;groundBox(o,o.todo);groundDone(o)}
+const groundDone=o=>{o.todo=null;o.ok=true;o.cgp=null};
 // Per-corner fields the ground pass reads (hill shading, occlusion, lighting variation, water depth, blurred height, wash, ledge meander) and per-square flags.
 function groundFields(o){const lx=o.lx,ly=o.ly,LK=o.LK,CW=W+1,{t}=S,prev=o.e&&o.rc&&o.e.length===W*H?{e:o.e,t:o.t,b:o.b,rc:o.rc}:null;o.e=S.e.slice();o.t=t.slice();o.b=S.b.slice();o.rc=Uint8Array.from(S.c,v=>v&32);
  const f=epBlur(3),A=epBlur(10),cc=(x,y)=>cl(y,0,H-1)*W+cl(x,0,W-1),wd=new Float32Array(W*H),q=[];
@@ -190,29 +198,64 @@ function groundFields(o){const lx=o.lx,ly=o.ly,LK=o.LK,CW=W+1,{t}=S,prev=o.e&&o.
   FB[k]=(f[a]+f[bq]+f[c3]+f[dd])/4;WS[k]=vn(i*.07,j*.07,977);L[k]=gL(i,j);L2[k]=gL2(i,j);WD[k]=(wd[a]+wd[bq]+wd[c3]+wd[dd])/4}
  Object.assign(o,{SH,AO,L,L2,WD,FB,WS,MZ:ledgeMZ()});o.ww=new Uint8Array(W*H);o.cf=new Uint8Array(W*H);for(let i=0;i<W*H;i++){o.ww[i]=wwAt(i);o.cf[i]=cfAt(i)}
  o.gcmBox=gcmUpdate(o,prev)}// ground borders: the class map and o.nw (09b-ground-art)
-// After an edit, refresh the fields and repaint only the squares whose inputs changed (the edited squares, their neighbours, and wherever a field moved).
-// Falls back to a full repaint when most of the map is affected. Returns false if the ground has to be built from scratch.
+// After an edit, refresh the fields and set o.todo to the squares whose inputs changed (the edited squares, their neighbours, and
+// wherever a field moved), or to the whole map when most of it is affected; o.edit is the part whose ground itself is different
+// (the rest only shifts in shading). Returns false if the ground has to be built from scratch.
 function groundLocal(o){if(o.gl||!o.img||o.P===undefined||o.w0!==W||o.h0!==H)return false;
- const oEM=o.eMd,old={e:o.e,t:o.t,b:o.b,rc:o.rc,SH:o.SH,AO:o.AO,L:o.L,L2:o.L2,WD:o.WD,FB:o.FB,MZ:o.MZ,nw:o.nw.slice(),ww:o.ww,cf:o.cf};groundFields(o);if(o.eMd!==oEM){const P=o.P;groundFill(o,0,0,W,H);groundInk(o,0,0,W*P,H*P);o.ctx.putImageData(o.img,0,0);return true}// the usual level moved: every square's tint changes
- let x0=W,y0=H,x1=-1,y1=-1;const grow=(x,y,r)=>{if(x-r<x0)x0=x-r;if(x+r>x1)x1=x+r;if(y-r<y0)y0=y-r;if(y+r>y1)y1=y+r};
+ const oEM=o.eMd,left=o.todo,old={e:o.e,t:o.t,b:o.b,rc:o.rc,SH:o.SH,AO:o.AO,L:o.L,L2:o.L2,WD:o.WD,FB:o.FB,MZ:o.MZ,nw:o.nw.slice(),ww:o.ww,cf:o.cf};groundFields(o);
+ let x0=W,y0=H,x1=-1,y1=-1;const grow=(x,y,r)=>{if(x-r<x0)x0=x-r;if(x+r>x1)x1=x+r;if(y-r<y0)y0=y-r;if(y+r>y1)y1=y+r},all=[0,0,W,H],clip=()=>x1<0?null:[Math.max(0,x0),Math.max(0,y0),Math.min(W-1,x1)+1,Math.min(H-1,y1)+1];
  if(o.gcmBox){const [a,b2,c2,d2]=o.gcmBox;x0=a;y0=b2;x1=c2;y1=d2}// wherever the class map changed
  for(let i=0;i<W*H;i++){const x=i%W,y=i/W|0;if(old.e[i]!==o.e[i]||old.t[i]!==o.t[i]||old.b[i]!==o.b[i]||old.rc[i]!==o.rc[i])grow(x,y,2);else if(old.nw[i]!==o.nw[i]||old.ww[i]!==o.ww[i]||old.cf[i]!==o.cf[i])grow(x,y,1)}
+ o.edit=clip();if(o.eMd!==oEM){o.todo=all;return true}// the usual level moved: every square's tint changes
  const CW=W+1;for(let k=0;k<CW*(H+1);k++){if(Math.abs(old.SH[k]-o.SH[k])>2e-3||Math.abs(old.AO[k]-o.AO[k])>2e-3||Math.abs(old.WD[k]-o.WD[k])>1e-3||Math.abs(old.FB[k]-o.FB[k])>1e-3||Math.abs(old.MZ[k]-o.MZ[k])>1e-3||Math.abs(old.L[k]-o.L[k])>1e-3||Math.abs(old.L2[k]-o.L2[k])>1e-3){const x=k%CW,y=k/CW|0;x0=Math.min(x0,x-1);x1=Math.max(x1,x);y0=Math.min(y0,y-1);y1=Math.max(y1,y)}}
- if(x1<0)return true;x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(W-1,x1);y1=Math.min(H-1,y1);const P=o.P;
- if((x1-x0+1)*(y1-y0+1)>W*H*.6){groundFill(o,0,0,W,H);groundInk(o,0,0,W*P,H*P);o.ctx.putImageData(o.img,0,0);return true}
- groundFill(o,x0,y0,x1+1,y1+1);groundInk(o,x0*P,y0*P,(x1+1)*P,(y1+1)*P);o.ctx.putImageData(o.img,0,0,x0*P,y0*P,(x1-x0+1)*P,(y1-y0+1)*P);return true}
-function groundPatch(o){const {e,t,b}=S,prev={e:o.e.slice(),t:o.t.slice(),b:o.b.slice(),rc:o.rc.slice()};let x0=W,y0=H,x1=-1,y1=-1;
+ let t=clip();if(left)t=t?[Math.min(t[0],left[0]),Math.min(t[1],left[1]),Math.max(t[2],left[2]),Math.max(t[3],left[3])]:left;
+ o.todo=t&&(t[2]-t[0])*(t[3]-t[1])>W*H*.6?all:t;return true}
+// During a stroke only the changed squares are looked at again and painted; shading fields wait for the end of the stroke.
+// groundTouch takes in the changed squares and returns their box; groundPatch paints it (CPU).
+function groundTouch(o){const {e,t,b}=S,prev={e:o.e.slice(),t:o.t.slice(),b:o.b.slice(),rc:o.rc.slice()};let x0=W,y0=H,x1=-1,y1=-1;
  for(let i=0;i<W*H;i++)if(o.e[i]!==e[i]||o.t[i]!==t[i]||o.b[i]!==b[i]||o.rc[i]!==(S.c[i]&32)){const x=i%W,y=i/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;o.e[i]=e[i];o.t[i]=t[i];o.b[i]=b[i];o.rc[i]=S.c[i]&32}
  if(x1>=0)for(let y=Math.max(0,y0-2);y<=Math.min(H-1,y1+2);y++)for(let x=Math.max(0,x0-2);x<=Math.min(W-1,x1+2);x++){o.ww[y*W+x]=wwAt(y*W+x);o.cf[y*W+x]=cfAt(y*W+x)}
- const box=gcmUpdate(o,prev);if(x1>=0){x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(W-1,x1+1);y1=Math.min(H-1,y1+1)}
- if(box){x0=Math.min(x0,box[0]);y0=Math.min(y0,box[1]);x1=Math.max(x1,box[2]);y1=Math.max(y1,box[3])}if(x1<0)return;
- groundFill(o,x0,y0,x1+1,y1+1);const P=o.P;groundInk(o,x0*P,y0*P,(x1+1)*P,(y1+1)*P);o.ctx.putImageData(o.img,0,0,x0*P,y0*P,(x1-x0+1)*P,(y1-y0+1)*P)}
+ const box=gcmUpdate(o,prev);if(x1<0&&!box)return null;o.fk=null;if(x1>=0){x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(W-1,x1+1);y1=Math.min(H-1,y1+1)}
+ if(box){x0=Math.min(x0,box[0]);y0=Math.min(y0,box[1]);x1=Math.max(x1,box[2]);y1=Math.max(y1,box[3])}return [x0,y0,x1+1,y1+1]}
+// (a ground being painted in the background is no longer what is wanted once the map has changed)
+const groundPatch=o=>{const b=groundTouch(o);if(b){GJ.o=null;groundBox(o,b)}return o};
+// ===== Painting the ground without holding up the screen (CPU) =====
+// Painting all of it takes a second or two on the CPU. For a frame on screen (LIVE, set by sched) that has to paint more than
+// GBIG pixels, a stand-in is shown and the real thing is painted a few milliseconds at a time (groundStep), then swapped in:
+//  - after an edit, the ground as it was with the edited squares painted in (o.ok: only its shading is a little behind);
+//  - for a new scene or look, a draft at about a third of the resolution (GI.d).
+// Whatever calls paint() or draw() itself (exports, the tests) always gets the finished ground, at once.
+let LIVE=false;const GBIG=4e5,GJ={o:null,y:0,ink:false,ok:false,t:0},groundBusy=()=>!!GJ.o;
+const gArea=(b,P)=>(b[2]-b[0])*(b[3]-b[1])*P*P;
+function groundLater(o){GJ.o=o;GJ.ok=o.ok;GJ.y=o.todo[1];GJ.ink=false;clearTimeout(GJ.t);GJ.t=setTimeout(groundStep,120)}// (a short wait, so a slider being dragged only draws drafts)
+function groundStep(){const o=GJ.o;if(!o)return;const old=woSwap(),b=o.todo;let done=false;
+ try{// an edit, a new scene or another look has overtaken it: the frame that shows that starts again
+  if(!o.todo||o.w0!==W||o.h0!==H||!groundSame(o)){GJ.o=null;return}
+  const [x0,y0,x1,y1]=o.todo,P=o.P,n=Math.ceil(32/P),t0=performance.now();
+  // first the colours, a row of squares at a time; then the ink, which reads the colour classes a little way round
+  while(!done&&performance.now()-t0<12){if(!GJ.ink){groundFill(o,x0,GJ.y,x1,GJ.y+1);if(++GJ.y>=y1){GJ.ink=true;GJ.y=y0}}
+   else{const y=Math.min(y1,GJ.y+n);groundInk(o,x0*P,GJ.y*P,x1*P,y*P);GJ.y=y;done=y>=y1}}
+  if(done){o.ctx.putImageData(o.img,0,0,x0*P,y0*P,(x1-x0)*P,(y1-y0)*P);groundDone(o);GJ.o=null}
+ }finally{if(old)woBack(old)}
+ if(!done)GJ.t=setTimeout(groundStep,0);else if(GJ.ok)renderRect(b[0],b[1],b[2]-1,b[3]-1);else render()}
+function groundSame(o){const {e,t,b,c}=S;for(let i=0;i<e.length;i++)if(o.e[i]!==e[i]||o.t[i]!==t[i]||o.b[i]!==b[i]||o.rc[i]!==(c[i]&32))return false;return true}
+// The draft for ground o, with its own copy of the fields (a stroke patches them in place)
+function groundDraft(o){const GI=groundImg,d=GI.d||(GI.d={});if(d.key===o.key)return d;const c=d.c,img=d.img,cls=d.cls,lv=d.lv;for(const k in o)if(k!=='cls'&&k!=='lv')d[k]=ArrayBuffer.isView(o[k])?o[k].slice():o[k];
+ Object.assign(d,{c,img,cls,lv,todo:null});groundCanvas(d,Math.min(o.P,Math.max(4,Math.floor(Math.sqrt(5.5e5/(W*H))))));groundPixels(d);groundBox(d,[0,0,W,H]);return d}
+// what to show while o has squares left to paint, making sure they are being painted
+function groundShow(o){if(GJ.o!==o)groundLater(o);return o.ok?o:groundDraft(o)}
 function groundImg(P,nocs){nocs=!!nocs;const GI=groundImg;if(!GI.m)GI.m=new Map();const {e,t,b}=S;let h=0;for(let i=0;i<e.length;i++)h=(h*31+e[i]*7+t[i]*131+b[i]*977+(S.c[i]&32)+9)|0;
- const LA=+$('#la').value*Math.PI/180,LK=+$('#lk').value,look=[th.k,sun().key,W,H,P,Math.round(+$('#sty').value*20),$('#chs').value,['ink','pnt'].map(k=>Math.round(+$('#'+k).value*20)).join('/'),nocs].join(),key=look+'|'+h+'|'+GMV,MK=P+(nocs?'n':'');let o=GI.m.get(MK);
- if(o&&o.key===key)return o;
+ const LA=+$('#la').value*Math.PI/180,LK=+$('#lk').value,look=[th.k,sun().key,W,H,P,Math.round(+$('#sty').value*20),$('#chs').value,['ink','pnt'].map(k=>Math.round(+$('#'+k).value*20)).join('/'),nocs].join(),key=look+'|'+h+'|'+GMV,fk=[h,GMV,W,H,sun().key].join(),MK=P+(nocs?'n':'');let o=GI.m.get(MK);
+ if(o&&o.key===key&&!o.todo)return o;if(o&&o.key===key&&LIVE&&!PAINT)return groundShow(o);
  // While a stroke is in progress, repaint only the changed squares; the full rebuild (fresh hill shading, water depth) happens when the stroke ends.
- if(o&&PAINT&&o.look===look){if(o.gl||!o.img){groundBuild(o,P,LA,LK,nocs);o.key=key}else groundPatch(o);return o}
- if(o&&o.look===look&&groundLocal(o)){o.key=key;return o}
- if(!o&&GI.m.size>=2)GI.m.delete(GI.m.keys().next().value);
- o=o||{};GI.m.delete(MK);GI.m.set(MK,o);groundBuild(o,P,LA,LK,nocs);o.look=look;o.key=key;return o}
+ if(o&&PAINT&&o.look===look){
+  if(o.gl){if(!groundTouch(o)||glGround(o,P))return o}
+  else if(!o.todo||o.ok)return groundPatch(o);
+  else if(LIVE&&GI.d&&GI.d.look===look)return groundPatch(GI.d)}
+ if(GJ.o===o)GJ.o=null;
+ if(!(o&&o.look===look&&groundLocal(o))){if(!o&&GI.m.size>=2)GI.m.delete(GI.m.keys().next().value);
+  o=o||{};GI.m.delete(MK);GI.m.set(MK,o);groundBuild(o,P,LA,LK,fk);o.edit=null}
+ o.look=look;o.key=key;o.fk=fk;if(!o.todo){o.ok=true;return o}
+ if(LIVE&&gArea(o.todo,P)>GBIG){if(o.ok&&o.edit){if(gArea(o.edit,P)<=GBIG)groundBox(o,o.edit);else o.ok=false}return groundShow(o)}
+ groundFinish(o);return o}
 const tdens=(x,y,tt)=>{const d=.2+1.6*Math.pow(vn(x*.3,y*.3,77),1.5);return tt===0?d*(1-.75*sm(.6,.85,gL(x+.5,y+.5))):d};

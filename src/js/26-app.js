@@ -1,5 +1,6 @@
 let TABS=[{name:'Map 1'}],ct=0;
-const flash=t=>{say(t);setTimeout(()=>say(''),2500)};
+// a message that goes away by itself (say, in 25-scene-runner, shows one until the next)
+const flash=(t,ms)=>{say(t);sayT=setTimeout(()=>say(''),ms||2500)};
 function tabSave(t){t.snap=snap();t.und=und;t.red=red;t.ui=uiGet();t.th=$('#thm').value;t.wm=wmax();t.view={...view};t.reg=reg;t.rmask=rmask;t.ser=null}
 function tabLoad(t){pvEnd(true);if(t.snap){loadSnap(t.snap);und=t.und||[];red=t.red||[];uiSet(t.ui);applyThemeName(t.th||'meadow');$('#wmx').value=t.wm;wmu();reg=t.reg||null;rmask=t.rmask||null;if(t.view)view={...t.view};else fit();scnToSel()}
  else{W=80;H=60;S=mk(W,H);PR=[];ST=[];BL=[];OB=[];GEN=genCopy(null);ONMAP=null;notesUI();und=[];red=[];reg=null;rmask=null;$('#gw').value=W;$('#gh').value=H;fit()}
@@ -73,8 +74,8 @@ const toggleKb=()=>{const o=$('#kbo');if(o.hidden)buildKb();o.hidden=!o.hidden};
 $('#pvk').onclick=()=>pvEnd(true);$('#pvc').onclick=()=>pvEnd(false);$('#pvr').onclick=()=>{rollSeed();if(lastGen)pvRun(lastGen)};
 function regUI(){const c=$('#regc');c.hidden=!reg;if(reg)c.firstElementChild.textContent=rmask?'Painted region limits generators':'Region '+(reg[2]-reg[0]+1)+'×'+(reg[3]-reg[1]+1)+' limits generators'}
 async function give(name,data){let d=null;try{d=window.claude&&await window.claude.use('downloads')}catch(_){}
- if(d){try{await d.save({filename:name,data});say('Saved '+name)}catch(err){say(err&&err.code==='declined'?'Save cancelled.':'Could not save: '+(err&&err.code||'error'))}return}
- const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;a.click();say('Downloaded '+name)}
+ if(d){try{await d.save({filename:name,data});flash('Saved '+name)}catch(err){flash(err&&err.code==='declined'?'Save cancelled.':'Could not save: '+(err&&err.code||'error'),6000)}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;a.click();flash('Downloaded '+name)}
 const fnameD=(x,ex)=>(TABS[ct].name.replace(/[^a-zA-Z0-9 _-]+/g,'').trim()||'map').replace(/ +/g,'_')+'_'+W+'x'+H+(ex||'')+'.'+x;
 const exOpts=px=>({...gridOpts(),gp:px?gpFor(px):0,on:$('#xg').checked,...($('#xo').checked?{}:{gm:'off',dif:false})});
 // VTT layers: cast shadows on their own (the ground layer is built without them) and the tree canopy tinted for time of day.
@@ -85,19 +86,19 @@ const encImg=async c=>{let b=await toBlob(c,'image/webp',.92);if(b&&b.type==='im
 const tooBig=px=>W*px>16000||H*px>16000||W*H*px*px>2.5e8,toBlob=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
 $('#xp').onclick=async()=>{const px=+$('#xpx').value;if(tooBig(px)){flash('That size is too large for the browser. Lower the pixels per square or the map size.');return}const c=document.createElement('canvas');c.width=W*px;c.height=H*px;
  draw(c.getContext('2d'),px,0,0,0,0,W,H,exOpts(px));const [b,ext]=await encImg(c);
- if(!b){say('This browser couldn’t create the image.');return}give(fnameD(ext,'_'+px+'px'),b)};
+ if(!b){flash('This browser couldn’t create the image.',6000);return}give(fnameD(ext,'_'+px+'px'),b)};
 $('#xl').onclick=async()=>{const px=+$('#xpx').value;if(tooBig(px)){flash('That size is too large for the browser. Lower the pixels per square or the map size.');return}const G=exOpts(px),
  jobs=[['ground',c=>draw(c,px,0,0,0,0,W,H,{...G,on:false,gm:'off',dif:false,nocs:true,notrees:true,nowx:true,noshadow:true})],['shadows',c=>shadowLayer(c,px)],['canopy',c=>{drawProps(c,px,0,0,0,0,W,H,'trees');layerGrade(c)}],
  ['grid',c=>drawGrid(c,px,0,0,0,0,W,H,G)]];
  if($('#wx').value!=='none')jobs.push(['weather',c=>drawWeather(c,px,0,0,0,0,W,H)]);if(G.gm!=='off'||G.dif)jobs.push(['overlay',c=>gmOverlay(c,px,0,0,0,0,W,H,G)]);
- for(const [nm,f] of jobs){const c=document.createElement('canvas');c.width=W*px;c.height=H*px;f(c.getContext('2d'));if(G.gray&&nm!=='ground'&&nm!=='overlay')grayLayer(c);const [b,ext]=await encImg(c);if(!b){say('This browser couldn’t create the image.');return}await give(fnameD(ext,'_'+nm),b)}};
+ for(const [nm,f] of jobs){const c=document.createElement('canvas');c.width=W*px;c.height=H*px;f(c.getContext('2d'));if(G.gray&&nm!=='ground'&&nm!=='overlay')grayLayer(c);const [b,ext]=await encImg(c);if(!b){flash('This browser couldn’t create the image.',6000);return}await give(fnameD(ext,'_'+nm),b)}};
 $('#xpr').onclick=async()=>{const inch=+$('#prs').value,[pw,ph]=$('#ppg').value==='a'?[595.28,841.89]:[612,792],mar=24,sq=72*inch,cols=Math.max(1,Math.floor((pw-2*mar)/sq)),rows=Math.max(1,Math.floor((ph-2*mar-12)/sq)),pxs=Math.max(30,Math.round(110*inch)),
  RG=reg||[0,0,W-1,H-1],nx=Math.ceil((RG[2]-RG[0]+1)/cols),ny=Math.ceil((RG[3]-RG[1]+1)/rows),N=nx*ny,G=exOpts(pxs),NT=$('#xnt').checked?notesLines(Math.floor((pw-2*mar)/5.6)):[],NL=Math.floor((ph-2*mar)/13),NP=Math.ceil(NT.length/NL);
  if(N>150){flash('That would be '+N+' pages. Pick a larger square size or set a Region first.');return}
  const enc=new TextEncoder(),parts=[],xr=[];let off=0;const wr=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);off+=u.length},ob=(n,t)=>{xr[n]=off;wr(n+' 0 obj\n'+t+'\nendobj\n')};
  wr('%PDF-1.4\n');ob(1,'<< /Type /Catalog /Pages 2 0 R >>');ob(2,'<< /Type /Pages /Count '+(N+NP)+' /Kids ['+[...Array(N)].map((_,i)=>(4+3*i)+' 0 R').concat([...Array(NP)].map((_,j)=>(4+3*N+2*j)+' 0 R')).join(' ')+'] >>');ob(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
  for(let i=0;i<N;i++){const cx=i%nx,cy=i/nx|0,a=RG[0]+cx*cols,b=RG[1]+cy*rows,x1=Math.min(RG[2]+1,a+cols),y1=Math.min(RG[3]+1,b+rows),c=document.createElement('canvas');c.width=(x1-a)*pxs;c.height=(y1-b)*pxs;
-  draw(c.getContext('2d'),pxs,-a*pxs,-b*pxs,a,b,x1,y1,G);const blob=await toBlob(c,'image/jpeg',.88);if(!blob){say('This browser can’t encode JPEG.');return}
+  draw(c.getContext('2d'),pxs,-a*pxs,-b*pxs,a,b,x1,y1,G);const blob=await toBlob(c,'image/jpeg',.88);if(!blob){flash('This browser can’t encode JPEG.',6000);return}
   const by=new Uint8Array(await blob.arrayBuffer()),w=(x1-a)*sq,h=(y1-b)*sq,txt='Page '+(i+1)+' of '+N+' - column '+(cx+1)+', row '+(cy+1)+' - squares '+(a+1)+'-'+x1+' x '+(b+1)+'-'+y1,
    cs='q '+w+' 0 0 '+h+' '+mar+' '+(ph-mar-h)+' cm /Im Do Q BT /F1 8 Tf '+mar+' '+(mar-12)+' Td ('+txt+') Tj ET';
   ob(4+3*i,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im '+(6+3*i)+' 0 R >> /Font << /F1 3 0 R >> >> /Contents '+(5+3*i)+' 0 R >>');
@@ -120,18 +121,24 @@ async function undump(t){const o=JSON.parse(t);if(o.v>5)throw'newer';
  const n=mk(o.W,o.H);K.forEach(k=>o[k]&&n[k].set(o[k]));if(typeof o.gm==='string'){const g=await unzip(o.gm);if(g.length===o.W*GMR*o.H*GMR)n.gm=g}W=o.W;H=o.H;S=n;GMV++;OB=o.ob||[];OSEL=null;PR=o.pr||[];ST=o.st||[];BL=o.bl||[];BSEL=null;GEN=genCopy(o.gen&&o.gen.hw?o.gen:null);reg=null;rmask=null;ONMAP=o.sc||null;notesUI();scnToSel();if(o.wm!==undefined){$('#wmx').value=o.wm;wmu()}uiSet(o.ui);$('#gw').value=W;$('#gh').value=H;applyThemeName(o.th||'meadow');fit()}
 $('#sv').onclick=async()=>{try{say('Preparing file…');await give(fnameD('json'),new Blob([await dump()],{type:'application/json'}))}catch(_){flash('Could not prepare the file.')}};
 $('#ld').onclick=()=>$('#lf').click();
-$('#lf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();newTab(f.name.replace(/[.]json$/i,'').replace(/_\d+x\d+$/,'')||undefined);try{await undump(txt);flash('Map loaded in a new tab.');autosave()}catch(err){TABS.splice(ct,1);ct=Math.max(0,ct-1);tabLoad(TABS[ct]);tabsUI();flash(err==='newer'?'That file was made by a newer version of the painter.':'That file isn’t a valid map.')}e.target.value=''};
+$('#lf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text(),from=ct;newTab(f.name.replace(/[.]json$/i,'').replace(/_\d+x\d+$/,'')||undefined);try{await undump(txt);flash('Map loaded in a new tab.');autosave()}catch(err){TABS.splice(ct,1);ct=from;tabLoad(TABS[ct]);tabsUI();flash(err==='newer'?'That file was made by a newer version of the painter.':'That file isn’t a valid map.')}e.target.value=''};
 const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const q=indexedDB.open('tmp-maps',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))},
  async set(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=t.onabort=()=>rej(t.error)})},
  async get(k){const d=await this.open();return new Promise((res,rej)=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}};
 const svi=m=>{const el=$('#svi');el.textContent=m==='saving'?'Saving…':m==='err'?'Not saved':'Saved';el.className='svi '+m};
 let saveT=0,pend=null;
-const serTab=t=>({name:t.name,sc:t.snap.sc||null,gen:t.snap.gen,W:t.snap.W,H:t.snap.H,pr:t.snap.pr,st:t.snap.st,bl:t.snap.bl||[],ui:t.ui,th:t.th,wm:t.wm,...Object.fromEntries(K.map(k=>[k,t.snap[k]]))});
+// An autosaved tab is its whole snap() (01-core) plus its name and settings, so whatever an undo step keeps, autosave keeps too:
+// a field added to snap() is saved without being listed again here. (Shapes and hand-painted ground were once lost that way.)
+const serTab=t=>({...t.snap,name:t.name,ui:t.ui,th:t.th,wm:t.wm});
+// Hand-painted ground as [value, run length, ...] for the localStorage fallback, where 64 numbers a square would not fit.
+const rle=u=>{const o=[];for(let i=0;i<u.length;){let j=i+1;while(j<u.length&&u[j]===u[i])j++;o.push(u[i],j-i);i=j}return o};
+const unrle=(a,n)=>{const u=new Uint8Array(n);let i=0;for(let k=0;k<a.length;k+=2){u.fill(a[k],i,i+a[k+1]);i+=a[k+1]}return u};
 function autosave(){try{tabSave(TABS[ct]);const payload={v:2,cur:ct,tabs:TABS.map((t,i)=>i===ct?serTab(t):(t.ser||(t.ser=serTab(t))))};svi('saving');
- pend=async()=>{pend=null;try{await IDB.set('maps',payload);svi('ok')}catch(_){try{localStorage.setItem('tmp2',JSON.stringify({cur:payload.cur,tabs:payload.tabs.map(x=>({...x,...Object.fromEntries(K.map(k=>[k,[...x[k]]]))}))}));svi('ok')}catch(__){svi('err');flash('Autosave failed. Use Save map to keep your work.')}}};
+ pend=async()=>{pend=null;try{await IDB.set('maps',payload);svi('ok')}catch(_){try{localStorage.setItem('tmp2',JSON.stringify({cur:payload.cur,tabs:payload.tabs.map(x=>({...x,gm:x.gm?rle(x.gm):null,rm:null,...Object.fromEntries(K.map(k=>[k,[...x[k]]]))}))}));svi('ok')}catch(__){svi('err');flash('Autosave failed. Use Save map to keep your work.')}}};
  clearTimeout(saveT);saveT=setTimeout(()=>pend&&pend(),350)}catch(_){svi('err')}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&pend){clearTimeout(saveT);pend()}});
-const fromSaved=x=>{const m=mk(x.W,x.H);K.forEach(k=>x[k]&&m[k].set(x[k]));return{name:x.name,snap:{W:x.W,H:x.H,sc:x.sc||null,gen:x.gen||null,pr:x.pr||[],st:x.st||[],bl:x.bl||[],rg:null,rm:null,...m},und:[],red:[],ui:x.ui,th:x.th||'meadow',wm:x.wm===undefined?4:x.wm,view:null,reg:null,rmask:null}};
+const fromSaved=({name,ui,th,wm,...x})=>{const m=mk(x.W,x.H);K.forEach(k=>x[k]&&m[k].set(x[k]));const gm=x.gm?(Array.isArray(x.gm)?unrle(x.gm,x.W*GMR*x.H*GMR):x.gm):null;
+ return{name,snap:{...x,sc:x.sc||null,gen:x.gen||null,pr:x.pr||[],st:x.st||[],bl:x.bl||[],ob:x.ob||[],gm,rg:null,rm:null,...m},und:[],red:[],ui,th:th||'meadow',wm:wm===undefined?4:wm,view:null,reg:null,rmask:null}};
 try{const s2=localStorage.getItem('tmp2');if(s2){const o=JSON.parse(s2);TABS=o.tabs.map(fromSaved);ct=Math.min(o.cur||0,TABS.length-1);tabLoad(TABS[ct])}else{const s1=localStorage.getItem('tmp1');if(s1)undump(s1).catch(()=>{})}}catch(_){}
 try{IDB.get('maps').then(o=>{if(o&&o.tabs&&o.tabs.length){TABS=o.tabs.map(fromSaved);ct=Math.min(o.cur||0,TABS.length-1);tabLoad(TABS[ct]);tabsUI();fit();svi('ok')}}).catch(()=>{})}catch(_){}
 setTheme();ctx();say('');tabsUI();size();fit();

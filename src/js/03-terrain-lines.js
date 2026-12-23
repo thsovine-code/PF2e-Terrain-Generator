@@ -61,9 +61,9 @@ function trailGeo(){const F=trailGeo,C=S.c;let h=0;for(let i=0;i<C.length;i++)if
 // Roads: dirt and stone roads painted with the path tool carry a flag (bit 32 of S.c). Their centrelines are found by thinning the road
 // squares, then dirt roads get two wheel ruts and a grassy crown, stone roads loose cobbles, and both get grass creeping over worn edges.
 function roadGeo(){const F=roadGeo,C=S.c,{t,b}=S;let h=0;for(let i=0;i<C.length;i++)if(C[i]&32)h=(h*31+i*3+t[i]+b[i]*5+7)|0;const key=h+':'+W+'x'+H+':'+th.k;if(F.k===key)return F.v;
- if(PAINT&&F.v!==undefined&&F.w===W&&F.h===H&&performance.now()-F.t<300)return F.v;
+ if(paced(F,300))return F.v;
  const isR=i=>(C[i]&32)&&(t[i]===1||t[i]===2),M=new Uint8Array(W*H);let any=false;for(let i=0;i<W*H;i++)if(isR(i)){M[i]=1;any=true}
- F.k=key;F.w=W;F.h=H;F.t=performance.now();if(!any)return F.v=null;
+ F.k=key;built(F);if(!any)return F.v=null;
  const inR=(x,y)=>{const X=Math.floor(x),Y=Math.floor(y);return X>=0&&Y>=0&&X<W&&Y<H&&M[Y*W+X]===1};
  // Zhang-Suen thinning to a one-square skeleton
  const K=M.slice(),at=(x,y)=>x>=0&&y>=0&&x<W&&y<H?K[y*W+x]:0;
@@ -146,7 +146,7 @@ const gu=cl(u,0,W-1e-3),gv=cl(v,0,H-1e-3),ci=Math.floor(gu),cj=Math.floor(gv),fu
  if(t>0){MDX=(vn(u*.42,v*.42,931)*.75+vn(u*1.25,v*1.25,937)*.25-.5)*1.05*t;MDY=(vn(u*.42,v*.42,941)*.75+vn(u*1.25,v*1.25,947)*.25-.5)*1.05*t}else{MDX=0;MDY=0}}
 let MDX=0,MDY=0;
 function natSlopeLines(){const F=natSlopeLines,{e,t}=S;let h=0;for(let i=0;i<e.length;i++)h=(h*31+e[i]*3+(t[i]<3?0:2)+9)|0;const key=h+':'+W+'x'+H;if(F.k===key)return F.v;
- if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<300)return F.v;
+ if(paced(F,300))return F.v;
  const f=epBlur(3),CW=W+1,FB=new Float32Array(CW*(H+1)),cc=(x,y)=>cl(y,0,H-1)*W+cl(x,0,W-1);for(let j=0;j<=H;j++)for(let i=0;i<=W;i++)FB[j*CW+i]=(f[cc(i-1,j-1)]+f[cc(i,j-1)]+f[cc(i-1,j)]+f[cc(i,j)])/4;
  const DT=detailTile(),dcs=Math.cos(.41)*32,dsn=Math.sin(.41)*32,MZT=ledgeMZ(),
   hOwn=(u0,v0,x,y)=>{mzAt(u0,v0,MZT);const u=u0+MDX,v=v0+MDY,ei=e[y*W+x],E=(X,Y)=>{const q=e[cc(X,Y)];return Math.abs(q-ei)<CLF?q:ei},rx=cl(u-x-.5,-.999,.999),ry=cl(v-y-.5,-.999,.999),cx=Math.floor(rx),cy=Math.floor(ry),tx=rx-cx,ty=ry-cy,
@@ -197,7 +197,7 @@ function natSlopeLines(){const F=natSlopeLines,{e,t}=S;let h=0;for(let i=0;i<e.l
    let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;for(const q of pts){if(q[0]<bx0)bx0=q[0];if(q[0]>bx1)bx1=q[0];if(q[1]<by0)by0=q[1];if(q[1]>by1)by1=q[1]}
    if(closed)pts.push(pts[0]);out.push({pts,bb:[bx0,by0,bx1,by1]})}
   LVN.set(L,{sig,lines:out.slice(o0)})}
- F.lv=LVN;F.k=key;F.v=out;F.w=W;F.h=H;F.t=performance.now();return out}
+ F.lv=LVN;F.k=key;F.v=out;built(F);return out}
 function setRough(i,v){const o=S.r[i];if(v===3&&o!==3&&S.t[i]<3)S.e[i]=cl(S.e[i]-1,-8,24);else if(o===3&&v!==3)S.e[i]=cl(S.e[i]+1,-8,24);S.r[i]=v}
 
 // Footpaths clear the ground cover they cross: cover is drawn into a layer, the trail band (and its rim) is erased from it, and the

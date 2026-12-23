@@ -16,8 +16,11 @@ const cwX=(u,v,s)=>vs(u*.45,v*.45,710+s)*.42+(vn(u*1.2,v*1.2,740+s)-.5)*.24,cwY=
 // Mud puddles as one water field over a whole mud patch: each square may hold a soft puddle (likelier the more mud around it), and
 // the interior of a big patch adds a general wetness, so puddles in neighbouring squares run together into larger pools with mud
 // islands. The field is kept inside the mud and contoured twice: the water's edge and a deeper middle. Also builds sky reflections,
-// ripples on the larger pools, and floating scum near the shallow edges.
-function mudPools(g,m,mk,bx0,by0,bx1,by1){const S2=6,GW2=W*S2+1,GH2=H*S2+1,pf=new Float32Array(GW2*GH2),fm=new Uint8Array(W*H),dn=new Float32Array(W*H),seeds=new Map(),
+// ripples on the larger pools, and floating scum near the shallow edges. None of it depends on the sun, so a patch that is the
+// same squares as last time keeps its pools (kept per ground type).
+function mudPools(g,m,mk,bx0,by0,bx1,by1){const M=mudPools.m||(mudPools.m=new Map());let h=g.cells.length;for(const i of g.cells)h=(h*31+i)|0;const k=[h,g.cells.length,W,H].join(),o=M.get(g.T.k);
+ if(o&&o.k===k)return Object.assign(g,o.v);const v={};mudBuild(Object.assign(v,{cells:g.cells,T:g.T}),m,mk,bx0,by0,bx1,by1);delete v.cells;delete v.T;M.set(g.T.k,{k,v});Object.assign(g,v)}
+function mudBuild(g,m,mk,bx0,by0,bx1,by1){const S2=6,GW2=W*S2+1,GH2=H*S2+1,pf=new Float32Array(GW2*GH2),fm=new Uint8Array(W*H),dn=new Float32Array(W*H),seeds=new Map(),
   splat=(X,Y,R,wt)=>{const Rr=R*2.6;for(let j=Math.max(0,Math.floor((Y-Rr)*S2));j<=Math.min(GH2-1,Math.ceil((Y+Rr)*S2));j++)for(let ii=Math.max(0,Math.floor((X-Rr)*S2));ii<=Math.min(GW2-1,Math.ceil((X+Rr)*S2));ii++){const d2=((ii/S2-X)**2+(j/S2-Y)**2)/(R*R);if(d2<6.8)pf[j*GW2+ii]+=wt*Math.exp(-d2)}};
  for(const i of g.cells){const x=i%W,y=i/W|0;let n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if((dx||dy)&&mk(x+dx,y+dy))n++;const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H)fm[Y*W+X]=1}dn[i]=(n+1)/9;
   const hs=k=>hash(x,y,k);if(hs(1700)>=.32+.022*n)continue;
@@ -44,7 +47,7 @@ function mudPools(g,m,mk,bx0,by0,bx1,by1){const S2=6,GW2=W*S2+1,GH2=H*S2+1,pf=ne
    for(let q=0;q<7;q++){const a=q/7*6.283,rr=R*(.6+.6*hash(x*5+k,y*3+q,2180));q?al.lineTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr*.7):al.moveTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr*.7)}al.closePath()}}
  g.prf=rf;g.prp=rp;g.psc=sc;g.pal=al;g.psl=sl}
 function coverGeo(LX,LY){const F=coverGeo,{r,b,c:C}=S;let h=0;for(let i=0;i<r.length;i++)if(r[i])h=(h*31+i*7+r[i]*3+b[i])|0;
- const key=[h,th.k,W,H,LX.toFixed(2),LY.toFixed(2),$('#ssn').value].join();if(F.k===key)return F.v;if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<200)return F.v;
+ const key=[h,th.k,W,H,LX.toFixed(2),LY.toFixed(2),$('#ssn').value].join();if(F.k===key)return F.v;if(paced(F,200))return F.v;
  const groups=new Map(),SB=4,GW=W*SB+1,GH=H*SB+1,TS=16,TW=Math.ceil(W/TS),TH_=Math.ceil(H/TS);
  for(let i=0;i<W*H;i++){const v=r[i];if(v<1||v>11||v===4)continue;const T=TB(b[i]),k=v+'|'+T.k;let g=groups.get(k);if(!g){g={v,T,cells:[]};groups.set(k,g)}g.cells.push(i)}
  const tileOf=(g,x,y)=>{const k=cl(Math.floor(y/TS),0,TH_-1)*TW+cl(Math.floor(x/TS),0,TW-1);let o=g.tiles.get(k);if(!o){o={};g.tiles.set(k,o)}return o},
@@ -124,7 +127,7 @@ function coverGeo(LX,LY){const F=coverGeo,{r,b,c:C}=S;let h=0;for(let i=0;i<r.le
     const wa=.5,ca=Math.cos(wa),sa=Math.sin(wa);for(let k=0;k<4;k++){const X=x+.05+.9*hs(2820+k),Y=y+.05+.9*hs(2825+k),L=.16+.14*hs(2830+k),bow=.04+.05*hs(2835+k);if(!inO(X,Y,.4))continue;const q=(dx,dy,P)=>{P.moveTo(X-ca*L+dx,Y-sa*L+dy);P.quadraticCurveTo(X-sa*bow+dx,Y+ca*bow+dy,X+ca*L+dx,Y+sa*L+dy)};
      q(0,0,P_(o,'sr'));q(LX*.03,LY*.03,P_(o,'sl'))}
     for(let k=0;k<3;k++)if(hs(2840+k)<.55){const X=x+.1+.8*hs(2845+k),Y=y+.1+.8*hs(2850+k),R=.02+.02*hs(2855+k);P_(o,'sp').moveTo(X+R,Y);P_(o,'sp').ellipse(X,Y,R,R*.75,0,0,7)}}}}
- F.k=key;F.v={groups:[...groups.values()],TW,TS};F.w=W;F.h=H;F.t=performance.now();return F.v}
+ F.k=key;F.v={groups:[...groups.values()],TW,TS};built(F);return F.v}
 let cxErr='';window.addEventListener('error',e=>{if(e.message!==cxErr){cxErr=e.message;try{say('Page error: '+e.message)}catch(_){}}});function cxSafe(f,...a){const c=a[0];c.save();try{f(...a)}catch(err){if(err.message!==cxErr){cxErr=err.message;say('Cliff overlay error: '+err.message)}}finally{c.restore()}}
 function drawCover(c,z,ox,oy,x0,y0,x1,y1){const LA=+$('#la').value*Math.PI/180,{groups,TW,TS}=coverGeo(Math.cos(LA),Math.sin(LA));if(!groups.length)return;
  const iz=1/z,ink=+$('#ink').value,vis=g=>!(g.bb[2]<x0||g.bb[3]<y0||g.bb[0]>x1||g.bb[1]>y1),tl=g=>{const a=[];for(let ty=Math.max(0,Math.floor((y0-1)/TS));ty<=Math.floor(y1/TS);ty++)for(let tx=Math.max(0,Math.floor((x0-1)/TS));tx<=Math.min(TW-1,Math.floor(x1/TS));tx++){const o=g.tiles.get(ty*TW+tx);if(o)a.push(o)}return a},

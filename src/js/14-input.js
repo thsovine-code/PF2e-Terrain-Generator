@@ -39,7 +39,7 @@ function doorAt(p){const r=edgePick(p);if(!r)return;const [A,i]=r,v=A[i];if(rmv(
 function xdoor(v,m,isH){if(!(v&4))return v;if(m==='r')return isH?v^16:v^8;if(m==='h')return isH?v^8:v^16;return isH?v^16:v^8}
 function edgeAt(p){const cx=Math.floor(p.x),cy=Math.floor(p.y);if(cx<0||cy<0||cx>=W||cy>=H)return;const fx=p.x-cx,fy=p.y-cy,m=Math.min(fy,1-fy,fx,1-fx),v=rmv()?0:(+$('#wmt').value|+$('#wkd').value);
  if(m===fy)S.hw[cy*W+cx]=v;else if(m===1-fy)S.hw[(cy+1)*W+cx]=v;else if(m===fx)S.vw[cy*(W+1)+cx]=v;else S.vw[cy*(W+1)+cx+1]=v}
-function flood(sx,sy,m){if(sx<0||sy<0||sx>=W||sy>=H)return;ev=elv(),tv=+$('#trr').value,i0=sy*W+sx,e0=S.e[i0],t0=S.t[i0],f0=S.f[i0],ok=i=>(m==='t'||S.e[i]===e0)&&(m==='e'||(S.t[i]===t0&&S.f[i]===f0)),seen=new Uint8Array(W*H),st=[i0];seen[i0]=1;
+function flood(sx,sy,m){if(sx<0||sy<0||sx>=W||sy>=H)return;const ev=elv(),tv=+$('#trr').value,i0=sy*W+sx,e0=S.e[i0],t0=S.t[i0],f0=S.f[i0],ok=i=>(m==='t'||S.e[i]===e0)&&(m==='e'||(S.t[i]===t0&&S.f[i]===f0)),seen=new Uint8Array(W*H),st=[i0];seen[i0]=1;
  while(st.length){const i=st.pop(),x=i%W,y=i/W|0;if(m!=='t')S.e[i]=ev;if(m!=='e'){if(tv>=6){if(S.t[i]>2)S.t[i]=1;S.f[i]=tv-5}else if(!(tv===3&&S.e[i]>wmax())){S.t[i]=tv;S.f[i]=0}}if(S.t[i]===3&&S.e[i]>wmax())S.t[i]=0;S.l[i]=1;
   for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;if(!seen[j]&&ok(j)){seen[j]=1;st.push(j)}}}}
 // Fill for retaining walls: every square of the clicked terrace (same height, joined edge to edge) is marked or cleared.

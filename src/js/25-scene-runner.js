@@ -82,4 +82,4 @@ const n=mk(nw,nh),mw=Math.min(W,nw),mh=Math.min(H,nh);
  GEN={hw:GEN.hw.map(i=>{const y=i/W|0,x=i%W;return x<nw&&y<=nh?y*nw+x:-1}).filter(i=>i>=0),vw:GEN.vw.map(i=>{const y=i/(W+1)|0,x=i%(W+1);return x<=nw&&y<nh?y*(nw+1)+x:-1}).filter(i=>i>=0),st:GEN.st.filter(q=>q.x<nw&&q.y<nh),...(GEN.wo?{wo:woResize(GEN.wo,W,nw,nh)}:{})};
  W=nw;H=nh;S=n;reg=null;rmask=null;BL=BL.filter(b=>b.x1<nw&&b.y1<nh);PR=PR.filter(p=>p.x<nw&&p.y<nh);ST=ST.filter(s=>s.x<nw&&s.y<nh);fit();autosave()};
 
-const say=t=>{$('#msg').textContent=t;$('#msg').parentNode.style.display=t?'':'none'};
+let sayT=0;const say=t=>{clearTimeout(sayT);$('#msg').textContent=t;$('#msg').parentNode.style.display=t?'':'none'};

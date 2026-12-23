@@ -1,7 +1,7 @@
 // ===== Natural cliffs: geometry for the whole map, built once per change in map units and bucketed into 16x16 tiles.
 // Drawing only scales the cached paths, so zooming and panning never recompute cliffs, and redrawn strips always match.
 function cliffGeo(J,nit,LX,LY,LK,RDn){const F=cliffGeo,{e,t}=S;let h=0;for(let i=0;i<e.length;i++)h=(h*31+e[i]*3+(t[i]===3?1:0)+9)|0;
- let hb=0;for(let i=0;i<e.length;i++)hb=(hb*31+t[i]*3+S.b[i]+S.f[i]*7+(S.c[i]&64)+1)|0;for(const q of ST)hb=(hb*31+q.y*W+q.x)|0;const key=[h,hb,th.k,W,H,J,nit,LX.toFixed(3),LY.toFixed(3),LK,RDn].join();if(F.k===key)return F.v;if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<300)return F.v;
+ let hb=0;for(let i=0;i<e.length;i++)hb=(hb*31+t[i]*3+S.b[i]+S.f[i]*7+(S.c[i]&64)+1)|0;for(const q of ST)hb=(hb*31+q.y*W+q.x)|0;const key=[h,hb,th.k,W,H,J,nit,LX.toFixed(3),LY.toFixed(3),LK,RDn].join();if(F.k===key)return F.v;if(paced(F,300))return F.v;
  let mxE=6;for(let i=0;i<e.length;i++)if(e[i]>mxE)mxE=e[i];const NB=4,ns=[],STC=new Set(ST.map(q=>q.y*W+q.x));
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx,d=e[j]-e[i];if(d>-CLF||(S.f[i]&&S.f[i]<3))continue;const MW=S.c[i]&64?1:0;if(MW&&STC.has(j))continue;// raised floors get a straight face (drawBuilt); retaining walls are chained and smoothed like cliffs but faced in stone; stairs carry their own edge
    if((t[i]===3&&e[i]>0)||(t[j]===3&&e[j]<0))continue;const T=d<=-6?2:d<=-4?1:0,BN=cl(Math.floor(e[i]/mxE*NB),0,NB-1);
@@ -121,7 +121,7 @@ function cliffGeo(J,nit,LX,LY,LK,RDn){const F=cliffGeo,{e,t}=S;let h=0;for(let i
     if(h1<RDn*wA[k]){const of=.03+h2*.13;rock(a[0]+(b[0]-a[0])*u-nx*of,a[1]+(b[1]-a[1])*u-ny*of,(.05+h3*.06)*(1+ch.T*.2),id*7+ch.k0,'ts','tp','th')}nx_+=.2*(.5+h1)}
    ac+=sl}}
   CC.set(sig,CT);merge(CT)}
- F.cc=CC;F.cb=[th.k,J,nit,LX.toFixed(3),LY.toFixed(3),LK,RDn,W,H].join();F.k=key;F.v={tiles,TW,TS};F.w=W;F.h=H;F.t=performance.now();return F.v}
+ F.cc=CC;F.cb=[th.k,J,nit,LX.toFixed(3),LY.toFixed(3),LK,RDn,W,H].join();F.k=key;F.v={tiles,TW,TS};built(F);return F.v}
 
 // Rock texture for cliff faces, made once from the ground detail tile (mottling, grain, Worley seams) and laid over faces in overlay mode.
 function rockPat(hi){const F=rockPat,k=hi?'h':'l';if(F[k]!==undefined)return F[k];try{const DT=detailTile(),N=512,c0=document.createElement('canvas');c0.width=c0.height=N;const x=c0.getContext('2d'),im=x.createImageData(N,N),d=im.data;

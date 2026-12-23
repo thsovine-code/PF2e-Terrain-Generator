@@ -34,25 +34,27 @@ function gcmBakeCell(o,i){const R=GMR,GW=W*R,x=i%W,y=i/W|0,G=o.gcm,gm=S.gm,au=o.
 // whose pixels consult the class map, and returns the box of squares whose class map changed ([x0,y0,x1,y1] or null).
 function gcmUpdate(o,prev){const R=GMR,n=W*H,gm=gmArr();let full=!prev||!o.gcm||o.gcm.length!==W*R*H*R||o.gw!==W||o.gh!==H;
  if(full){o.gcm=new Uint8Array(W*R*H*R);o.gw=W;o.gh=H;o.gm0=null}
- const nb=new Uint8Array(n),gav=new Uint8Array(n);for(let i=0;i<n;i++){nb[i]=nwAt(i);gav[i]=gm&&gmValid(i)?1:0}
+ if(full){o.nb=new Uint8Array(n);o.gav=new Uint8Array(n)}const {nb,gav}=o;
  const dirty=new Uint8Array(n);let any=false;
- if(full){dirty.fill(1);any=true}else{const R2=R*R,GW=W*R,g0=o.gm0;
-  for(let i=0;i<n;i++){let ch=prev.e[i]!==S.e[i]||prev.t[i]!==S.t[i]||prev.b[i]!==S.b[i]||prev.rc[i]!==(S.c[i]&32)||o.gav[i]!==gav[i];
+ if(full){dirty.fill(1);any=true}else{const GW=W*R,g0=o.gm0;
+  for(let i=0;i<n;i++){let ch=prev.e[i]!==S.e[i]||prev.t[i]!==S.t[i]||prev.b[i]!==S.b[i]||prev.rc[i]!==(S.c[i]&32);
    if(!ch&&(gm||g0)){const x=i%W,y=i/W|0;for(let sy=0;sy<R&&!ch;sy++){const r=(y*R+sy)*GW+x*R;for(let sx=0;sx<R;sx++)if((gm?gm[r+sx]:0)!==(g0?g0[r+sx]:0)){ch=true;break}}}
    if(ch){dirty[i]=1;any=true}}}
- if(!any){o.nb=nb;o.gav=gav;gcmFlags(o);return null}
+ if(!any)return null;
  // spread the change three squares (a border can be decided that far away)
  const bake=new Uint8Array(n);let x0=W,y0=H,x1=-1,y1=-1;
  for(let i=0;i<n;i++)if(dirty[i]){const x=i%W,y=i/W|0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;bake[Y*W+X]=1;if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y}}
- o.nb=nb;o.gav=gav;for(let i=0;i<n;i++)if(bake[i])gcmBakeCell(o,i);
- o.gm0=gm?gm.slice():null;gcmFlags(o);return [x0,y0,x1,y1]}
+ // (whether a square's own painting shows depends on that square alone; whether it borders another ground, on those within three)
+ for(let i=0;i<n;i++)if(dirty[i])gav[i]=gm&&gmValid(i)?1:0;for(let i=0;i<n;i++)if(bake[i])nb[i]=nwAt(i);
+ for(let i=0;i<n;i++)if(bake[i])gcmBakeCell(o,i);
+ o.gm0=gm?gm.slice():null;gcmFlags(o,x0,y0,x1,y1);return [x0,y0,x1,y1]}
 // o.gcc: the ground (terrain*8+biome) at every class-map point, decoded once. o.nw: the squares whose pixels have to
 // consult the class map, because some point within reach of the vote (two points beyond the square) shows another
-// ground; everywhere else a pixel simply shows its own square.
-function gcmFlags(o){const R=GMR,GW=W*R,GH=H*R,n=W*H,G=o.gcm,{t,b}=S;if(!o.gcc||o.gcc.length!==GW*GH)o.gcc=new Uint8Array(GW*GH);const C=o.gcc;
- for(let Y=0;Y<GH;Y++){const hy=Y/R|0;for(let X=0;X<GW;X++){const q=Y*GW+X,v=G[q],hx=X/R|0;if(v>=64)C[q]=v-64;else{const s=cl(hy+((v/7)|0)-3,0,H-1)*W+cl(hx+v%7-3,0,W-1);C[q]=t[s]*8+b[s]}}}
+// ground; everywhere else a pixel simply shows its own square. Works on the squares x0..x1, y0..y1 whose class map was baked again.
+function gcmFlags(o,x0,y0,x1,y1){const R=GMR,GW=W*R,GH=H*R,n=W*H,G=o.gcm,{t,b}=S;if(!o.gcc||o.gcc.length!==GW*GH)o.gcc=new Uint8Array(GW*GH);const C=o.gcc;
+ for(let Y=y0*R;Y<(y1+1)*R;Y++){const hy=Y/R|0;for(let X=x0*R;X<(x1+1)*R;X++){const q=Y*GW+X,v=G[q],hx=X/R|0;if(v>=64)C[q]=v-64;else{const s=cl(hy+((v/7)|0)-3,0,H-1)*W+cl(hx+v%7-3,0,W-1);C[q]=t[s]*8+b[s]}}}
  if(!o.nw||o.nw.length!==n)o.nw=new Uint8Array(n);
- for(let i=0;i<n;i++){const x=i%W,y=i/W|0,own=t[i]*8+b[i];let f=0;
+ for(let y=Math.max(0,y0-1);y<=Math.min(H-1,y1+1);y++)for(let x=Math.max(0,x0-1);x<=Math.min(W-1,x1+1);x++){const i=y*W+x,own=t[i]*8+b[i];let f=0;
   for(let Y=Math.max(0,y*R-2);Y<Math.min(GH,y*R+R+2)&&!f;Y++){const r=Y*GW;for(let X=Math.max(0,x*R-2);X<Math.min(GW,x*R+R+2);X++)if(C[r+X]!==own){f=1;break}}
   o.nw[i]=f}}
 // The ground shown at map point (u,v): the 4x4 nearest class-map points vote with cubic B-spline weights, and the ground

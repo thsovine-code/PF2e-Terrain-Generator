@@ -4,15 +4,22 @@
 // Occluders on a 3-per-square grid: solid ground (with rock walls, boulders, bushes, logs, stumps and walls raised) plus floating
 // canopies (trees, dead trees, shrubs). Rays toward the sun give one soft, consistent shadow, drawn as a single multiply overlay.
 const TRF=.8,SG=4;// SG: shadow samples per square// tree canopy radius in squares per unit of prop size
-function occluders(){const G=SG,GW=W*G,GH=H*G,hs=new Float32Array(GW*GH),cb=new Float32Array(GW*GH),ct=new Float32Array(GW*GH),cd=new Float32Array(GW*GH),{e,t,r}=S;
+// The bare ground on the shadow grid (F.v), kept between calls: only the squares within four of a change are worked out again
+// (the light blur reaches two squares, the blend between squares one, a cave wall's outline one).
+function occGround(){const F=occGround,G=SG,GW=W*G,GH=H*G,{e,t}=S;let x0=0,y0=0,x1=W-1,y1=H-1;
+ if(F.v&&F.w===W&&F.h===H){x0=W;y0=H;x1=-1;y1=-1;for(let i=0;i<W*H;i++)if(e[i]!==F.e[i]||t[i]!==F.tr[i]){const x=i%W,y=i/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return F.v;x0=Math.max(0,x0-4);y0=Math.max(0,y0-4);x1=Math.min(W-1,x1+4);y1=Math.min(H-1,y1+4)}else F.v=new Float32Array(GW*GH);
+ F.w=W;F.h=H;F.e=e.slice();F.tr=t.slice();const hs=F.v;
  // Terrain height follows gentle slopes smoothly (bilinear over a lightly blurred field) but stays sharp at cliffs and rock walls.
  const f=epBlur(2),fx=(x,y,i)=>{const j=cl(y,0,H-1)*W+cl(x,0,W-1);return Math.abs(e[j]-e[i])<CLF&&t[j]!==4?f[j]:f[i]};
  // cave walls cast from their curved outline (wallPx), not from whole squares
  const wn=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(t[y*W+x]===4)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H)wn[Y*W+X]=1}
- for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const x=gx/G|0,y=gy/G|0,i=y*W+x;
+ for(let gy=y0*G;gy<(y1+1)*G;gy++)for(let gx=x0*G;gx<(x1+1)*G;gx++){const x=gx/G|0,y=gy/G|0,i=y*W+x;
   if(wn[i]){const su=(gx+.5)/G,sv=(gy+.5)/G;if(wallPx(su,sv)){const j=t[i]===4?i:wallPick(su,sv,true);hs[gy*GW+gx]=e[j>=0?j:i]+6;continue}if(t[i]===4){const j=wallPick(su,sv,false);hs[gy*GW+gx]=e[j>=0?j:i];continue}}
   else if(t[i]===4){hs[gy*GW+gx]=e[i]+6;continue}const u=(gx+.5)/G-.5,v=(gy+.5)/G-.5,x0=Math.floor(u),y0=Math.floor(v),a=u-x0,b=v-y0;
   hs[gy*GW+gx]=(fx(x0,y0,i)*(1-a)+fx(x0+1,y0,i)*a)*(1-b)+(fx(x0,y0+1,i)*(1-a)+fx(x0+1,y0+1,i)*a)*b}
+ return hs}
+function occluders(){const G=SG,GW=W*G,GH=H*G,hs=occGround().slice(),cb=new Float32Array(GW*GH),ct=new Float32Array(GW*GH),cd=new Float32Array(GW*GH),{e,r}=S;
  const hsT=hs.slice();woOcc(G,GW,GH,hs,hsT);for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const i=(gy/G|0)*W+(gx/G|0);if(r[i]===4)hs[gy*GW+gx]+=.6}
  const disc=(x,y,R,f)=>{for(let gy=Math.max(0,Math.floor((y-R)*G));gy<=Math.min(GH-1,Math.floor((y+R)*G));gy++)for(let gx=Math.max(0,Math.floor((x-R)*G));gx<=Math.min(GW-1,Math.floor((x+R)*G));gx++){const dx=(gx+.5)/G-x,dy=(gy+.5)/G-y;if(dx*dx+dy*dy<=R*R)f(gy*GW+gx)}},
   ground=(x,y)=>e[cl(y|0,0,H-1)*W+cl(x|0,0,W-1)],
@@ -28,36 +35,51 @@ function occluders(){const G=SG,GW=W*G,GH=H*G,hs=new Float32Array(GW*GH),cb=new 
  return{G,GW,GH,hs,hsT,cb,ct,cd}}
 function propHash(){let h=0;for(const p of PR)h=(h*31+Math.round(p.x*97)+Math.round(p.y*89)*7+Math.round(p.s*50)+p.t.charCodeAt(0)*13+(p.x1!==undefined?Math.round(p.x1*7+p.y1*11):0)+(p.a?Math.round(p.a*100)*3:0))|0;return h}
 function castShadow(lx,ly,csh,csl){const F=castShadow,{e,t}=S;let h=propHash()^roofHash();for(let i=0;i<e.length;i++)h=(h*31+e[i]*3+t[i]+S.r[i]*5+9)|0;for(let i=0;i<S.hw.length;i++)if(S.hw[i])h=(h*31+i+S.hw[i])|0;for(let i=0;i<S.vw.length;i++)if(S.vw[i])h=(h*37+i+S.vw[i])|0;
- const sty=Math.round(+$('#sty').value*4),key=[h,W,H,lx.toFixed(3),ly.toFixed(3),csl,csh>0,sty,WOG?WOG.key:''].join();if(F.k===key)return F.v;if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<250)return F.v;
- const O=occluders(),{G,GW,GH,hs,hsT,cb,ct,cd}=O,CS=new Float32Array(GW*GH),CO=new Float32Array(GW*GH),DT=new Float32Array(GW*GH),DO=new Float32Array(GW*GH);
- const blur=(A,n)=>{const T=new Float32Array(GW*GH);for(let it=0;it<n;it++){for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const k=y*GW+x;T[k]=(A[y*GW+Math.max(0,x-1)]+2*A[k]+A[y*GW+Math.min(GW-1,x+1)])/4}
-  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const k=y*GW+x;A[k]=(T[Math.max(0,y-1)*GW+x]+2*T[k]+T[Math.min(GH-1,y+1)*GW+x])/4}}},
-  box=(A,r,n)=>{const T=new Float32Array(GW*GH),q=1/(2*r+1);for(let it=0;it<n;it++){for(let y=0;y<GH;y++){const o=y*GW;let a=0;for(let x=-r;x<=r;x++)a+=A[o+cl(x,0,GW-1)];for(let x=0;x<GW;x++){T[o+x]=a*q;a+=A[o+Math.min(GW-1,x+r+1)]-A[o+Math.max(0,x-r)]}}
-   for(let x=0;x<GW;x++){let a=0;for(let y=-r;y<=r;y++)a+=T[cl(y,0,GH-1)*GW+x];for(let y=0;y<GH;y++){A[y*GW+x]=a*q;a+=T[Math.min(GH-1,y+r+1)*GW+x]-T[Math.max(0,y-r)*GW+x]}}}},
+ const sty=Math.round(+$('#sty').value*4),light=[W,H,lx.toFixed(3),ly.toFixed(3),csl,csh>0,sty].join(),key=[h,light,WOG?WOG.key:''].join('|');if(F.k===key||paced(F,60))return F.v;
+ const O=occluders(),{G,GW,GH,hs,hsT,cb,ct,cd}=O,N=GW*GH,all=[0,0,GW,GH],rise=sun().rise;let mx=-99,mn=99;for(let k=0;k<N;k++){if(hs[k]>mx)mx=hs[k];if(hs[k]<mn)mn=hs[k];if(cd[k]>0&&ct[k]>mx)mx=ct[k]}
+ // Areas are boxes of shadow samples [x0,y0,x1,y1). After an edit under the same light, only what the change can reach is worked
+ // out again: aw for the ambient occlusion, rw for the rays, pw for the finished shadows. Anything else starts from nothing.
+ const grow=(b,m)=>[Math.max(0,b[0]-m),Math.max(0,b[1]-m),Math.min(GW,b[2]+m),Math.min(GH,b[3]+m)],n1=6+2*sty,pm=Math.max(6,n1);let aw=all,rw=all,pw=all;
+ if(F.O&&F.light===light){const o=F.O;let x0=GW,y0=GH,x1=-1,y1=-1;for(let gy=0;gy<GH;gy++)for(let gx=0,k=gy*GW;gx<GW;gx++,k++)if(hs[k]!==o.hs[k]||hsT[k]!==o.hsT[k]||cd[k]!==o.cd[k]||cb[k]!==o.cb[k]||ct[k]!==o.ct[k]){if(gx<x0)x0=gx;if(gx>x1)x1=gx;if(gy<y0)y0=gy;y1=gy}
+  if(x1<0){F.k=key;F.O=O;built(F);return F.v}const ch=[x0,y0,x1+1,y1+1];aw=grow(ch,2*G+2);
+  // a ray looks at most this far toward the sun, so a change shows that far on the side away from it
+  const far=(Math.min(14,(Math.max(mx,F.mx)-Math.min(mn,F.mn))/rise+.5))*G+1,dx=-lx*far,dy=-ly*far;
+  rw=grow([Math.floor(Math.min(ch[0],ch[0]+dx)),Math.floor(Math.min(ch[1],ch[1]+dy)),Math.ceil(Math.max(ch[2],ch[2]+dx)),Math.ceil(Math.max(ch[3],ch[3]+dy))],1);pw=grow(rw,pm)}
+ else{F.v=new Float32Array(N);F.ao=new Float32Array(N);F.raw=[0,1,2,3].map(()=>new Float32Array(N))}
+ F.O=O;F.light=light;F.mx=mx;F.mn=mn;
+ const cut=(A,b)=>{const w=b[2]-b[0],o=new Float32Array(w*(b[3]-b[1]));for(let y=b[1];y<b[3];y++)o.set(A.subarray(y*GW+b[0],y*GW+b[2]),(y-b[1])*w);return o},
+  // copy the part b of o, which covers the box c, into A
+  put=(A,b,o,c)=>{const w=c[2]-c[0];for(let y=b[1];y<b[3];y++){const k=(y-c[1])*w-c[0];A.set(o.subarray(k+b[0],k+b[2]),y*GW+b[0])}};
+ // (rows are walked in memory order, and the ends of a row apart from its middle, which is what makes these quick)
+ const blur=(A,w,h,n)=>{const T=new Float32Array(w*h),e=w-1;for(let it=0;it<n;it++){for(let y=0;y<h;y++){const o=y*w;T[o]=(A[o]+2*A[o]+A[o+1])/4;for(let k=o+1;k<o+e;k++)T[k]=(A[k-1]+2*A[k]+A[k+1])/4;T[o+e]=(A[o+e-1]+2*A[o+e]+A[o+e])/4}
+  for(let y=0;y<h;y++){const o=y*w,u=y>0?-w:0,d=y<h-1?w:0;for(let k=o;k<o+w;k++)A[k]=(T[k+u]+2*T[k]+T[k+d])/4}}},
+  box=(A,w,h,r,n)=>{const T=new Float32Array(w*h),q=1/(2*r+1),c=new Float64Array(w);for(let it=0;it<n;it++){for(let y=0;y<h;y++){const o=y*w;let a=0;for(let x=-r;x<=r;x++)a+=A[o+cl(x,0,w-1)];for(let x=0;x<w;x++){T[o+x]=a*q;a+=A[o+Math.min(w-1,x+r+1)]-A[o+Math.max(0,x-r)]}}
+   c.fill(0);for(let y=-r;y<=r;y++){const o=cl(y,0,h-1)*w;for(let x=0;x<w;x++)c[x]+=T[o+x]}
+   for(let y=0;y<h;y++){const o=y*w,i=Math.min(h-1,y+r+1)*w,j=Math.max(0,y-r)*w;for(let x=0;x<w;x++){A[o+x]=c[x]*q;c[x]+=T[i+x]-T[j+x]}}}},
   sm=(a,b,v)=>{const u=cl((v-a)/(b-a),0,1);return u*u*(3-2*u)};
  // Ambient occlusion: how far each spot sits below the average height of its surroundings (hollows, cliff feet, around rocks, walls and tree crowns). Independent of the sun.
- {const Ha=new Float32Array(GW*GH);for(let k=0;k<GW*GH;k++){let v=hs[k];if(cd[k]>0){const m=hsT[k]+cd[k]*((cb[k]+ct[k])/2-hsT[k]);if(m>v)v=m}Ha[k]=v}
-  const B=Ha.slice();box(B,G,2);const AO=new Float32Array(GW*GH);for(let k=0;k<GW*GH;k++)AO[k]=Math.min(.55,Math.max(0,(B[k]-Ha[k])*.24));blur(AO,2);F.ao=AO}
- if(csh>0){let mx=-99;for(let k=0;k<GW*GH;k++){if(hs[k]>mx)mx=hs[k];if(cd[k]>0&&ct[k]>mx)mx=ct[k]}
-  const rise=sun().rise;
-  for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const k0=gy*GW+gx,px=(gx+.5)/G,py=(gy+.5)/G,h0=hs[k0];if(h0>=mx)continue;const maxD=Math.min(14,(mx-h0)/rise+.5);let ex=0,eo=0,dt=0,dO=0;
+ {const b=grow(aw,2*G+2),w=b[2]-b[0],h=b[3]-b[1],Ha=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y+b[1])*GW+x+b[0];let v=hs[k];if(cd[k]>0){const m=hsT[k]+cd[k]*((cb[k]+ct[k])/2-hsT[k]);if(m>v)v=m}Ha[y*w+x]=v}
+  const B=Ha.slice();box(B,w,h,G,2);const AO=new Float32Array(w*h);for(let k=0;k<w*h;k++)AO[k]=Math.min(.55,Math.max(0,(B[k]-Ha[k])*.24));blur(AO,w,h,2);put(F.ao,aw,AO,b)}
+ if(csh>0){const [CS,CO,DT,DO]=F.raw;
+  for(let gy=rw[1];gy<rw[3];gy++)for(let gx=rw[0];gx<rw[2];gx++){const k0=gy*GW+gx,px=(gx+.5)/G,py=(gy+.5)/G,h0=hs[k0];if(h0>=mx){CS[k0]=CO[k0]=DT[k0]=DO[k0]=0;continue}const maxD=Math.min(14,(mx-h0)/rise+.5);let ex=0,eo=0,dt=0,dO=0;
    // ex: shadow from the ground itself (softened below); eo: shadow from trees, rocks, logs and walls (kept crisp)
    for(let d=.15;d<maxD;d+=.12+d*.08){const qx=px+lx*d,qy=py+ly*d;if(qx<0||qy<0||qx>=W||qy>=H)break;const k=(qy*G|0)*GW+(qx*G|0),hr=h0+rise*d,v=hsT[k]-hr;if(v>ex){ex=v;dt=d}
     if(hs[k]>hsT[k]){const vo=hs[k]-hr;if(vo>eo){eo=vo;dO=d}}if(cd[k]>0&&hr>=cb[k]&&hr<=ct[k]){const q=1.2*cd[k];if(q>eo){eo=q;dO=d}}if(ex>=1.2)break}
    // skylight fills a shadow back in with distance from what casts it: darkest at the foot of a wall or cliff, fading out across the ground below
    CS[k0]=Math.min(1,ex/1.2)*(1-.62*sm(.4,5,dt));CO[k0]=Math.min(1,eo/1.2)*(1-.4*sm(.3,3.5,dO));DT[k0]=dt;DO[k0]=dO}
   // Penumbra widens with distance from the caster: a crisp and a soft version are mixed by the (shadow-weighted) occluder distance.
-  const pen=(A,D,n0,n1,d0,d1)=>{const sh=A.slice(),so=A.slice(),wd=new Float32Array(GW*GH),ww=A.slice();for(let k=0;k<GW*GH;k++)wd[k]=A[k]*D[k];blur(sh,n0);blur(so,n1);box(wd,3,2);box(ww,3,2);
-   for(let k=0;k<GW*GH;k++){const w=sm(d0,d1,wd[k]/Math.max(ww[k],1e-3));A[k]=sh[k]+(so[k]-sh[k])*w}};
-  pen(CS,DT,2+sty,6+2*sty,.6,4.5);pen(CO,DO,1,5,.3,2.4);for(let k=0;k<GW*GH;k++)if(CO[k]>CS[k])CS[k]=CO[k]}
- F.k=key;F.v=CS;F.w=W;F.h=H;F.t=performance.now();return CS}
+  const b=grow(pw,pm),w=b[2]-b[0],h=b[3]-b[1],n=w*h,pen=(A,D,n0,n1,d0,d1)=>{const sh=A.slice(),so=A.slice(),wd=new Float32Array(n),ww=A.slice();for(let k=0;k<n;k++)wd[k]=A[k]*D[k];blur(sh,w,h,n0);blur(so,w,h,n1);box(wd,w,h,3,2);box(ww,w,h,3,2);
+   for(let k=0;k<n;k++){const w=sm(d0,d1,wd[k]/Math.max(ww[k],1e-3));A[k]=sh[k]+(so[k]-sh[k])*w}return A};
+  const cs=pen(cut(CS,b),cut(DT,b),2+sty,n1,.6,4.5),co=pen(cut(CO,b),cut(DO,b),1,5,.3,2.4);for(let k=0;k<n;k++)if(co[k]>cs[k])cs[k]=co[k];put(F.v,pw,cs,b)}
+ // F.ver counts the updates and F.box is the area the last one touched, so the shadow image below can follow with just that part
+ F.ver=(F.ver||0)+1;F.box=[Math.min(aw[0],pw[0]),Math.min(aw[1],pw[1]),Math.max(aw[2],pw[2]),Math.max(aw[3],pw[3])];F.k=key;built(F);return F.v}
 // Multiply image (white = no shadow); the blue-grey tint matches the old baked ground shadows.
-function shadowImg(){const F=shadowImg,csh=+$('#csh').value*sun().cf,LA=+$('#la').value*Math.PI/180,CS=castShadow(Math.cos(LA),Math.sin(LA),csh,+$('#csl').value),AO=castShadow.ao,aos=+$('#aos').value,tod=$('#tod').value,key=csh+'|'+th.k+'|'+aos+'|'+tod;if(F.cs===CS&&F.key===key)return F.c;
- const GW=W*SG,GH=H*SG;if(!F.c)F.c=document.createElement('canvas');F.c.width=GW;F.c.height=GH;const x=F.c.getContext('2d'),im=x.createImageData(GW,GH),d=im.data,
+function shadowImg(){const F=shadowImg,csh=+$('#csh').value*sun().cf,LA=+$('#la').value*Math.PI/180,CS=castShadow(Math.cos(LA),Math.sin(LA),csh,+$('#csl').value),AO=castShadow.ao,aos=+$('#aos').value,tod=$('#tod').value,ver=castShadow.ver,key=csh+'|'+th.k+'|'+aos+'|'+tod;if(F.cs===CS&&F.ver===ver&&F.key===key)return F.c;
+ const GW=W*SG,GH=H*SG,part=F.cs===CS&&F.key===key&&F.ver===ver-1,[bx,by,bx1,by1]=part?castShadow.box:[0,0,GW,GH],w=bx1-bx,h=by1-by;if(!F.c)F.c=document.createElement('canvas');if(!part){F.c.width=GW;F.c.height=GH}const x=F.c.getContext('2d'),im=x.createImageData(w,h),d=im.data,
   // Shadow tint: warm-neutral blue-grey by day, cooler and bluer at dusk and night.
   // By day the tint comes from the theme's shade paint (meadow keeps the original blue-grey), so shadows match the shading on props.
   tw=(th.snow?{d:[.27,.24,.16],k:[.34,.27,.07],n:[.29,.22,.04]}:{d:th.shd?[1,3,5].map(j=>.62*(1-parseInt(th.shd.slice(j,j+2),16)/255)):[.46,.39,.26],k:[.54,.43,.08],n:[.46,.35,.04]})[tod]||[.46,.39,.26],aw=[.5,.46,.36];
- for(let k=0;k<GW*GH;k++){const sv=Math.min(1,CS[k]*csh*1.15),a=AO?AO[k]*aos:0,o=k*4;d[o]=255*(1-tw[0]*sv)*(1-aw[0]*a);d[o+1]=255*(1-tw[1]*sv)*(1-aw[1]*a);d[o+2]=255*(1-tw[2]*sv)*(1-aw[2]*a);d[o+3]=255}x.putImageData(im,0,0);F.cs=CS;F.key=key;return F.c}
+ for(let y=0;y<h;y++)for(let i=0;i<w;i++){const k=(y+by)*GW+bx+i,sv=Math.min(1,CS[k]*csh*1.15),a=AO?AO[k]*aos:0,o=(y*w+i)*4;d[o]=255*(1-tw[0]*sv)*(1-aw[0]*a);d[o+1]=255*(1-tw[1]*sv)*(1-aw[1]*a);d[o+2]=255*(1-tw[2]*sv)*(1-aw[2]*a);d[o+3]=255}x.putImageData(im,bx,by);F.cs=CS;F.ver=ver;F.key=key;return F.c}
 function drawShadows(c,z,ox,oy,x0,y0,x1,y1){if(+$('#csh').value<=0&&+$('#aos').value<=0)return;const im=shadowImg();c.save();c.globalCompositeOperation='multiply';c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,x0*SG,y0*SG,(x1-x0)*SG,(y1-y0)*SG,ox+x0*z,oy+y0*z,(x1-x0)*z,(y1-y0)*z);c.restore()}
 function chamfer(D,w,h){for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=y*w+x;let v=D[k];if(x>0)v=Math.min(v,D[k-1]+1);if(y>0){v=Math.min(v,D[k-w]+1);if(x>0)v=Math.min(v,D[k-w-1]+1.414);if(x<w-1)v=Math.min(v,D[k-w+1]+1.414)}D[k]=v}
  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const k=y*w+x;let v=D[k];if(x<w-1)v=Math.min(v,D[k+1]+1);if(y<h-1){v=Math.min(v,D[k+w]+1);if(x<w-1)v=Math.min(v,D[k+w+1]+1.414);if(x>0)v=Math.min(v,D[k+w-1]+1.414)}D[k]=v}}
@@ -75,13 +97,13 @@ function groundInk(o,X0,Y0,X1,Y1){const ink=o.ink,pn=o.pnt;if(ink<=0&&pn<=0)retu
   let r=d[o4]*m,g=d[o4+1]*m,b=d[o4+2]*m;r+=(IC[0]+(r-IC[0])*.2-r)*k2;g+=(IC[1]+(g-IC[1])*.2-g)*k2;b+=(IC[2]+(b-IC[2])*.2-b)*k2;d[o4]=r;d[o4+1]=g;d[o4+2]=b}}
 // Slope strokes: short downhill ink strokes on sloping ground (not next to cliffs), cached per tile in map units.
 function formGeo(){const F=formGeo,{e,t}=S;let h=0;for(let i=0;i<e.length;i++)h=(h*31+e[i]*3+t[i]+S.f[i]*7+9)|0;const key=h+':'+W+'x'+H;if(F.k===key)return F.v;
- if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<300)return F.v;
+ if(paced(F,300))return F.v;
  const f=epBlur(4),TS=16,TW=Math.ceil(W/TS),tiles=new Map(),fv=(x,y)=>f[cl(y,0,H-1)*W+cl(x,0,W-1)];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(t[i]>2||S.f[i])continue;const gx=(fv(x+1,y)-fv(x-1,y))/2,gy=(fv(x,y+1)-fv(x,y-1))/2,m=Math.hypot(gx,gy);if(m<.22)continue;
   let cf=false;for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H&&Math.abs(e[ny*W+nx]-e[i])>=CLF){cf=true;break}}if(cf)continue;
   const n=Math.min(4,Math.round(m*3.2)),ux=-gx/m,uy=-gy/m,k=Math.floor(y/TS)*TW+Math.floor(x/TS);let P=tiles.get(k);if(!P){P=new Path2D();tiles.set(k,P)}
   for(let j=0;j<n;j++){const px=x+.15+.7*hash(x,y,880+j),py=y+.15+.7*hash(x,y,890+j),L=.18+.22*hash(x,y,900+j),cu=(hash(x,y,910+j)-.5)*.12;P.moveTo(px,py);P.quadraticCurveTo(px+ux*L*.5-uy*cu,py+uy*L*.5+ux*cu,px+ux*L,py+uy*L)}}
- F.k=key;F.v={tiles,TW,TS};F.w=W;F.h=H;F.t=performance.now();return F.v}
+ F.k=key;F.v={tiles,TW,TS};built(F);return F.v}
 function drawForm(c,z,ox,oy,x0,y0,x1,y1){const ink=+$('#ink').value;if(ink<=0||z<8)return;const {tiles,TW,TS}=formGeo();c.save();c.translate(ox,oy);c.scale(z,z);c.lineCap='round';c.strokeStyle=th.ink;c.globalAlpha=.3*ink;c.lineWidth=Math.max(.7,z*.014)/z;
  for(let ty=Math.max(0,Math.floor((y0-1)/TS));ty<=Math.floor(y1/TS);ty++)for(let tx=Math.max(0,Math.floor((x0-1)/TS));tx<=Math.min(TW-1,Math.floor(x1/TS));tx++){const P=tiles.get(ty*TW+tx);if(P)c.stroke(P)}c.restore()}
 // Paper grain over the finished map, anchored to the map, made once from the ground detail tile.

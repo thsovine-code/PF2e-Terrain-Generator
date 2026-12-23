@@ -114,7 +114,7 @@ function brushGeo(LX,LY){const F=brushGeo,{r,b,e}=S;let h=0;for(let i=0;i<r.leng
  for(const p of PR)if(p.t==='r'&&p.s>=.6)h=(h*37+Math.round(p.x*97)+Math.round(p.y*89)*3+Math.round(p.s*50))|0;
  for(const p of PR)if(p.t==='t')h=(h*29+Math.round(p.x*97)+Math.round(p.y*89)*5+Math.round(p.s*50))|0;
  for(const p of PR)if(p.t==='b')h=(h*31+Math.round(p.x*97)+Math.round(p.y*89)*7+Math.round(p.s*50)+(p.sd&1023)+Math.round((p.a||0)*40)*11)|0;
- const key=[h,th.k,W,H,LX.toFixed(3),LY.toFixed(3)].join();if(F.k===key)return F.v;if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<300)return F.v;
+ const key=[h,th.k,W,H,LX.toFixed(3),LY.toFixed(3)].join();if(F.k===key)return F.v;if(paced(F,300))return F.v;
  const TS=16,TW=Math.ceil(W/TS),TH_=Math.ceil(H/TS),tiles=new Map(),
   grp=(x,y,T)=>{const tk=T.k,k=cl(Math.floor(y/TS),0,TH_-1)*TW+cl(Math.floor(x/TS),0,TW-1);let o=tiles.get(k);if(!o){o=new Map();tiles.set(k,o)}let g=o.get(tk);if(!g){g={T,sh:new Path2D(),ol:new Path2D(),bd:new Path2D(),md:new Path2D(),hi:new Path2D(),lk:new Path2D(),ll:new Path2D()};o.set(tk,g)}return g},
   blob=(g,X,Y,R,sd)=>{const so=.13;g.sh.moveTo(X-LX*so+R,Y-LY*so);g.sh.arc(X-LX*so,Y-LY*so,R,0,7);g.ol.moveTo(X+R+.045,Y);g.ol.arc(X,Y,R+.045,0,7);g.bd.moveTo(X+R,Y);g.bd.arc(X,Y,R,0,7);
@@ -141,7 +141,7 @@ function brushGeo(LX,LY){const F=brushGeo,{r,b,e}=S;let h=0;for(let i=0;i<r.leng
   for(let k=0;k<3;k++)blobF(g,x+.12+.76*hash(x,y,710+k),y+.12+.76*hash(x,y,720+k),.26+.16*hash(x,y,730+k),x*131+y*17+k)}
  for(const p of PR){if(p.t!=='b')continue;const bi=b[cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1)],g=grp(p.x,p.y,TB(bi)),R=p.s*.36;
   blobF(g,p.x,p.y,R*.75,p.sd);for(let k=0;k<3;k++){const a=hash(p.sd,k,740)*6.283+(p.a||0),d=R*.4;blobF(g,p.x+Math.cos(a)*d,p.y+Math.sin(a)*d,R*(.5+.15*hash(p.sd,k,741)),p.sd+k*7)}}
- F.k=key;F.v={tiles,TW,TS};F.w=W;F.h=H;F.t=performance.now();return F.v}
+ F.k=key;F.v={tiles,TW,TS};built(F);return F.v}
 function drawBrush(c,z,ox,oy,x0,y0,x1,y1){const LA=+$('#la').value*Math.PI/180,{tiles,TW,TS}=brushGeo(Math.cos(LA),Math.sin(LA)),tl=[];
  for(let ty=Math.max(0,Math.floor((y0-2)/TS));ty<=Math.floor((y1+1)/TS);ty++)for(let tx=Math.max(0,Math.floor((x0-2)/TS));tx<=Math.min(TW-1,Math.floor((x1+1)/TS));tx++){const o=tiles.get(ty*TW+tx);if(o)tl.push(o)}
  if(!tl.length)return;c.save();c.translate(ox,oy);c.scale(z,z);const each=f=>{for(const o of tl)for(const g of o.values())f(g,PC[g.T.kind]||PC.m)};

@@ -97,7 +97,7 @@ function natProps(c,z,ox,oy,list,zq,lx,ly,lk){if(!list.length)return;
   drawSpr(c,o.cs,px,py,o.Em*z*p.s/sq,p.a||0)}}
 // Clutter: painted density per square becomes pebbles, twigs and tufts (mix depends on biome). Built once per change, in map units and 16x16 tiles.
 function clutterGeo(LX,LY){const F=clutterGeo,{c:C,b,t}=S;let h=0;for(let i=0;i<C.length;i++)if(C[i]&3)h=(h*31+i*5+(C[i]&3)+b[i]*3+t[i])|0;const key=[h,th.k,W,H,LX.toFixed(3),LY.toFixed(3)].join();if(F.k===key)return F.v;
- if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<200)return F.v;
+ if(paced(F,200))return F.v;
  const TS=16,TW=Math.ceil(W/TS),tiles=new Map(),grp=(x,y,T)=>{const tk=T.k,k=Math.floor(y/TS)*TW+Math.floor(x/TS);let o=tiles.get(k);if(!o){o=new Map();tiles.set(k,o)}let g=o.get(tk);if(!g){g={T,sh:new Path2D(),pb:new Path2D(),tw:new Path2D(),tf:new Path2D(),lf:new Path2D()};o.set(tk,g)}return g};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,d=C[i]&3;if(!d||t[i]===3||t[i]===4)continue;const T=TB(b[i]),g=grp(x,y,T),n=d*3+Math.floor(hash(x,y,940)*3),k_=T.kind;
   for(let j=0;j<n;j++){const px=x+.08+.84*hash(x,y,950+j),py=y+.08+.84*hash(x,y,960+j),q=hash(x,y,970+j);let ty=q<.45?'p':q<.75?'w':'f';if(T.snow&&ty==='f')ty='p';if(k_==='d'&&ty==='w')ty='p';if(k_==='w'&&ty==='p'&&hash(x,y,980+j)<.5)ty='l';
@@ -105,7 +105,7 @@ function clutterGeo(LX,LY){const F=clutterGeo,{c:C,b,t}=S;let h=0;for(let i=0;i<
    else if(ty==='w'){const a=hash(x,y,1020+j)*6.283,L=.12+.16*hash(x,y,1030+j),ex=px+Math.cos(a)*L,ey=py+Math.sin(a)*L;g.tw.moveTo(px,py);g.tw.lineTo(ex,ey);const t2=.5+.3*hash(x,y,1040+j),bx=px+(ex-px)*t2,by=py+(ey-py)*t2,a2=a+(hash(x,y,1050+j)<.5?.6:-.6);g.tw.moveTo(bx,by);g.tw.lineTo(bx+Math.cos(a2)*L*.35,by+Math.sin(a2)*L*.35)}
    else if(ty==='f'){for(let v=0;v<3;v++){const a=-Math.PI/2+(v-1)*.45+(hash(x,y,1060+j*3+v)-.5)*.3,L=.07+.05*hash(x,y,1070+j*3+v);g.tf.moveTo(px,py);g.tf.lineTo(px+Math.cos(a)*L,py+Math.sin(a)*L)}}
    else{const a=hash(x,y,1080+j)*3.14;g.lf.moveTo(px+.035,py);g.lf.ellipse(px,py,.035,.018,a,0,7)}}}
- F.k=key;F.v={tiles,TW,TS};F.w=W;F.h=H;F.t=performance.now();return F.v}
+ F.k=key;F.v={tiles,TW,TS};built(F);return F.v}
 function drawClutter(c,z,ox,oy,x0,y0,x1,y1){if(z<6)return;const LA=+$('#la').value*Math.PI/180,{tiles,TW,TS}=clutterGeo(Math.cos(LA),Math.sin(LA)),tl=[];
  for(let ty=Math.max(0,Math.floor((y0-1)/TS));ty<=Math.floor(y1/TS);ty++)for(let tx=Math.max(0,Math.floor((x0-1)/TS));tx<=Math.min(TW-1,Math.floor(x1/TS));tx++){const o=tiles.get(ty*TW+tx);if(o)tl.push(o)}
  if(!tl.length)return;c.save();c.translate(ox,oy);c.scale(z,z);c.lineCap='round';c.lineJoin='round';const iz=1/z,each=f=>{for(const o of tl)for(const g of o.values())f(g,g.T)};

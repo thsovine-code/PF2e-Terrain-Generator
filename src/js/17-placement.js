@@ -4,6 +4,8 @@ const pvar=p=>{const vi=(p.sd>>>0)%16,sq=Math.max(.1,Math.round(p.s*10)/10);retu
 const propR=p=>isCamp(p)?campR(p):isFurn(p)?furnR(p):p.t==='t'?p.s*TRF:p.t==='b'?p.s*.36:p.t==='r'?p.s*.24:p.t==='k'?p.s*.5:p.t==='h'?p.s*.36:p.t==='s'?p.s*.26:.3;
 // Squares next to a drop of 7.5 ft or more or next to water (trees keep back from cliff lips, faces and banks).
 function cliffNear(){const {e,t}=S,m=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;if(Math.abs(e[j]-e[i])>=CLF||t[j]===3){m[i]=1;dy=2;break}}}return m}
+// Trees (living or dead) within R squares of a point
+const treesNear=(x,y,R)=>{let n=0;for(const p of PR)if((p.t==='t'||p.t==='k')&&Math.abs(p.x-x)<R&&Math.abs(p.y-y)<R&&Math.hypot(p.x-x,p.y-y)<R)n++;return n};
 // Trees in groves with soft edges of bushes and young trees, Poisson-disc spacing so canopies overlap a little but never stack,
 // boulders on stone and rough ground, a few dead trees, stumps and fallen logs, and logs bridging narrow water.
 function groves(RG,sd,am,sc){let q=0;const r=()=>hash(sd,q++,23),{e,t}=S,rw=RG[2]-RG[0]+1,rh=RG[3]-RG[1]+1,cn=cliffNear(),B=new Map(),

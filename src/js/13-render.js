@@ -103,7 +103,7 @@ function draw(c,z,ox,oy,x0,y0,x1,y1,G){const old=woSwap();let sg;try{sg=drawMap(
  gmOverlay(c,z,ox,oy,x0,y0,x1,y1,G,old?null:sg)}
 function drawMap(c,z,ox,oy,x0,y0,x1,y1,G){
  const {e,t,r}=S;c.lineCap='round';
- {const gp=G.gp||gpMain(),gi=groundImg(gp,!!G.nocs);CGND=gi;c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(gi.c,x0*gp,y0*gp,(x1-x0)*gp,(y1-y0)*gp,ox+x0*z,oy+y0*z,(x1-x0)*z,(y1-y0)*z);c.restore()}
+ {const gi=groundImg(G.gp||gpMain(),!!G.nocs),gp=gi.P;CGND=gi;c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(gi.c,x0*gp,y0*gp,(x1-x0)*gp,(y1-y0)*gp,ox+x0*z,oy+y0*z,(x1-x0)*z,(y1-y0)*z);c.restore()}
  texture(c,z,ox,oy,x0,y0,x1,y1);specks(c,z,ox,oy,x0,y0,x1,y1);drawForm(c,z,ox,oy,x0,y0,x1,y1);
  const LA=+$('#la').value*Math.PI/180,LX=Math.cos(LA),LY=Math.sin(LA),LK=+$('#lk').value;
  drawFloors(c,z,ox,oy,x0,y0,x1,y1);
@@ -152,7 +152,7 @@ function drawGrid(c,z,ox,oy,x0,y0,x1,y1,G){const st=G.st||'s',lw=G.w*Math.max(1,
  c.restore()}
 const gridOpts=()=>({on:$('#gon').checked,op:+$('#gop').value,col:$('#gcol').value,w:+$('#gth').value,st:$('#gst').value,ly:$('#gly').value,gm:$('#gmo').value,dif:$('#dif').checked,gray:$('#gry').checked});
 let raf=0,inval=2,drect=null,mv=null,approx=false,settleT=0;const mc=[document.createElement('canvas'),document.createElement('canvas')];
-const sched=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})};
+const sched=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;LIVE=true;try{paint()}finally{LIVE=false}})};// (LIVE: see groundImg)
 // render(): map data or look changed, redraw everything. renderView(): only pan/zoom changed. renderRect(): cells x0..x1,y0..y1 changed. renderOv(): only hover/selection overlays changed.
 const render=()=>{inval=2;sched()},renderView=()=>{if(inval<1)inval=1;sched()},renderOv=()=>sched(),
  renderRect=(x0,y0,x1,y1)=>{if(inval<2)drect=drect?[Math.min(drect[0],x0),Math.min(drect[1],y0),Math.max(drect[2],x1),Math.max(drect[3],y1)]:[x0,y0,x1,y1];sched()};
@@ -185,7 +185,7 @@ function preview(c){const T=tool;if(T==='prop'||T==='stairs')return ghost(c);
  if(tx&&z<22&&T!=='elev'&&T!=='raise'&&T!=='lower')tx='';c.setLineDash([5,3]);c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(px,py,s,s);c.strokeStyle='#000';c.lineDashOffset=4;c.strokeRect(px,py,s,s);
  if(tx){c.setLineDash([]);c.font=`bold ${Math.max(11,Math.min(16,z*.45))}px system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.7)';c.strokeText(tx,px+s/2,py+s/2);c.fillStyle='#fff';c.fillText(tx,px+s/2,py+s/2)}
  c.restore()}
-function paint(){WCD=true;try{paint0()}finally{WCD=false}}
+function paint(){WCD=true;PACE.fr++;sun();SUNH=true;try{paint0()}finally{WCD=SUNH=false}}
 function paint0(){regUI();const c=cv.getContext('2d'),z=view.z;paintMap();c.setTransform(1,0,0,1,0,0);c.drawImage(mc[0],0,0);c.setTransform(dpr,0,0,dpr,0,0);
  if(drag&&isR()&&cur){const sh=tool==='ramp'?'ramp':SHP(),f=Math.floor;c.save();c.strokeStyle='#ffd24a';c.lineWidth=2;
   if(sh==='l'||sh==='ramp'){c.beginPath();c.moveTo(view.x+(f(start.x)+.5)*z,view.y+(f(start.y)+.5)*z);c.lineTo(view.x+(f(cur.x)+.5)*z,view.y+(f(cur.y)+.5)*z);c.lineCap='butt';c.lineWidth=Math.max(2,z*(+$('#bsz').value));c.globalAlpha=.35;c.stroke()}

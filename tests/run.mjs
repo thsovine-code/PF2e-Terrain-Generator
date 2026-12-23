@@ -523,6 +523,98 @@ if (!ONLY || ONLY.has('tools')) { errs.length = 0; const r = {scene: 'One sun', 
   } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
 
+// Autosave: what was on the map before the page is reloaded is there after it — editable shapes, hand-painted ground, props,
+// buildings and walls — in the open tab and in the other one, with the browser's database and with the plain fallback store.
+// The shapes still work afterwards (deleting a road puts the ground back), and an undo is saved too.
+if (!ONLY || ONLY.has('saves')) for (const store of ['database', 'fallback']) { const r = {scene: `Reload keeps the map (${store})`, seed: 3, problems: [], ms: 0};
+  const c2 = await browser.newContext({viewport: {width: 1400, height: 900}, deviceScaleFactor: 1}), p2 = await c2.newPage(), pe = [];
+  p2.on('pageerror', e => pe.push(e.message));
+  if (store === 'fallback') await c2.addInitScript(() => { Object.defineProperty(window, 'indexedDB', {value: {open() { throw new Error('blocked'); }}}); });
+  try {
+    const url = pathToFileURL(join(root, 'dist/index.html')).href, open = async () => { await p2.waitForFunction(() => typeof runScene === 'function' && typeof TABS === 'object'); await p2.waitForTimeout(700); };
+    const saved = async () => { await p2.waitForTimeout(500); await p2.waitForFunction(() => $('#svi').className === 'svi ok', null, {timeout: 5000}); };
+    // everything a map holds, in a form that can be compared
+    const facts = () => p2.evaluate(() => { const sum = a => { let h = 7; for (const v of a || []) h = (h * 31 + v + 1) | 0; return h; };
+      return {tab: ct + ' of ' + TABS.length, size: W + 'x' + H, shapes: OB.map(o => o.k + (o.pts || o.nodes).length + ':' + (o.cells || []).length + ':' + (o.u ? o.u.c.length : 0)).join(), painted: S.gm ? S.gm.reduce((a, v) => a + (v ? 1 : 0), 0) + '/' + sum(S.gm) : 'none',
+        props: PR.length, stairs: ST.length, buildings: BL.length, ...Object.fromEntries(K.map(k => ['grid ' + k, sum(S[k])]))}; });
+    const same = (a, b, when) => { for (const k in a) if (a[k] !== b[k]) r.problems.push(`${when}: ${k} was ${String(a[k]).slice(0, 80)}, is ${String(b[k]).slice(0, 80)}`); };
+    await p2.goto(url); await open();
+    await p2.evaluate(() => { $('#gsd').value = 3; runScene('htown'); view.z = 20; view.x = -600; view.y = -400; setTool('tshape'); $('#trr').value = '1'; $('#bsz').value = '3'; ctx(); render(); });
+    const b = await p2.locator('#cv').boundingBox();
+    await p2.mouse.move(b.x + 200, b.y + 200); await p2.mouse.down(); for (let k = 1; k <= 30; k++) await p2.mouse.move(b.x + 200 + k * 14, b.y + 200 + k * 9); await p2.mouse.up(); await saved();
+    const f1 = await facts(); if (!f1.shapes || f1.painted === 'none') r.problems.push(`nothing to check: shapes "${f1.shapes}", painted ${f1.painted}`);
+    await p2.reload(); await open(); const f2 = await facts(); same(f1, f2, 'after a reload');
+    const cut = await p2.evaluate(() => { const o = OB.find(o => o.k === 'road'); if (!o || !o.u) return 'no road left to edit'; const n = OB.length, c0 = S.c.reduce((a, v) => a + (v & 32 ? 1 : 0), 0); setTool('oedit'); OSEL = o.id; oeDelSel();
+      const c1 = S.c.reduce((a, v) => a + (v & 32 ? 1 : 0), 0); return OB.length === n - 1 && c1 < c0 ? '' : `deleting a road: ${n} → ${OB.length} shapes, ${c0} → ${c1} road squares`; });
+    if (cut) r.problems.push(cut); await saved(); await p2.locator('#un').click(); await saved(); await p2.reload(); await open(); same(f1, await facts(), 'after an undo and a reload');
+    // a second tab in front; the first is saved from behind it
+    await p2.evaluate(() => { newTab('second'); $('#gsd').value = 5; runScene('village'); autosave(); }); await saved(); const g1 = await facts();
+    await p2.reload(); await open(); same(g1, await facts(), 'second tab after a reload');
+    await p2.evaluate(() => { tabSave(TABS[ct]); ct = 0; tabLoad(TABS[0]); tabsUI(); }); const f3 = await facts(); f3.tab = f1.tab; same(f1, f3, 'first tab after a reload with the second in front');
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (pe.length) r.problems.push('page errors: ' + [...new Set(pe)].join(' | '));
+  await c2.close(); results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
+// Every tool can be reached: each group in the tool list has a button on the toolbar and a key, and both bring up that group.
+if (!ONLY || ONLY.has('tools')) { errs.length = 0; const r = {scene: 'Every tool has a button and a key', seed: '', problems: [], ms: 0};
+  try { const groups = await page.evaluate(() => TG.map(([id, nm, key, modes]) => ({id, nm, key, modes: modes.map(m => m[0])})));
+    for (const g of groups) { const other = g.id === 'erase' ? 'height' : 'erase', now = () => page.evaluate(() => [grpOf(tool), $('#tname').textContent].join());
+      await page.evaluate(k => { document.activeElement.blur(); setTool(TG.find(t => t[0] === k)[3][0][0]); }, other); const btn = page.locator(`#tools [data-g="${g.id}"]`);
+      if (await btn.count() !== 1 || !await btn.isVisible()) r.problems.push(`${g.nm}: no button on the toolbar`);
+      else { await btn.click(); if (await now() !== `${g.id},${g.nm}`) r.problems.push(`${g.nm}: its button brought up ${await now()}`); }
+      await page.evaluate(k => { document.activeElement.blur(); setTool(TG.find(t => t[0] === k)[3][0][0]); }, other); await page.keyboard.press(g.key.toLowerCase());
+      if (await now() !== `${g.id},${g.nm}`) r.problems.push(`${g.nm}: the ${g.key} key brought up ${await now()}`); }
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
+// Every base terrain, and every add-on on fresh rolling hills, picked and added with the buttons: something changes, it can be
+// kept, and nothing throws.
+if (!ONLY || ONLY.has('tools')) { errs.length = 0; const r = {scene: 'Base terrain and add-ons (mouse)', seed: 1, problems: [], ms: 0};
+  try { await page.evaluate(() => { W = 60; H = 45; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = 1; showPane('gen'); document.querySelectorAll('#p-gen details').forEach(d => d.open = true); fit(); render(); });
+    for (const [list, btn] of [['#gbase', '#gb'], ['#gadd', '#ga']]) for (const v of await page.evaluate(s => [...$(s).options].map(o => o.value), list)) {
+      if (list === '#gadd') { await page.evaluate(() => { S = mk(W, H); PR = []; GEN = genCopy(null); $('#gbase').value = 'hills'; $('#gb').click(); pvEnd(true); }); await page.waitForTimeout(30); }
+      const mark = () => page.evaluate(() => { let h = PR.length; for (const k of K) for (const v of S[k]) h = (h * 31 + v) | 0; return h; }), n0 = errs.length, m0 = await mark();
+      await page.locator(list).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change', {bubbles: true})); }, v); await page.locator(btn).evaluate(el => el.click()); await page.waitForTimeout(60);
+      const bar = await page.evaluate(() => !$('#pvb').hidden); if (errs.length > n0) r.problems.push(`${v}: ${errs[errs.length - 1]}`);
+      if (!bar) r.problems.push(`${v}: no Keep / Cancel bar`); if (v !== 'flat' && await mark() === m0) r.problems.push(`${v}: nothing changed`);
+      await page.evaluate(() => pvEnd(true));
+      if (v === 'prp') { const n = await page.evaluate(() => PR.filter(p => p.t === 't').length); if (n < 20) r.problems.push(`Trees & boulders planted ${n} trees`); } }
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
+// The quick ways of drawing give the same picture as the slow one. Ground painted bit by bit behind a draft (what a scene, a
+// slider or an edit on screen does), also when edits and an undo interrupt it, against the same ground painted in one go;
+// and shadows brought up to date only round an edit against shadows cast afresh.
+if (!ONLY || ONLY.has('ground')) { errs.length = 0; const r = {scene: 'Background ground and partial shadows', seed: '', problems: [], ms: 0};
+  try { await page.evaluate(() => { W = 48; H = 36; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; und = []; red = [];
+      window.tIdle = async () => { for (let k = 0; k < 900 && (raf || groundBusy()); k++) await new Promise(q => setTimeout(q, 20)); if (raf || groundBusy()) throw new Error('the ground was never finished'); };
+      window.tGround = () => { const c = groundImg.m.get(String(gpMain())).c; return c.getContext('2d').getImageData(0, 0, c.width, c.height).data; };
+      window.tSame = () => { const a = tGround(); groundImg.m.clear(); inval = 2; paint(); const b = tGround(); let n = 0, m = 0; for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (d) { n++; m = Math.max(m, d); } } return {n, m}; }; });
+    const check = async (what, setup, lim = 0) => { const o = await page.evaluate(async f => { await tIdle(); await (0, eval)(`(${f})`)(); await new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q))); const busy = groundBusy(); await tIdle(); return {busy, ...tSame()}; }, String(setup));
+      if (!o.busy) r.problems.push(`${what}: was not painted in the background, so nothing was tested`); if (o.m > lim) r.problems.push(`${what}: ${o.n} values differ, by up to ${o.m}`); };
+    await check('a new scene', () => { $('#gsd').value = 3; runScene('htown'); });
+    await check('a castle with smooth walls', () => { $('#gsd').value = 2; runScene('castle'); });
+    await check('the sun turned', () => { $('#la').value = 130; render(); });
+    await check('ink turned down', () => { $('#ink').value = .3; render(); });
+    // (edits: a ground field that moves by less than a set limit isn't repainted, so a faint difference in shading is allowed)
+    await check('a stroke, then an undo and another stroke while it is painted', async () => { const wait = t => new Promise(q => setTimeout(q, t)), go = async (x, y, v) => { push(); PAINT = true; for (let k = 0; k < 5; k++) { for (let j = 0; j < 3; j++) S.e[(y + j) * W + x + k] += v; renderRect(x, y, x + k, y + 2); await new Promise(q => requestAnimationFrame(() => setTimeout(q, 0))); } PAINT = false; render(); };
+      $('#gsd').value = 4; runScene('canyon'); await wait(300); await go(10, 12, 2); await wait(250); await go(30, 24, 1); await wait(250); $('#un').click(); await wait(200); await go(38, 6, -2); }, 14);
+    await page.evaluate(() => { $('#la').value = $('#la').defaultValue; $('#ink').value = $('#ink').defaultValue; });
+    const at = await page.evaluate(() => { $('#gsd').value = 6; runScene('ford'); raf = 1; try { const was = groundBusy(); LIVE = true; paint(); LIVE = false; const mid = groundBusy(); inval = 2; paint(); return {mid, end: groundBusy(), ...tSame()}; } finally { LIVE = false; raf = 0; } });
+    if (!at.mid || at.end || at.n) r.problems.push(`drawing for an export while the ground is unfinished: busy ${at.mid} → ${at.end}, ${at.n} values differ`);
+    const sh = await page.evaluate(() => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); const out = []; let q = 7; const R = () => (q = q * 16807 % 2147483647) / 2147483647, cast = () => { const w = woSwap(), LA = +$('#la').value * Math.PI / 180; try { const v = castShadow(Math.cos(LA), Math.sin(LA), .5, +$('#csl').value).slice(), c = shadowImg(); return [v, castShadow.ao.slice(), c.getContext('2d').getImageData(0, 0, c.width, c.height).data]; } finally { if (w) woBack(w); } };
+      raf = 1; try { for (const [sc, sd, la, len] of [['htown', 3, 215, .45], ['cave', 2, 40, .9], ['castle', 5, 300, .2]]) { $('#gsd').value = sd; $('#la').value = la; $('#csl').value = len; runScene(sc); cast(); let part = 0;
+        for (let k = 0; k < 6; k++) { const x = 2 + (R() * (W - 6) | 0), y = 2 + (R() * (H - 6) | 0); for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const c = (y + j) * W + x + i; if (k === 5) S.t[c] = 4; else S.e[c] += k % 2 ? -2 : 3; } if (k === 4) PR.push({x, y, t: 't', s: 1.5, sd: 5});
+          const a = cast(), bx = castShadow.box; if ((bx[2] - bx[0]) * (bx[3] - bx[1]) < W * H * SG * SG) part++; delete castShadow.k; delete castShadow.O; delete occGround.v; delete shadowImg.cs; const b = cast();
+          a.forEach((A, n) => { let m = 0; for (let i = 0; i < A.length; i++) m = Math.max(m, Math.abs(A[i] - b[n][i])); if (m > (n === 2 ? 1 : 1e-5)) out.push(`${sc}, edit ${k}: ${['shadows', 'occlusion', 'shadow image'][n]} off by ${m}`); }); }
+        if (part < 5) out.push(`${sc}: only ${part} of 6 edits were updated in part, so little was tested`); } } finally { raf = 0; for (const id of ['#la', '#csl']) $(id).value = $(id).defaultValue; } return out; });
+    r.problems.push(...sh);
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
 await browser.close();
 const failed = results.filter(r => r.problems.length), esc = s => String(s).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
 const row = r => `<tr class="${r.problems.length ? 'f' : ''}"><td>${esc(r.scene)}</td><td>${r.seed}</td><td>${r.ms}</td><td>${r.problems.length ? esc(r.problems.join('\n')) : 'ok'}${r.diff !== undefined ? ` <small>${(r.diff * 100).toFixed(2)}% px</small>` : ''}</td></tr>`;

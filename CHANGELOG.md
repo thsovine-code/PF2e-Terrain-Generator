@@ -2,6 +2,25 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v55 — nothing lost, less waiting
+Bugs fixed and slow spots sped up. Maps come out exactly as in v54, for the same seeds and settings.
+- **Reloading keeps the whole map.** Editable shapes (roads, terraces, flights of stairs) and ground painted with the
+  Shape brush were left out of the autosave, so they were gone after the page was reloaded. They are saved now, in every
+  tab. Maps autosaved by v54 load as before, but shapes it had already dropped can't be brought back; files made with
+  Save map were always complete. Undo and redo are autosaved too: before, reloading right after an undo brought the undone
+  change back.
+- **The Shapes tool can be opened.** It has a button in the toolbar (Edit) and the key **2**. It had no button, and its
+  old key, W, pans the map.
+- **Trees & boulders works.** The add-on stopped with a page error after planting, without its Keep / Cancel bar.
+- **New scenes and sliders no longer freeze the page** on computers that draw the ground without a graphics card. A
+  slightly softer draft of the ground shows first, and the sharp one replaces it a few seconds later, while you carry on.
+- **Brush strokes on big maps** run about five times as fast (200×150 squares), with or without a graphics card. Shadows
+  are only worked out again round the brush; ledges, cliffs and undergrowth may trail a fast stroke and catch up when you
+  let go. Turning the sun is quicker as well.
+- **Messages** stay up for their full time, and "Downloaded …" goes away by itself. A file that can't be loaded leaves you
+  on the tab you were on.
+- New tests: reloading, every tool's button and key, every base terrain and add-on, and the quick drawing against the slow.
+
 ## v54 — the open country
 Every scene that was left now has four layouts, picked by the seed. **The same seed number gives a different map than in
 v53** for the scenes below; saved maps load as they were.

@@ -54,7 +54,7 @@ function relandAll(){const L=LAY,{e:E,t:T,r:R,f:F,pr,n:n0}=L.wet,N=W*H,C=L.core.
  // A stream the centrepiece brought along would run over the first scene's cliffs, or across its river: where the land has
  // either, only the water of the place itself (a moat, a pond) stays, and the footbridges over the rest become path again.
  {let lo=99,hi=-99,nw=0;for(let i=0;i<N;i++)if(inReg(i%W,i/W|0)){if(T[i]===3)nw++;else if(T[i]<3){lo=Math.min(lo,E[i]);hi=Math.max(hi,E[i])}}
-  if(nw>60||hi-lo>7){const G=distTo(L.core,9),Q=[];gone=new Uint8Array(N),was=new Uint8Array(N);
+  if(nw>60||hi-lo>7){const G=distTo(L.core,9),Q=[],gone=new Uint8Array(N),was=new Uint8Array(N);
    // (a stream that only brushes past goes altogether; one that fills a moat stops at it)
    for(let i=0;i<N;i++){if(was[i]||S.t[i]!==3||S.f[i])continue;const q=[i];let far=0;was[i]=1;for(let k=0;k<q.length;k++){const j=q[k],x=j%W,y=j/W|0;if(G[j]>2)far++;for(const [dx,dy] of D){const X=x+dx,Y=y+dy,m=Y*W+X;if(X>=0&&Y>=0&&X<W&&Y<H&&!was[m]&&S.t[m]===3&&!S.f[m]){was[m]=1;q.push(m)}}}
     for(const j of q)if(G[j]>2||far>q.length*.45)gone[j]=1}

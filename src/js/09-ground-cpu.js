@@ -35,10 +35,11 @@ function terrPick(U,V,i,ei){const {t,b,e}=S,cx=Math.floor(U),cy=Math.floor(V);le
  let best=i,bs=-9,bw=-1;for(let k=0;k<9;k++){let s=0;for(let m=0;m<9;m++)if(TPK9[m]===TPK9[k])s+=TPW9[m];s=s/tw+(vn(U*1.5+TPK9[k]*.37,V*1.5,405)-.5)*.26;if(s>bs+1e-6||(Math.abs(s-bs)<=1e-6&&TPW9[k]>bw)){bs=s;bw=TPW9[k];best=TPJ9[k]}}
  return best}
 function msLines(g,GW,GH,SB,fl,s){const segs=[],nb=new Map(),add=(id,si)=>{const a=nb.get(id);if(a)a.push(si);else nb.set(id,[si])};
- for(let j=0;j<GH-1;j++)for(let i=0;i<GW-1;i++){if(!fl[Math.min(H-1,(j/SB)|0)*W+Math.min(W-1,(i/SB)|0)])continue;const a=g[j*GW+i],b=g[j*GW+i+1],c=g[(j+1)*GW+i+1],d=g[(j+1)*GW+i],k=(a>s?1:0)|(b>s?2:0)|(c>s?4:0)|(d>s?8:0);if(k===0||k===15)continue;
+ // only the flagged squares hold lines; they are visited in the order a scan of the whole grid would
+ for(let sy=0;sy<H;sy++){const xs=[];for(let sx=0;sx<W;sx++)if(fl[sy*W+sx])xs.push(sx);if(xs.length)for(let j=sy*SB;j<(sy+1)*SB;j++)for(const sx of xs)for(let i=sx*SB;i<(sx+1)*SB;i++){const a=g[j*GW+i],b=g[j*GW+i+1],c=g[(j+1)*GW+i+1],d=g[(j+1)*GW+i],k=(a>s?1:0)|(b>s?2:0)|(c>s?4:0)|(d>s?8:0);if(k===0||k===15)continue;
   const ip=(p,q)=>(s-p)/(q-p),T=[(i+ip(a,b))/SB,j/SB,(j*GW+i)*2],R=[(i+1)/SB,(j+ip(b,c))/SB,(j*GW+i+1)*2+1],B=[(i+ip(d,c))/SB,(j+1)/SB,((j+1)*GW+i)*2],L=[i/SB,(j+ip(a,d))/SB,(j*GW+i)*2+1],
    tb={1:[[L,T]],2:[[T,R]],3:[[L,R]],4:[[R,B]],5:[[L,T],[R,B]],6:[[T,B]],7:[[L,B]],8:[[L,B]],9:[[T,B]],10:[[T,R],[L,B]],11:[[R,B]],12:[[L,R]],13:[[T,R]],14:[[L,T]]}[k];
-  for(const [p,q] of tb){const si=segs.length;segs.push({a:p[2],b:q[2],pa:[p[0],p[1]],pb:[q[0],q[1]]});add(p[2],si);add(q[2],si)}}
+  for(const [p,q] of tb){const si=segs.length;segs.push({a:p[2],b:q[2],pa:[p[0],p[1]],pb:[q[0],q[1]]});add(p[2],si);add(q[2],si)}}}
  const used=new Uint8Array(segs.length),out=[];
  for(let si=0;si<segs.length;si++){if(used[si])continue;used[si]=1;const s0=segs[si],pts=[s0.pa,s0.pb],ea=s0.a;let cur=s0.b,closed=false;
   for(;;){const cand=(nb.get(cur)||[]).find(k=>!used[k]);if(cand===undefined)break;used[cand]=1;const sg=segs[cand];if(sg.a===cur){pts.push(sg.pb);cur=sg.b}else{pts.push(sg.pa);cur=sg.a}}
