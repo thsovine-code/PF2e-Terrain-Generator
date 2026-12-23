@@ -246,6 +246,12 @@ function longSteps(){const {e,t}=S,key=(x,y)=>y*W+x,M=new Map(ST.filter(s=>!s.k&
    out=rows(-1,e0,1,n),into=!out&&rows(1,e0+R,1,n);if(!out&&!into)continue;
   const lay=new Set();for(const q of band){const bx=q.x-(out?dx*(n-1):0),by=q.y-(out?dy*(n-1):0);for(let k=0;k<n;k++){const x=bx+dx*k,y=by+dy*k,j=key(x,y);e[j]=e0+Math.round(R*k/n);if(!any.has(j)){const c={x,y,d:s.d};ST.push(c);GEN.st.push(c);any.add(j);done.add(j)}S.r[j]=0;lay.add(j)}}
   PR=PR.filter(p=>!p.g||p.bid||!lay.has((p.y|0)*W+(p.x|0)))}}
+// Tidy the steps: where two flights meet in an inner corner the corner square is not a step of either, and the foot of a
+// flight is level with the ground in front of it.
+function tidySteps(){const {e,t}=S,key=(x,y)=>y*W+x,M=new Map(ST.map(s=>[key(s.x,s.y),s])),gone=new Set(),at=(s,g)=>at0(s.x+SDX[s.d]*g,s.y+SDY[s.d]*g);
+ for(const s of ST){if(s.k||s.bid)continue;const f=M.get(at(s,-1));if(!f||f.k||(f.d-s.d)%2===0||gone.has(f))continue;const mates=[1,-1].filter(g=>{const q=M.get(at0(s.x-SDY[s.d]*g,s.y+SDX[s.d]*g));return q&&q.d===s.d&&!q.k&&!gone.has(q)});if(mates.length)gone.add(s)}
+ if(gone.size){ST=ST.filter(s=>!gone.has(s));GEN.st=GEN.st.filter(s=>![...gone].some(g=>g.x===s.x&&g.y===s.y&&g.d===s.d));for(const g of gone)M.delete(key(g.x,g.y))}
+ for(const s of ST){if(s.k||s.bid)continue;const i=key(s.x,s.y),f=at(s,-1),u=at(s,1);if(f<0||u<0||M.has(f)||S.f[f]||t[f]>2||S.f[i]===1)continue;const d=e[f]-e[i];if(d&&Math.abs(d)<=2&&(M.has(u)||e[u]-e[f]<=9&&e[u]-e[f]>=2))e[i]=e[f]}}
 function stWall(Z,V,o){o=o||{};const {at,P,R_,res,built,keep,loc}=Z,{e,t}=S,G=cRing(V),r=R_('wall'),N=W*H,role=new Int8Array(N),tid=new Int16Array(N).fill(-1),st=new Int16Array(N).fill(-1),pcs=[],TW=[],own=o.own||(()=>false),xs=V.map(p=>p[0]),ys=V.map(p=>p[1]),B=[Math.min(...xs)-3,Math.min(...ys)-3,Math.max(...xs)+3,Math.max(...ys)+3];
  const ok=i=>i>=0&&t[i]<3&&!S.f[i]&&!built[i]&&!own(i),each=f=>{for(let v=B[1];v<B[3];v++)for(let u=B[0];u<B[2];u++){const i=at(u,v);if(i>=0)f(i,u,v)}};
  each((i,u,v)=>{if(inPg(G.O,u+.5,v+.5))role[i]=inPg(G.I,u+.5,v+.5)?1:2});each(i=>{if(role[i]===2&&!ok(i))role[i]=0});
@@ -288,7 +294,7 @@ function stWall(Z,V,o){o=o||{};const {at,P,R_,res,built,keep,loc}=Z,{e,t}=S,G=cR
  // stairs up from inside: one or two to every stretch that can be walked
  {const comp=new Int16Array(N).fill(-1),cs=[];each(i=>{if((role[i]!==2&&role[i]!==3)||comp[i]>=0)return;const q=[i];comp[i]=cs.length;for(let k=0;k<q.length;k++){const x=q[k]%W,y=q[k]/W|0;for(const [dx,dy] of D){const j=q[k]+dx+dy*W;if(comp[j]>=0||(role[j]!==2&&role[j]!==3)||Math.abs(e[j]-e[q[k]])>=CLF)continue;const w=dx?S.vw[y*(W+1)+Math.max(x,x+dx)]:S.hw[Math.max(y,y+dy)*W+x];if(w&&!(w&4))continue;comp[j]=cs.length;q.push(j)}}cs.push(q)});
   for(const q of cs){const c=[],hi=[];for(const ty of [2,3]){if(c.length)break;for(const i of q){if(role[i]!==ty)continue;for(const [dx,dy] of D){const j=i+dx+dy*W,j2=j+dx+dy*W;if(role[j]!==1||role[j2]!==1||built[j]||built[j2]||t[j]>=3||t[j2]>=3||S.f[j]||S.f[j2]||Math.abs(e[j]-e[j2])>=CLF||ST.some(s=>s.x===j%W&&s.y===(j/W|0)))continue;(e[i]-e[j]>9?hi:c).push([j,sdir(-dx,-dy),D.filter(([a,b])=>role[j+a+b*W]===ty)])}}}
-   const got=[];for(let k=0;k<(q.length>26?2:1)&&c.length;k++){let b=null;for(const m of c){const x=m[0]%W,y=m[0]/W|0,d=got.length?Math.min(...got.map(j=>Math.hypot(j%W-x,(j/W|0)-y))):0;if(got.length&&d<9)continue;const gd=Math.min(20,...gates.map(z=>{const p=P(...eAt(z.g,z.a));return Math.abs(Math.hypot(p[0]-x,p[1]-y)-6)})),sc=-gd+Math.min(d,16)+2*hash(x,y,Z.sd+819);if(!b||sc>b[0])b=[sc,m]}if(!b)break;const [j,d,n]=b[1],s={x:j%W,y:j/W|0,d};got.push(j);if(n.length>1){const a=n.reduce((v,p)=>[v[0]+p[0],v[1]+p[1]],[0,0]),w=Math.atan2(a[1],a[0]),h=Math.atan2(SDY[d],SDX[d]);s.ra=+Math.atan2(Math.sin(w-h),Math.cos(w-h)).toFixed(3)}ST.push(s);GEN.st.push(s);PR=PR.filter(p=>p.bid||(p.y|0)*W+(p.x|0)!==j);res[j]=1;keep(j)}
+   const got=[];for(let k=0;k<(q.length>26?2:1)&&c.length;k++){let b=null;for(const m of c){const x=m[0]%W,y=m[0]/W|0,d=got.length?Math.min(...got.map(j=>Math.hypot(j%W-x,(j/W|0)-y))):0;if(got.length&&d<9)continue;const gd=Math.min(20,...gates.map(z=>{const p=P(...eAt(z.g,z.a));return Math.abs(Math.hypot(p[0]-x,p[1]-y)-6)})),sc=-gd+Math.min(d,16)+2*hash(x,y,Z.sd+819);if(!b||sc>b[0])b=[sc,m]}if(!b)break;const [j,d,n]=b[1],s={x:j%W,y:j/W|0,d};got.push(j);e[j]=e[j-SDX[d]-SDY[d]*W];if(n.length>1){const a=n.reduce((v,p)=>[v[0]+p[0],v[1]+p[1]],[0,0]),w=Math.atan2(a[1],a[0]),h=Math.atan2(SDY[d],SDX[d]);s.ra=+Math.atan2(Math.sin(w-h),Math.cos(w-h)).toFixed(3)}ST.push(s);GEN.st.push(s);PR=PR.filter(p=>p.bid||(p.y|0)*W+(p.x|0)!==j);res[j]=1;keep(j)}
    if(!got.length)for(const i of q)Z.lost=(Z.lost||0)+1}}
  const out=c=>{let b=-1;for(const i of c){const x=i%W,y=i/W|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(role[j]<2&&!S.f[j]&&(b<0||e[j]<e[b]))b=j}}return b};
  for(const p of pcs){if(!p.c.length)continue;const oI=out(p.c);if(oI<0)continue;const {g}=p,q=g.diag?.13:0,sa=p.a-(p.fa?q:0),sb=p.b+(p.fb?q:0),oA=p.a<=0?g.a:eAt(g,sa),oB=p.b>=g.l?g.b:eAt(g,sb),iB=p.b>=g.l?g.c:eAt(g,sb,g.w),iA=p.a<=0?g.d:eAt(g,sa,g.w);woAdd('w',[oA,oB,iB,iA].map(q=>P(...q)),[1,p.fb,2,p.fa],p.c,oI)}
@@ -298,10 +304,10 @@ function stWall(Z,V,o){o=o||{};const {at,P,R_,res,built,keep,loc}=Z,{e,t}=S,G=cR
 // Where a settlement stands. Flat: levelled where the buildings are, the lie of the land kept outside. On a hill (Z.hill)
 // it rises in terraces: lips are the places along axis ax where the ground steps up, dir the way it climbs. Toward the ends of
 // the streets the steps die away into a slope that carts can use.
-function stSite(Z,Cu,Cv,ax,dir,lips){const b=Z.base,far=(u,v)=>Math.max(Math.abs(u)/(Cu+3),Math.abs(v)/(Cv+3));
+function stSite(Z,Cu,Cv,ax,dir,lips,fl){const b=Z.base,far=(u,v)=>Math.max(Math.abs(u)/(Cu+3),Math.abs(v)/(Cv+3));
  if(!lips.length){Z.ground((u,v,h)=>b+(h-b)*sm(.95,1.5,far(u,v)));return Z.lev=()=>b}
  const T=Math.min(cl(hgt(4),3,8),Math.floor((Z.walled?12:16)/lips.length)),Lp=lips.map(p=>Array.isArray(p)?[p[0]*dir,p[1]]:[p*dir,T]).sort((p,q)=>p[0]-q[0]),L=Lp.map(p=>p[0]),sum=Lp.reduce((s,p)=>s+p[1],0),a0=L[0]-7,a1=L[L.length-1]+7,n=L.length,C=ax==='u'?Cv:Cu,lv=c=>Lp.reduce((s,p)=>s+(c>=p[0]?p[1]:0),0);Z.T=T;
- Z.ground((u,v,h)=>{const c=(ax==='u'?u:v)*dir,o=Math.abs(ax==='u'?v:u),w=(vn((ax==='u'?v:u)*.09,c*.02,Z.sd+808)-.5)*7*sm(C*.45,C,o),m=sm(C+7,C-3,o),st=lv(c+w),rp=sum*cl((c-a0)/(a1-a0),0,1);return b+rp*(1-m)+st*m+(h>6?1:0)*sm(1,1.6,far(u,v))*(1-m)});
+ Z.ground((u,v,h)=>{const c=(ax==='u'?u:v)*dir,o=Math.abs(ax==='u'?v:u),w=(vn((ax==='u'?v:u)*.09,c*.02,Z.sd+808)-.5)*7*sm(fl||C*.45,fl?C+3:C,o),m=sm(C+7,C-3,o),st=lv(c+w),rp=sum*cl((c-a0)/(a1-a0),0,1);return b+rp*(1-m)+st*m+(h>6?1:0)*sm(1,1.6,far(u,v))*(1-m)});
  return Z.lev=(u,v)=>b+lv((ax==='u'?u:v)*dir)}
 PLANS.market=Z=>{const {U,V,k,r}=Z,q=n=>Math.round(n*k),Cu=Math.min(U-3,q(30)),Cv=Math.min(V-3,q(23)),mu=q(-3+6*r()),a=mu-q(11+2*r()),b=mu+q(11+2*r()),vN=-3,vS=5+(r()<.5?1:0),h=Z.hill,lN=-q((h?18:15)+2*r()),lS=vS+q((h?14:12)+2*r());
  stSite(Z,Cu,Cv,'v',-1,h?[[lS-q(6),vN-9,lN-1.5],[vN-9,lN-1.5],[lS-q(6),vN-9],[lS-q(6),lN-1.5]][Math.floor(r()*4)]:[]);const s1=a-1,s2=b+1,s3=cl(b+q(8+6*r()),b+6,Cu-4),s4=cl(a-q(8+6*r()),-Cu+4,a-6),tap=r()<.5?1:-1;
@@ -418,7 +424,7 @@ PLANS.mine=Z=>{const {U,V,k,r,L}=Z,q=n=>Math.round(n*k),h=Z.hill,Cu=Math.min(U-3
 // ditch right round the houses.
 PLANS.gate=Z=>{const {U,V,k,r,L}=Z,q=n=>Math.round(n*k),h=Z.hill,uc=U-11,Cu=Math.min(U-4,q(33)),R=Math.min(V-4,q(25)),b=Z.base,Th=cl(hgt(4),3,6),T=h?Th*2:cl(hgt(3),3,8),v0=0,gu=uc-11,m0=-q(5),sq=[m0-q(7),-5,m0+q(7),6],s1=sq[0]-2,s2=sq[2]+1;
  // on a hill: the market stands on a step of its own, the houses under the castle on the next
- if(h)stSite(Z,Cu,R-3,'u',1,[[s1-1,Th],[s2+1,Th]]);else
+ if(h)stSite(Z,Cu,Math.max(R-3,q(15)+7),'u',1,[[s1-1,Th],[s2+1,Th]],q(15)+4);else
  Z.ground((u,v,g)=>b+(g-b)*sm(1,1.5,Math.max((-u)/(Cu+3),Math.abs(v)/(R+3)))+Math.round(T*sm(gu-10,gu-1,u)));
  const cs=[L.cx,L.cy,L.main],[X,Y]=Z.P(uc,0);L.cx=Math.round(X);L.cy=Math.round(Y);const C=castle(Z.RG,Z.sd,3,{plan:'cut',A:7,B:6,gs:Z.side(3),keepGate:1,first:1,base:b+T,dry:1,noBreach:1});L.cx=cs[0];L.cy=cs[1];const own=new Uint8Array(W*H);
  let gp=[uc-12,0];if(C){castleFacts(C);L.cs=null;for(const i of C.own){own[i]=C.role[i]?1:0;Z.res[i]=1;Z.built[i]=C.role[i]?98:0}if(C.gate){const [x,y]=C.gate.p[0],[x2,y2]=C.gate.p[1];gp=Z.loc((x+x2)/2+.5,(y+y2)/2+.5);for(const [a,b2] of C.gate.p)Z.built[b2*W+a]=0}for(const i of C.apron)if(!S.f[i]&&S.t[i]<3){Z.res[i]=1}}
@@ -585,7 +591,7 @@ function settle(RG,sd,sc,o){if(o.hill)sd=seedOf(sd,'hill');const L=LAY,rm=stRoom
  {const no=L.no=new Uint8Array(W*H);for(let i=0;i<W*H;i++)no[i]=Z.built[i]?2:Z.res[i]===1||S.c[i]&48?1:0;for(const s of ST)for(let y=-1;y<2;y++)for(let x=-1;x<2;x++){const i=at0(s.x+x,s.y+y);if(i>=0&&!no[i])no[i]=1}}
  // nothing loose stands half in a house that was built after it was put down
  PR=PR.filter(p=>{if(!p.g||p.bid||p.t[0]==='F'||p.t==='t'||p.t==='A')return true;const R=p.t==='C'?1.05:p.t==='l'?.2:propR(p)*.6;for(const [x,y] of p.x1!=null?[[p.x,p.y],[(p.x+p.x1)/2,(p.y+p.y1)/2],[p.x1,p.y1]]:[[p.x,p.y]])for(let k=0;k<8;k++){const i=at0(Math.floor(x+Math.cos(k*.785)*R),Math.floor(y+Math.sin(k*.785)*R));if(i>=0&&S.f[i]&&Z.built[i]>0&&Z.built[i]<98)return false}return true});
- longSteps();for(const s of ST)GEN.keep.push(s.y*W+s.x);woFoot();layNote(sc,why,f)}
+ longSteps();tidySteps();for(const s of ST)GEN.keep.push(s.y*W+s.x);woFoot();layNote(sc,why,f)}
 // A piece of wall counts as standing while it is well above the ground at its foot. Where something built later (a
 // churchyard, a wall run up to it) has raised that square, take the lowest open one beside the piece.
 function woFoot(){const L=GEN.wo||[],own=new Set(L.flatMap(p=>p.c));for(const p of L){if(p.k==='r'||p.k==='p'||S.e[p.c[0]]-S.e[p.o]>=CLF)continue;let b=-1;for(const i of p.c){const x=i%W,y=i/W|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const j=at0(x+dx,y+dy);if(j>=0&&!own.has(j)&&!S.f[j]&&(b<0||S.e[j]<S.e[b]))b=j}}if(b>=0)p.o=b}}

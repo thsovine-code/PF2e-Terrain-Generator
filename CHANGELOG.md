@@ -20,6 +20,7 @@ were.
   crates and hedges where people would leave them along the long bare stretches.
 - New drawn things: water wheel, tram track, treadwheel crane.
 - Steps that climb more than 22 ft are now a longer flight, not one square.
+- A street laid or dragged by hand stops at a castle or town wall instead of paving over it.
 - Generated streets have fewer handles, so dragging one in the Shapes tool moves a useful length.
 - Combined maps and outlined regions: a settlement centres itself in the room it really has, uses a plan that fits,
   and slopes its banks down to the other scene's river.

@@ -48,12 +48,14 @@ function obFlightOpts(o,P){const L=P.length,ev=(x,y)=>S.e[cl(y,0,H-1)*W+cl(x,0,W
  if(L>1)dir=sdir(fx-P[L-2][0],fy-P[L-2][1]);else{const e0=ev(fx,fy);let bv=-99;dir=0;for(let k=0;k<4;k++){const X=fx+SDX[k],Y=fy+SDY[k];if(X<0||Y<0||X>=W||Y>=H)continue;const v=Math.abs(ev(X,Y)-e0);if(v>bv){bv=v;dir=k}}}
  const bx=fx+SDX[dir],by=fy+SDY[dir],past=bx<0||by<0||bx>=W||by>=H?ev(fx,fy):ev(bx,by),e1=o.set?o.e1:past;
  return {n:o.n,turn:o.turn,every:o.every,e0:ev(P[0][0],P[0][1]),e1,land:o.set&&Math.abs(e1-past)>=1?Math.min(2,o.n):0,dir,f:o.f}}
+// The squares of castle and town walls and towers that still stand: a street laid by hand goes round them, never over them
+function woSquares(){const o=new Set();for(const p of GEN.wo||[])if(p.k!=='r'&&p.k!=='p'&&S.e[p.c[0]]-S.e[p.o]>=CLF)for(const i of p.c)if(S.f[i]===2)o.add(i);return o}
 // Lay one object on the map (it must not be laid already)
 function obApply(o){
  if(o.fz){const F=o.fz,K2=new Set(F.c);o.u=obCapture(F.c);F.c.forEach((i,k)=>{S.e[i]=F.e[k];S.t[i]=F.t[k];S.c[i]=F.cc[k];S.l[i]=F.l[k];S.r[i]=F.r[k];S.f[i]=F.f[k];S.b[i]=F.b[k]});
   PR=PR.filter(p=>p.bid||!K2.has((p.y|0)*W+(p.x|0)));PR.push(...F.pr.map(p=>({...p})));ST=ST.filter(s=>!K2.has(s.y*W+s.x));ST.push(...F.st.map(s=>({...s})));o.cells=F.c.slice();return}
  if(o.k==='flight'){const P=obFlightPath(o.nodes),plan=stPlan(P,obFlightOpts(o,P));o.u=obCapture(nbrs(plan.map(q=>q.y*W+q.x)));stApply(plan);o.cells=plan.map(q=>q.y*W+q.x);return}
- if(o.k==='road'){const tr=o.m==='t',cells=obRoadCells(o).filter(i=>S.t[i]<3||!tr),K2=new Set(cells);
+ if(o.k==='road'){const tr=o.m==='t',wl=woSquares(),cells=obRoadCells(o).filter(i=>(S.t[i]<3||!tr)&&!wl.has(i)),K2=new Set(cells);
   // a road takes the squares two out as well, for the stairs and their stone cheeks where it climbs a terrace edge
   o.u=obCapture(tr?cells:nbrs(nbrs(cells)));const e0=S.e.slice(),ev=(x,y)=>x<0||y<0||x>=W||y>=H?null:e0[y*W+x];
   for(const i of cells){if(tr){S.c[i]|=16;setRough(i,0);continue}const x=i%W,y=i/W|0;S.c[i]=(S.c[i]|32)&~16;S.t[i]=o.m==='s'?2:1;let s=0,c=0;const v=e0[i];
