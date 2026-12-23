@@ -48,7 +48,7 @@ function bRestore(b){const u=b.u;if(!u)return;
  for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1+1;x++)if(y<H&&x<=W)S.vw[y*(W+1)+x]=0;
  bEach(b,(x,y,i,k)=>{if(x<W&&y<H&&k<u.e.length){S.e[i]=u.e[k];S.t[i]=u.t[k];S.r[i]=u.r[k];S.f[i]=u.f[k];S.c[i]=u.c[k]}});
  u.hw.forEach(([x,y,v])=>{if(x<W&&y<=H)S.hw[y*W+x]=v});u.vw.forEach(([x,y,v])=>{if(x<=W&&y<H)S.vw[y*(W+1)+x]=v});
- PR=PR.filter(p=>p.bid!==b.id);PR.push(...u.pr.map(p=>({...p})));ST=ST.filter(s=>s.bid!==b.id);ST.push(...(u.st||[]).map(s=>({...s})));b.u=null}
+ PR=PR.filter(p=>p.bid!==b.id);PR.push(...u.pr.map(p=>({...p})));ST=ST.filter(s=>s.bid!==b.id);ST.push(...(u.st||[]).map(s=>({...s})));b.u=null;bParty(b)}
 // The front door faces a road if one is near, otherwise the middle of the map. A long building's door is on a short end.
 function bDoorSide(b,Dk){if(b.door>=0)return b.door;const w=b.x1-b.x0+1,h=b.y1-b.y0+1,cx=(b.x0+b.x1+1)/2,cy=(b.y0+b.y1+1)/2,mx=W/2-cx,my=H/2-cy,ml=Math.hypot(mx,my)||1;let best=2,bs=-1e9;
  for(let s=0;s<4;s++){if(Dk.long&&w!==h&&((s%2===0)!==(h>w)))continue;const span=s%2?h:w;let sc=(BDX[s]*mx+BDY[s]*my)/ml*.6+(s===2?.15:0)+hash(b.sd,s,4403)*.1;
@@ -62,11 +62,11 @@ function bBuild(b){const Dk=BKD[b.k]||BKD.house;bRestore(b);
  bEach(b,(x,y,i)=>{s0+=S.e[i];n++});const e0=Math.round(s0/n);
  bEach(b,(x,y,i)=>{S.e[i]=e0;S.r[i]=0;S.c[i]&=~51;S.t[i]=1;S.f[i]=fl});// no roads, trails or litter indoors
  b.dr=bDoorSide(b,Dk);const gh=GEN.hw.length,gv=GEN.vw.length,im=mat===3&&hash(b.sd,9,4402)<.5?2:mat;
- const hs=house(b.x0,b.y0,b.x1,b.y1,{door:b.dr,sd:b.sd,mat,imat:im,rooms:b.rooms!=null&&b.rooms!==''?+b.rooms:Dk.rooms,cut:Dk.cut,win:Dk.win,back:Dk.back,brk:b.ruin?.28:(Dk.brk||0),
+ const hs=house(b.x0,b.y0,b.x1,b.y1,{door:b.dr,sd:b.sd,mat,imat:im,rooms:b.rooms!=null&&b.rooms!==''?+b.rooms:Dk.rooms,cut:Dk.cut,cs:b.cs,win:Dk.win,back:Dk.back,brk:b.ruin?.28:(Dk.brk||0),
   out:i=>{const x=i%W,y=i/W|0,k=(y-b.y0)*w+x-b.x0;S.t[i]=u.t[k]<3?u.t[k]:1;S.r[i]=0;S.f[i]=0;S.c[i]=u.c[k]&~48}});
  if(!b.g){GEN.hw.length=gh;GEN.vw.length=gv}
  let mk='';bEach(b,(x,y)=>mk+=hs.M(x,y)?'1':'0');b.mk=mk;b.out=hs.out;b.nr=hs.rooms.length;b.ch=null;
- if(Dk.dbl&&hs.out)bDouble(hs);
+ bParty(b);if(Dk.dbl&&hs.out)bDouble(hs);
  bDoorDrops(b,hs,e0);
  if(+b.fu>0)bFurnish(b,Dk,hs);else if(b.ruin)bFurnish(b,Dk,hs,true);
  // a scene keeps its buildings (and a square round them) clear of the trees and features it adds afterwards
@@ -280,7 +280,6 @@ function bSettle(RG,sd,am,town,hill){const L=LAY,r=rngOf(sd,'roads'),rp=rngOf(sd
  else if(rp()<.7){const a0=rp()*6.283;for(let k=0;k<8;k++){const ang=a0+k*.785,x=cx+.5+Math.cos(ang)*(gr+1.5),y=cy+.5+Math.sin(ang)*(gr+1.5);// a cart parked by the green, clear of the houses
    if(x<2||y<2||x>W-2||y>H-2||bHits(Math.floor(x-1.5),Math.floor(y-1.5),Math.floor(x+1.5),Math.floor(y+1.5),null))continue;put({x,y,t:'C',s:.9,a:ang});break}}
  bTrees(RG,seedOf(sd,'trees'),town,hill,{cx,cy,gr},road)}
-SCF.village=(RG,sd,am,o)=>bSettle(RG,sd,am,0,o==='hill');SCF.town=(RG,sd,am,o)=>bSettle(RG,sd,am,1,o==='hill');
 // Hillside ground for a settlement: the land climbs across the map, or up to a crown, in terraces. A town's are 10 ft
 // (20 ft for a higher-level party) behind sheer edges; a village's are 5 ft banks with one taller scarp somewhere.
 function bTerrace(RG,sd,town){let q=0;const r=()=>hash(sd,q++,4851),{e,t}=S,L=LAY,crown=town&&r()<.45,an=r()*6.283,dx=Math.cos(an),dy=Math.sin(an),
@@ -294,16 +293,17 @@ function bTerrace(RG,sd,town){let q=0;const r=()=>hash(sd,q++,4851),{e,t}=S,L=LA
  despeckle(2)}
 // Trees that belong to the place: a great tree on the green, fruit trees and the odd oak in back yards, a small orchard
 // by a farm, trees along village lanes and a few in a town, and trees and bushes along terrace edges.
-function bTrees(RG,sd,town,hill,sq,road){let q=0;const r=()=>hash(sd,q++,4901),{e,t}=S,inZ=(x,y)=>zd(x,y)<(town?1:1.1),SS=new Set(ST.map(s=>s.y*W+s.x)),
+function bTrees(RG,sd,town,hill,sq,road,av){let q=0;const r=()=>hash(sd,q++,4901),{e,t}=S,inZ=(x,y)=>zd(x,y)<(town?1:1.1),SS=new Set(ST.map(s=>s.y*W+s.x)),
   fr=(x,y,R,onRoad)=>{const X=Math.floor(x),Y=Math.floor(y);if(X<1||Y<1||X>=W-1||Y>=H-1||!inReg(X,Y))return false;const i=Y*W+X;
-   if(t[i]>=3||S.f[i]||(!onRoad&&(S.c[i]&48)))return false;
+   if(t[i]>=3||S.f[i]||(onRoad!==1&&(S.c[i]&48))||(av&&!onRoad&&av[i]===1))return false;
+   for(const [a,b] of D)if(Math.abs(e[i+a+b*W]-e[i])>=CLF)return false;
    for(let yy=Y-1;yy<=Y+1;yy++)for(let xx=X-1;xx<=X+1;xx++){const j=yy*W+xx;if(SS.has(j))return false;if(!onRoad&&(S.c[j]&32)&&Math.hypot(Math.max(xx-x,0,x-xx-1),Math.max(yy-y,0,y-yy-1))<.45)return false}
    for(const b of BL){const ddx=Math.max(b.x0-x,0,x-b.x1-1),ddy=Math.max(b.y0-y,0,y-b.y1-1);if(Math.hypot(ddx,ddy)<R*.6+.35)return false}
    for(const p of PR){if(p.bid)continue;if(Math.abs(p.x-x)>6||Math.abs(p.y-y)>6)continue;if(Math.hypot(p.x-x,p.y-y)<(R+propR(p))*(p.t==='t'?.8:.9)+.1)return false}
    return true},
-  put=(x,y,s,ty,onRoad)=>{ty=ty||'t';if(!fr(x,y,propR({t:ty,s}),onRoad))return false;PR.push({x,y,t:ty,s,sd:(r()*1e6)|0,g:1,o:1});return true};
+  put=(x,y,s,ty,onRoad)=>{ty=ty||'t';if(!fr(x,y,propR({t:ty,s}),onRoad))return false;PR.push({x,y,t:ty,s,sd:(r()*1e6)|0,g:1,o:1});if(onRoad===1)S.c[(y|0)*W+(x|0)]&=~32;return true};
  // the green's great tree, or plane trees at the corners of the market square
- if(sq&&!town&&r()<.8)for(let k=0;k<14;k++){const a=r()*6.283,d=sq.gr*(.45+.3*r());if(put(sq.cx+.5+Math.cos(a)*d,sq.cy+.5+Math.sin(a)*d,1.7+.5*r()))break}
+ if(sq&&!town&&r()<.8)for(let k=0;k<14;k++){const a=r()*6.283,d=sq.gr*(.45+.3*r());if(put(sq.cx+.5+Math.cos(a)*d,sq.cy+.5+Math.sin(a)*d,1.7+.5*r(),'t',2))break}
  if(sq&&town)for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]])if(r()<.4)put(sq.cx+.5+sx*(sq.gr-.6),sq.cy+.5+sy*(sq.gr-.6),1.05+.3*r(),'t',1);
  // yards: behind and beside the houses
  for(const b of BL){if(!b.g||!inReg(b.x0,b.y0))continue;const w=b.x1-b.x0+1,h=b.y1-b.y0+1;let n=town?(r()<.45?1:0):(r()<.8?1+(r()<.4?1:0):0);
@@ -322,5 +322,5 @@ function bTrees(RG,sd,town,hill,sq,road){let q=0;const r=()=>hash(sd,q++,4901),{
 
 // ----- Furniture props: inked and lit like the camp props; a two-letter type starting with F -----
 const isFurn=p=>p.t.length===2&&p.t[0]==='F',
- furnR=p=>{const L=p.L||1;return p.s*({Fb:.9,Fr:Math.max(L,p.D||1.6)*.5,Fc:.25,Fx:.33,Fo:.3,Fq:.35,Fw:.45,Fd:.4,Fm:.42}[p.t]||Math.max(.35,L*.5))},
- furnE=p=>{const L=p.L||1;return Math.hypot(L/2+.4,p.t==='Fb'?1:p.t==='Fr'?(p.D||1.6)/2+.1:.65)+.1};
+ furnR=p=>{const L=p.L||1;return p.s*({Fb:.9,Fr:Math.max(L,p.D||1.6)*.5,Fc:.25,Fx:.33,Fo:.3,Fq:.35,Fw:.45,Fd:.4,Fm:.42,Fl:.3,Fj:.75,Fi:.9}[p.t]||Math.max(.35,L*.5))},
+ furnE=p=>{const L=p.L||1;return p.t==='Fj'?L+.9:Math.hypot(L/2+.4,p.t==='Fb'?1:p.t==='Fr'?(p.D||1.6)/2+.1:.65)+.1};

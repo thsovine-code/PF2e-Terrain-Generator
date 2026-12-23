@@ -110,7 +110,7 @@ const SC2={swamp:[['hills',18,1],['lake',6,5],['rivr',10,2],['mud',8,0],['outpos
  canyon:[['plat',16,2],['rav',14,3],['bridge',0,0],['prp',10,4],['scat',8,3],...TAIL('dry',2)],
  ruins:[['hills',16,1],['ruins',0,3],['outposts',0,3,'wall'],['prp',10,5],['scat',8,2],...TAIL('ruin')],
  quarry:[['hills',14,2],['quarry',0,3],['outposts',0,3,'rocks'],['scat',8,4],['prp',10,3],...TAIL('rock')],
- cross:[['hills',20,1],['cross',0,2],['hedges',0,3],['prp',9,6],...TAIL('open',0)],
+ cross:[['hills',20,1],['cross',0,2],...LTAIL('cross')],
  camp:[['hills',18,1],['camp',0,4],['outposts',0,3,'knoll'],['woods',0,7],['scat',10,1],...TAIL('wood')],
  hill:[['hills',20,2],['hill',0,3],['hedges',0,4],['outposts',0,3,'wall'],['prp',12,3],['scat',10,1],...TAIL('open')],
  bones:[['hills',22,2],['bones',0,4],['ridge',0,0],['outposts',0,3,'mesa'],['scat',8,2],['prp',12,2],...TAIL('dry')],
@@ -122,14 +122,14 @@ const SC2={swamp:[['hills',18,1],['lake',6,5],['rivr',10,2],['mud',8,0],['outpos
  grave:[['hills',18,1],['grave',0,3],['outposts',0,3,'wall'],['prp',11,4],['scat',10,1],...TAIL('ruin')],
  cove:[['cove',0,3],['prp',11,4],['scat',9,2],...TAIL('open',2)],
  farm:[['hills',22,1],['farm',0,3],['prp',10,5],['scat',10,1],...TAIL('open')],
- village:[['hills',22,1],['village',0,3],['hedges',0,2],['prp',10,5],['scat',10,1],...TAIL('open',0)],
- town:[['hills',28,1],['town',0,3],['prp',12,2],['scat',12,1],...TAIL('open',0)],
- hvillage:[['village',0,3,'hill'],['hedges',0,2],['prp',10,5],['scat',10,1],...TAIL('open',0)],
- htown:[['town',0,3,'hill'],['prp',12,2],['scat',12,1],...TAIL('open',0)],
+ village:[['hills',22,1],['village',0,3],...LTAIL('farm')],
+ town:[['hills',28,1],['town',0,3],...LTAIL('farm')],
+ hvillage:[['village',0,3,'hill'],...LTAIL('farm')],
+ htown:[['town',0,3,'hill'],...LTAIL('farm')],
  cliff:[['cliff',0,3],['prp',7,2],['scat',8,1],...TAIL('rock',0)],
  seafort:[['seafort',0,3],...LTAIL('shore')],
  pfort:[['hills',16,2],['pfort',0,3],...LTAIL('rock')],
- harbour:[['harbour',0,3],['prp',8,2],...TAIL('open',0)],
+ harbour:[['harbour',0,3],...LTAIL('shore')],
  oasis:[['hills',20,1],['oasis',0,3],['scat',12,1],...TAIL('dry')],
  frozen:[['hills',18,1],['frozen',0,3],['scat',10,1],...TAIL('snow',2)],
  chasm:[['hills',18,1],['chasm',0,3],['prp',11,3],['scat',9,2],...TAIL('rock',2)],
@@ -195,7 +195,7 @@ function house(x0,y0,x1,y1,o){const sd=o.sd|0,mat=o.mat||1,im=o.imat||mat,w=x1-x
   edge=(x,y,s)=>s===0?['h',x,y]:s===2?['h',x,y+1]:s===3?['v',x,y]:['v',x+1,y],getE=([k,x,y])=>k==='h'?(okH(x,y)?S.hw[hK_(x,y)]:0):(okV(x,y)?S.vw[vK_(x,y)]:0),
   putE=([k,x,y],v)=>k==='h'?setH(x,y,v):setV(x,y,v),DX=[0,1,0,-1],DY=[-1,0,1,0],hinge=s=>(r()<.5?8:0)|((s===0||s===3)?16:0);
  // cut corners
- if(o.cut&&w>=6&&h>=5&&r()<o.cut){const s=Math.floor(r()*4),tb=s===0||s===2,along=tb?w:h,deep=tb?h:w;
+ if(o.cut&&w>=6&&h>=5&&r()<o.cut){const s4=Math.floor(r()*4),s=o.cs!=null?o.cs:s4,tb=s===0||s===2,along=tb?w:h,deep=tb?h:w;
   if(along>=6&&deep>=5){const two=along>=9&&r()<.4,dp=2+Math.floor(r()*(deep-4)),ln=two?2+Math.floor(r()*((along-3)/2-1.5)):2+Math.floor(r()*(along-4)),ends=two?[0,1]:[r()<.5?0:1];
    for(const en of ends)for(let a0=0;a0<ln;a0++)for(let d=0;d<dp;d++){const a=en?along-1-a0:a0,x=s===0||s===2?x0+a:s===3?x0+d:x1-d,y=s===3||s===1?y0+a:s===0?y0+d:y1-d;
     m[(y-y0)*w+x-x0]=0;if(o.out&&x>=0&&y>=0&&x<W&&y<H)o.out(y*W+x)}}}
@@ -250,20 +250,6 @@ SCF.quarry=(RG0,sd,am)=>{const RG=coreBox(RG0,1.7),cx=(RG[0]+RG[2]+1)/2+(hash(1,
  for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y))continue;const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry,d=Math.hypot(dx,dy)*(1+.12*Math.sin(Math.atan2(dy,dx)*3+sd));if(d>=1)continue;
   let eh=base-2*Math.min(K,Math.floor((1-d)*(K+1)));const al=Math.atan2(dy,dx),da=Math.abs(Math.atan2(Math.sin(al-ang),Math.cos(al-ang)));if(da<.2)eh=base-Math.round((1-d)*K*2);
   S.e[i]=cl(eh,-8,24);S.t[i]=d<.45?2:1;S.r[i]=0;S.g[i]&=~71}};
-SCF.cross=(RG,sd,am)=>{const cx=(RG[0]+RG[2]+1)>>1,cy=(RG[1]+RG[3]+1)>>1,road=(x,y)=>Math.abs(y+.5-(cy+Math.sin(x/5+sd)*1.2))<1.3||Math.abs(x+.5-(cx+Math.sin(y/5+sd+3)*1.2))<1.3;
- for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y))continue;const d=Math.hypot(x+.5-cx,y+.5-cy);if(d<3.2){S.t[i]=2;S.e[i]=0;S.c[i]|=32}else if(road(x,y)){S.t[i]=1;S.e[i]=0;S.c[i]|=32}}
- const q=[[-1,-1],[1,-1],[-1,1],[1,1]];for(let k=0;k<Math.min(4,am+2);k++){const [sx,sy]=q[k],big=hash(k,5,sd)<.4,bw=(big?6:3)+Math.floor(hash(k,1,sd)*(big?2:3)),bh=(big?5:3)+Math.floor(hash(k,2,sd)*2),x0=cx+(sx>0?4:-4-bw)+Math.round((hash(k,3,sd)-.5)*3),y0=cy+(sy>0?3:-3-bh)+Math.round((hash(k,4,sd)-.5)*2),x1=x0+bw-1,y1=y0+bh-1;
-  if(x0<RG[0]+1||y0<RG[1]+1||x1+1>RG[2]||y1+1>RG[3])continue;
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*W+x;if(S.l[i]||!inReg(x,y))continue;S.e[i]=0;S.t[i]=1;S.r[i]=0}
-  const hs=bAddG({k:big?'house':'cottage',x0,y0,x1,y1,door:sx>0?3:1,sd:(hash(k,12,sd)*1e6)|0});GEN.keep=GEN.keep||[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)GEN.keep.push(y*W+x);
-  if(hs.out)footpath(hs.out[0],hs.out[1],RG,sd+k*13);
-  // most houses have a garden plot behind them (away from the crossroads): a crop or a dug vegetable bed inside a picket
-  // fence, or a post-and-rail one, with a gap to get in
-  if(hash(k,7,sd)<.75){const gw=3+Math.floor(hash(k,8,sd)*2),gx0=sx>0?x1+1:x0-gw,gx1=gx0+gw-1;let ok=gx0>=RG[0]+1&&gx1<=RG[2]-1;
-   for(let y=y0;y<=y1&&ok;y++)for(let x=gx0;x<=gx1;x++){const i=y*W+x;if(S.l[i]||(S.c[i]&32)||S.f[i]||S.t[i]>=3||!inReg(x,y)){ok=false;break}}
-   if(ok){const crop=hash(k,9,sd)<.6,fv=hash(k,10,sd)<.65?129:130,far=sx>0?gx1+1:gx0,gap=y0+Math.floor(hash(k,11,sd)*(y1-y0+1));
-    for(let y=y0;y<=y1;y++)for(let x=gx0;x<=gx1;x++){const i=y*W+x;S.e[i]=0;S.r[i]=0;if(crop)S.r[i]=11;else{S.t[i]=1;if(hash(x,y,sd+12)<.35)PR.push({x:x+.3+.4*hash(x,y,sd+13),y:y+.3+.4*hash(x,y,sd+14),t:'b',s:.45+.2*hash(x,y,sd+15),sd:(hash(x,y,sd+16)*1e6)|0,g:1,o:1})}GEN.keep.push(i)}
-    for(let x=gx0;x<=gx1;x++){genHW(x,y0,fv);genHW(x,y1+1,fv)}for(let y=y0;y<=y1;y++)if(y!==gap)genVW(far,y,fv)}}}};
 // A worn footpath (trail squares) from a house door to the nearest road, wandering a little; it never crosses a floor.
 function footpath(sx,sy,RG,sd){if(sx<RG[0]||sy<RG[1]||sx>RG[2]||sy>RG[3])return;const N=W*H,D_=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),done=new Uint8Array(N),s0=sy*W+sx;
  if(S.f[s0]||S.c[s0]&32)return;D_[s0]=0;const open=[s0];let goal=-1;

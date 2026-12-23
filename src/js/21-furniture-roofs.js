@@ -56,6 +56,15 @@ function furnArt(c,p,z,ox,oy,lx,ly,lk){const a=p.a||0,s=p.s,ca=Math.cos(a),sa=Ma
   c.strokeStyle=mixX('#b59d6c','#000000',.4);c.lineWidth=ow*.7;ln(x-.03,y-R*.4,x+.04,y-R*.2)}}
  else if(t==='Fm'){const P=rr(-.42,-.12,.84,.14,.02);shadow(P);body(P,dk,.02);c.strokeStyle='#7d7a75';c.lineWidth=.035;for(let k=0;k<4;k++){const x=-.32+k*.21;ln(x,-.18,x+(rg(k)-.5)*.06,.12)}
   c.lineWidth=ow;dot(-.22,.17,.11,'#8b3a2e');c.strokeStyle=ink;c.stroke();dot(.2,.17,.11,'#3e5a7a');c.stroke()}
+ else if(t==='Fl'){// a length of tramway: sleepers and two rails
+  const n=Math.max(1,Math.round(L/.42));c.strokeStyle=litC(dk,-.05,lk);c.lineWidth=.12;c.lineCap='butt';for(let k=0;k<n;k++){const x=-L/2+(k+.5)*L/n;ln(x,-.34+rg(k)*.05,x+(rg(k+9)-.5)*.05,.34-rg(k+5)*.05)}
+  for(const y of [-.21,.21]){c.strokeStyle=shc;c.lineWidth=.1;ln(-L/2-Ly*0,y+.03,L/2,y+.03);c.strokeStyle='#5d5a57';c.lineWidth=.07;ln(-L/2,y,L/2,y);c.strokeStyle='#9a958c';c.lineWidth=.022;ln(-L/2,y-.015,L/2,y-.015)}}
+ else if(t==='Fj'){// a treadwheel crane: a framed post and wheel, its arm out along +x, a load on the rope
+  const J=rr(-.2,-.09,L+.1,.18,.03);c.save();c.translate(-Lx*.3,-Ly*.3);c.fillStyle=shc;c.fill(J);c.restore();const B=rr(-.72,-.6,1.2,1.2,.05);shadow(B,.16);body(B,wd,.05);c.strokeStyle=dk;c.lineWidth=.05;for(const y of [-.3,0,.3])ln(-.7,y,.46,y);
+  const Wh=rr(-.6,-.5,.5,1,.06);shadow(Wh,.12);body(Wh,mixX(wd,'#c9a56b',.35),.05);c.lineWidth=.035;for(let k=1;k<8;k++)ln(-.6,-.5+k*.125,-.1,-.5+k*.125);
+  body(J,dk,.03);c.strokeStyle=ink;c.lineWidth=ow;ln(.05,-.5,L*.5,-.05);ln(.05,.5,L*.5,.05);c.lineWidth=.03;c.strokeStyle='#cdbb92';ln(.1,0,L-.1,0);const X=rr(L-.34,-.27,.54,.54,.03);c.save();c.translate(-Lx*.35,-Ly*.35);c.fillStyle=shc;c.fill(X);c.restore();body(X,mixX(wd,'#b58a55',.5),.05);c.strokeStyle='#cdbb92';c.lineWidth=.03;ln(L-.34,0,L+.2,0);ln(L-.07,-.27,L-.07,.27)}
+ else if(t==='Fi'){// a water wheel seen from above, turning along x, its axle in to the mill on -y
+  const A=rr(-.07,-.75,.14,.8,.02);body(A,dk,.02);const P=rr(-L/2,-.3,L,.6,.05);shadow(P,.12);body(P,mixX(wd,'#5e6b58',.25),.05);c.strokeStyle=dk;c.lineWidth=.05;const n=Math.round(L/.24);for(let k=1;k<n;k++){const x=L/2*Math.sin((k/n-.5)*Math.PI);ln(x,-.29,x,.29)}c.strokeStyle=ink;c.lineWidth=ow;ln(-L/2,-.2,L/2,-.2);ln(-L/2,.2,L/2,.2)}
  c.restore()}
 function furnProps(c,z,ox,oy,list,lx,ly,lk,zq){if(!list.length)return;list.sort((a,b)=>(a.t==='Fr'?0:1)-(b.t==='Fr'?0:1)||a.y-b.y);
  for(const p of list){const E=furnE(p)*p.s*z+3,n=Math.ceil(2*E*zq/z);if(!zq||n>1024){furnArt(c,p,z,ox,oy,lx,ly,lk);continue}

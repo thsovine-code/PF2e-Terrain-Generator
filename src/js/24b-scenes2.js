@@ -52,29 +52,3 @@ SCF.cliff=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,701),
 // Harbour: a stone quay along the sea (a retaining wall down to the water), timber piers running out with boats tied
 // alongside, cargo stacked on the quay, a road behind it, a row of warehouses (with a tavern or a shop among them) facing
 // the water, alleys between them, and a road inland.
-SCF.harbour=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,721),F=sFrame(RG,hash(sd,97,721)<.5?1:-1),{U0,U1,V0,V1,Vn,ix,inR,xy,wOf,vOf,P}=F;GEN.keep=GEN.keep||[];
- const put=o=>sPut(r,o),sh=Math.max(6,Math.round(Vn*.3)),qd=3,rd=3,bd=7,wa=sh+qd+rd,qe=2;L.a0=F.ang;
- for(let u=U0;u<=U1;u++)for(let v=V0;v<=V1;v++){const i=ix(u,v);if(S.l[i]||!inR(u,v))continue;const w=wOf(v);S.r[i]=0;
-  if(w<sh){t[i]=3;e[i]=w<sh-8?-3:w<sh-3?-2:-1}
-  else if(w<sh+qd){t[i]=2;e[i]=qe;if(w===sh)S.c[i]|=64;GEN.keep.push(i)}
-  else if(w<wa+bd+2){t[i]=vn(u*.3,v*.3,sd+722)>.6?1:0;e[i]=qe;GEN.keep.push(i)}
-  else{t[i]=0;e[i]=cl(qe+Math.round(fbm(u/14,v/14,sd+723)*3*sm(0,8,w-wa-bd-2)),-8,24)}}
- // piers: two squares wide, out over the water, boats along them, a few crates at the end
- const np=2+(am>3?1:0),piers=[];
- for(let k=0;k<np;k++){const pu=Math.round(U0+(U1-U0)*(k+1)/(np+1)+(r()-.5)*4),pl=6+Math.floor(r()*5);piers.push(pu);
-  for(let w=sh-1;w>=sh-pl;w--)for(const uu of [pu,pu+1]){if(w<0||uu<U0||uu>U1)continue;const i=ix(uu,vOf(w));if(S.l[i]||t[i]!==3)continue;t[i]=1;e[i]=qe;S.f[i]=1;GEN.keep.push(i)}
-  for(let j=0;j<2;j++){const p=P(pu+(j?2.75:-.75),sh-1.6-r()*(pl-2));if(sFree(p.x,p.y,.9))put({...p,t:'A',s:.9,a:F.ang+(r()-.5)*.2})}
-  if(r()<.7){const p=P(pu+.5+r(),sh-pl+.6);put({...p,t:r()<.5?'X':'B',s:.8,a:r()*6.283})}}
- // the quay road (a shape), then the warehouses behind it, alleys between
- markRoute(sLine(F,()=>sh+qd+1),32);
- const alleys=[];let u=U0+1+Math.floor(r()*3);
- while(u+7<=U1-1){const len=Math.min(U1-1-u+1,8+Math.floor(r()*4)),k=r()<.22?(r()<.5?'tavern':'shop'):'store',[x0,y0,x1,y1]=F.rect(u,u+len-1,wa,wa+bd-1);
-  if(x0>=0&&y0>=0&&x1<W&&y1<H)bAddG({k,x0,y0,x1,y1,door:(F.dw+2)%4,sd:(r()*1e6)|0});u+=len;const ag=2+Math.floor(r()*2);alleys.push(u+(ag>>1));u+=ag}
- // cargo on the quay: crates, barrels and a cart, kept off the pier heads
- for(let k=0,tr=0;k<3+am&&tr<80;tr++){const uu=U0+2+r()*(U1-U0-4);if(piers.some(pu=>Math.abs(uu-pu-1)<3))continue;
-  if(r()<.25){const p=P(uu,sh+qd-.9),o={...p,t:'C',s:.85,a:F.ang+Math.PI/2+(r()-.5)*.3};if(sFree(o.x,o.y,propR(o)+.2)){put(o);k++}continue}
-  // a pile: crates and barrels in a huddle, a few squares across
-  let n=0;for(let j=0;j<3+Math.floor(r()*4);j++){const p=P(uu+(r()-.5)*2.6,sh+.7+r()*(qd-1.4)),ty=r()<.6?'X':'B',o={...p,t:ty,s:.8+.15*r(),a:r()*6.283};if(sFree(o.x,o.y,propR(o)*.9)){put(o);n++}}if(n)k++}
- // a road inland from an alley, round the buildings
- if(alleys.length){const au=alleys[Math.floor(r()*alleys.length)],[x,y]=xy(au,vOf(wa+1)),avoid=new Uint8Array(W*H);for(const b of BL)for(let yy=b.y0;yy<=b.y1;yy++)for(let xx=b.x0;xx<=b.x1;xx++)avoid[yy*W+xx]=1;
-  if(x>=0&&y>=0&&x<W&&y<H)markRoute(route(y*W+x,i=>wOf(F.hz?i/W|0:i%W)>=Vn-2,sd+724,avoid),32)}};

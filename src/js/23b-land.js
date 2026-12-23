@@ -7,7 +7,7 @@
 // too much bare ground gets something that fits the spot: gorse, a meadow left uncut, stones below a crag, a hedge or a
 // cart by the road, saplings by a wood, reeds by water.
 //   crag, wood, field: how many, at Standard on an 80x60 map; clear: how far trees keep from the main feature
-const LSET={open:{crag:2,wood:3,field:2,croft:.7,clear:7,tree:'t',mead:.3},rock:{crag:4,wood:2,field:0,croft:0,clear:6,tree:'t',mead:.2},shore:{crag:1,wood:2,field:1,croft:.6,clear:6,tree:'t',mead:.3}};
+const LSET={farm:{crag:.7,wood:2.4,field:3.4,croft:.3,clear:4,tree:'t',mead:.35},cross:{crag:1.8,wood:2.4,field:3.4,croft:.3,clear:4,tree:'t',mead:.35},open:{crag:2,wood:3,field:2,croft:.7,clear:7,tree:'t',mead:.3},rock:{crag:4,wood:2,field:0,croft:0,clear:6,tree:'t',mead:.2},shore:{crag:1,wood:2,field:1,croft:.6,clear:6,tree:'t',mead:.3}};
 // Which squares a figure could take cover on or beside: solid props, tall plants, walls and the foot of a drop.
 function covMask(){const N=W*H,s=new Uint8Array(N),o=new Uint8Array(N),{e,t,r}=S;for(const p of PR){if(p.t==='O'||p.t==='h'||(p.t[0]==='F'&&p.t.length===2)||(p.t==='r'&&p.s<.5))continue;const x=p.x|0,y=p.y|0;if(x>=0&&y>=0&&x<W&&y<H)s[y*W+x]=1}
  for(let i=0;i<N;i++){const x=i%W,y=i/W|0,c=r[i];if(c===2||c===4||c===7||c===11||t[i]===4||S.hw[i]||S.vw[y*(W+1)+x])s[i]=1;else for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&e[Y*W+X]-e[i]>=CLF){s[i]=1;break}}}
