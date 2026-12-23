@@ -2,7 +2,7 @@
 // Tents, carts, crates, barrels and fire pits for camps; giant ribcages, monster skulls and scattered bones for boneyards.
 // Inked vectors in the map's style, shaded from the sun direction, rotated by p.a (radians), casting shadows like other props.
 const CAMP='TCXBFRKOGYWVEANQ',isCamp=p=>p.t.length===1&&CAMP.indexOf(p.t)>=0,
- campR=p=>p.s*(p.t==='Q'?[.42,1,.65][p.v|0]||.42:{T:1.5,C:1.3,X:.38,B:.3,F:.55,R:2.4,K:1.3,O:.45,G:.35,Y:.5,W:3.2,V:1.1,E:.55,A:1.15,N:.32}[p.t]||.4),
+ campR=p=>p.s*(p.t==='Q'?[.42,1,.65,.4,1][p.v|0]||.42:{T:1.5,C:1.3,X:.38,B:.3,F:.55,R:2.4,K:1.3,O:.45,G:.35,Y:.5,W:3.2,V:1.1,E:.55,A:1.15,N:.32}[p.t]||.4),
  BONE=['#ebe2cb','#c2b190'],
  litC=(col,f,lk)=>f>0?mixH(col,'#fff8e6',Math.min(.5,f*(.12+.3*lk))):mixH(col,'#000000',Math.min(.5,-f*(.1+.28*lk)));
 // Ribs of a giant ribcage in the prop's own frame (spine along y, head toward -y): [x0,y0,cx,cy,x1,y1,w0,w1] each.
@@ -188,6 +188,11 @@ function campArt(c,p,z,ox,oy,lx,ly,lk){const a=p.a||0,ca=Math.cos(a),sa=Math.sin
   c.beginPath();c.rect(-s0,-s0,2*s0,2*s0);c.lineWidth=ow*1.5;c.strokeStyle=ink;c.stroke();
   c.beginPath();c.arc(0,0,.07,0,7);c.fillStyle=litC(st,.5,lk);c.fill();c.lineWidth=ow;c.stroke();
   if(win){c.globalAlpha=.7;c.fillStyle='#ffffff';poly([[-s0*.8,-s0*.8],[s0*.8,-s0*.8],[s0*.8,s0*.8],[-s0*.8,s0*.8]]);c.fill();c.globalAlpha=1}}
+ else if(t==='Q'&&p.v>2){// a column: 3 what stands of it, from above; 4 fallen along y, its drums a little apart
+  const st=mixX('#cfc7b4',(PC[T.kind]||PC.m).rk[0],.35),lit=litC(win?'#eef1f4':st,.4,lk),dk=litC(st,-.35,lk);
+  if(p.v===3){c.beginPath();c.rect(-.36,-.36,.72,.72);c.fillStyle=dk;c.fill();c.lineWidth=ow*1.4;c.strokeStyle=ink;c.stroke();const F=new Path2D();F.arc(0,0,.29,0,6.3);shapeLit(F,dk,lit,-.05);c.lineWidth=ow*1.6;c.stroke(F);
+   c.lineWidth=ow*.6;c.strokeStyle=mixH(ink,st,.4);for(let j=0;j<10;j++){const a=j*.628;ln(Math.cos(a)*.22,Math.sin(a)*.22,Math.cos(a)*.28,Math.sin(a)*.28)}ln(-.12,-.05,.06,.1)}
+  else{let y=-1.05;for(let j=0;j<4&&y<1;j++){const h=.36+.16*rg(j),x=(rg(j+9)-.5)*.14*(j+1),a=(rg(j+19)-.5)*.16*j;c.save();c.translate(x,y+h/2);c.rotate(a);const F=new Path2D();F.rect(-.26,-h/2,.52,h);shapeLit(F,dk,lit,-.06);c.lineWidth=ow*1.6;c.strokeStyle=ink;c.stroke(F);c.lineWidth=ow*.55;c.strokeStyle=mixH(ink,st,.4);for(const q of [-.13,0,.13])ln(q,-h/2+.03,q,h/2-.03);c.restore();y+=h+.05+.1*rg(j+29)*j}}}
  else if(t==='Q'){// standing stone from above, p.v: 0 standing (a rough slab, its broad faces toward ±y), 1 fallen (lying along y), 2 a flat altar slab
   const v=p.v||0,st=mixX((PC[T.kind]||PC.m).rk[0],'#9c9d98',.72),k=v===1?[.34,1.05]:v===2?[.62,.42]:[.46,.3],n=10,F=new Path2D();
   for(let j=0;j<n;j++){const a=j/n*6.283,f=.84+.28*rg(10+j),x=Math.cos(a)*k[0]*f,y=Math.sin(a)*k[1]*f;j?F.lineTo(x,y):F.moveTo(x,y)}F.closePath();
@@ -223,7 +228,7 @@ function campOcc(p,solid){const a=p.a||0,ca=Math.cos(a),sa=Math.sin(a),s=p.s,t=p
  else if(t==='W')box(-1.3,1.3,-3,2.3,(u,v)=>v<-2.2?1.6:2.2);
  else if(t==='A')box(-.35,.35,-1,1,.5);
  else if(t==='N'){const [x,y]=W2(0,0);solid(x,y,.26*s,2.2)}
- else if(t==='Q'){const v=p.v||0;if(v===0){for(const u of [-.22,0,.22]){const [x,y]=W2(u,0);solid(x,y,.2*s,4)}}else if(v===1)box(-.25,.25,-.9,.9,.7);else box(-.5,.5,-.3,.3,.6)}}
+ else if(t==='Q'){const v=p.v||0;if(v===0){for(const u of [-.22,0,.22]){const [x,y]=W2(u,0);solid(x,y,.2*s,4)}}else if(v===1)box(-.25,.25,-.9,.9,.7);else if(v===3)solid(...W2(0,0),.3*s,3.2);else if(v===4)box(-.2,.2,-.9,.9,.6);else box(-.5,.5,-.3,.3,.6)}}
 // Fire light at dusk and night: a warm pool round each fire pit, drawn after the colour grade so it stays bright.
 function drawGlow(c,z,ox,oy,x0,y0,x1,y1){const t=$('#tod').value;if(t==='d')return;const L=PR.filter(p=>(p.t==='F'||p.t==='N'||p.t==='Fh'||p.t==='Fg')&&p.x>x0-6&&p.x<x1+6&&p.y>y0-6&&p.y<y1+6&&!(p.bid&&bRoofed(p.bid)));if(!L.length)return;const k=t==='n'?1:.6;c.save();c.globalCompositeOperation='screen';
  for(const p of L){const X=ox+p.x*z,Y=oy+p.y*z,R=z*(p.t==='F'?4.5:p.t==='N'?2.2:2.6)*p.s,g=c.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(255,196,120,${.6*k})`);g.addColorStop(.2,`rgba(255,160,80,${.32*k})`);g.addColorStop(.55,`rgba(255,130,60,${.1*k})`);g.addColorStop(1,'rgba(255,120,40,0)');c.fillStyle=g;c.fillRect(X-R,Y-R,2*R,2*R)}

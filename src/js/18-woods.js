@@ -108,20 +108,20 @@ const SC2={swamp:[['hills',18,1],['lake',6,5],['rivr',10,2],['mud',8,0],['outpos
  cave:[['cave',0,4],['lake',9,2],['prp',10,5]],
  mount:[['mount',16,5],['mterr',0,0],['outposts',0,3,'rocks'],['scat',8,5],['prp',10,3],...TAIL('rock')],
  canyon:[['plat',16,2],['rav',14,3],['bridge',0,0],['prp',10,4],['scat',8,3],...TAIL('dry',2)],
- ruins:[['hills',16,1],['ruins',0,3],['outposts',0,3,'wall'],['prp',10,5],['scat',8,2],...TAIL('ruin')],
+ ruins:[['ruins',0,3],...LTAIL('ruin')],
  quarry:[['hills',14,2],['quarry',0,3],['outposts',0,3,'rocks'],['scat',8,4],['prp',10,3],...TAIL('rock')],
  cross:[['hills',20,1],['cross',0,2],...LTAIL('cross')],
- camp:[['hills',18,1],['camp',0,4],['outposts',0,3,'knoll'],['woods',0,7],['scat',10,1],...TAIL('wood')],
+ camp:[['camp',0,4],...LTAIL('camp')],
  hill:[['hills',20,2],['hill',0,3],['hedges',0,4],['outposts',0,3,'wall'],['prp',12,3],['scat',10,1],...TAIL('open')],
  bones:[['hills',22,2],['bones',0,4],['ridge',0,0],['outposts',0,3,'mesa'],['scat',8,2],['prp',12,2],...TAIL('dry')],
  ford:[['hills',16,2],['ford',0,3],['outposts',0,3,'knoll'],['woods',0,4],['scat',10,1],...TAIL('wood',2)],
  pass:[['pass',0,3],...LTAIL('snow')],
  castle:[['hills',22,1],['castle',0,3],...LTAIL('open')],
- fort:[['hills',18,1],['fort',0,3],['outposts',0,3,'knoll'],['prp',10,6],['scat',10,1],...TAIL('wood')],
+ fort:[['fort',0,3],...LTAIL('fort')],
  ambush:[['ambush',0,3],...LTAIL('road')],
  grave:[['hills',18,1],['grave',0,3],['outposts',0,3,'wall'],['prp',11,4],['scat',10,1],...TAIL('ruin')],
  cove:[['cove',0,3],...LTAIL('shore')],
- farm:[['hills',22,1],['farm',0,3],['prp',10,5],['scat',10,1],...TAIL('open')],
+ farm:[['farm',0,3],...LTAIL('fields')],
  village:[['hills',22,1],['village',0,3],...LTAIL('farm')],
  town:[['hills',28,1],['town',0,3],...LTAIL('farm')],
  hvillage:[['village',0,3,'hill'],...LTAIL('farm')],
@@ -239,13 +239,6 @@ function wallFloor(edges,sd){const seen=new Set();
 SCF.woods=woods;
 SCF.bridge=(RG,sd)=>{const w=RG[2]-RG[0]+1;for(let n=0;n<2;n++){const xc=RG[0]+Math.floor(w*(.2+.6*hash(n,3,sd)));for(let x=Math.max(RG[0],xc-1);x<=Math.min(RG[2],xc+1);x++){let y=RG[1];while(y<=RG[3]){if(!(S.g[y*W+x]&4)){y++;continue}const ya=y;while(y<=RG[3]&&(S.g[y*W+x]&4))y++;const yb=y-1,e1=ya>0?S.e[(ya-1)*W+x]:0,e2=yb<H-1?S.e[(yb+1)*W+x]:0,len=yb-ya+1;
   for(let yy=ya;yy<=yb;yy++){const i=yy*W+x;if(S.l[i]||!inReg(x,yy))continue;S.e[i]=Math.round(e1+(e2-e1)*(yy-ya+1)/(len+1));S.t[i]=0;S.g[i]&=~4}}}}};
-SCF.ruins=(RG0,sd,am)=>{const RG=coreBox(RG0,1.6),placed=[],n=am+1;for(let t=0,k=0;t<60&&k<n;t++){const big=hash(t,6,sd)<.35,w=(big?7:4)+Math.floor(hash(t,1,sd)*(big?4:5)),h=(big?5:3)+Math.floor(hash(t,2,sd)*(big?3:4)),x0=RG[0]+2+Math.floor(hash(t,3,sd)*Math.max(1,RG[2]-RG[0]-w-3)),y0=RG[1]+2+Math.floor(hash(t,4,sd)*Math.max(1,RG[3]-RG[1]-h-3)),x1=x0+w-1,y1=y0+h-1;
-  if(x1+2>RG[2]||y1+2>RG[3]||placed.some(p=>x0-2<=p[2]&&x1+2>=p[0]&&y0-2<=p[3]&&y1+2>=p[1]))continue;placed.push([x0,y0,x1,y1]);k++;
-  const door=Math.floor(hash(t,5,sd)*4),mx=(x0+x1)>>1,my=(y0+y1)>>1,e0=S.e[my*W+mx];
-  for(let y=y0-1;y<=y1+1;y++)for(let x=x0-1;x<=x1+1;x++){const i=y*W+x;if(S.l[i]||!inReg(x,y))continue;const inside=x>=x0&&x<=x1&&y>=y0&&y<=y1;S.e[i]=inside?e0+2:e0;if(inside){S.t[i]=2;S.f[i]=2}else if(hash(x,y,sd+t*7+333)<.3){S.f[i]=3}else S.f[i]=0;S.r[i]=0}
-  const hs=house(x0,y0,x1,y1,{door,brk:.22,sd:sd+t,mat:3,cut:.5,rooms:big?2:1,win:.3,out:i=>{S.e[i]=e0;S.t[i]=0;S.f[i]=hash(i,t,sd+334)<.45?3:0}});
-  if(hs.out){const [ox,oy,os]=hs.out;if(ox>=0&&oy>=0&&ox<W&&oy<H){const sto={x:ox,y:oy,d:[2,3,0,1][os]};ST.push(sto);GEN.st.push(sto)}}
-  for(let j=0;j<3;j++)if(hash(t,j+10,sd)<.6)PR.push({x:x0-1+hash(t,j+20,sd)*(w+2),y:y0-1+hash(t,j+30,sd)*(h+2),t:'r',s:.6+hash(t,j+40,sd)*.6,sd:(hash(t,j+50,sd)*1e6)|0,g:1})}};
 SCF.quarry=(RG0,sd,am)=>{const RG=coreBox(RG0,1.7),cx=(RG[0]+RG[2]+1)/2+(hash(1,1,sd)-.5)*(RG[2]-RG[0])*.2,cy=(RG[1]+RG[3]+1)/2+(hash(2,2,sd)-.5)*(RG[3]-RG[1])*.2,rx=Math.max(5,(RG[2]-RG[0]+1)*.26),ry=Math.max(4,(RG[3]-RG[1]+1)*.26),K=Math.max(2,Math.min(4,am)),ang=hash(3,3,sd)*Math.PI*2,base=S.e[cl(cy|0,0,H-1)*W+cl(cx|0,0,W-1)];
  for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y))continue;const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry,d=Math.hypot(dx,dy)*(1+.12*Math.sin(Math.atan2(dy,dx)*3+sd));if(d>=1)continue;
   let eh=base-2*Math.min(K,Math.floor((1-d)*(K+1)));const al=Math.atan2(dy,dx),da=Math.abs(Math.atan2(Math.sin(al-ang),Math.cos(al-ang)));if(da<.2)eh=base-Math.round((1-d)*K*2);

@@ -1,28 +1,4 @@
 // ===== Scenes built on the toolkit =====
-// Bandit camp: a clearing ringed by forest, tents facing a central fire pit, carts with crates and barrels, log seats,
-// a woodpile and a trail out to the map edge.
-SCF.camp=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,481),fx=L.cx+(r()-.5)*2,fy=L.cy+(r()-.5)*2,rc=cl(L.rc*.62,6.5,8.5),base=e[cl(fy|0,0,H-1)*W+cl(fx|0,0,W-1)];GEN.keep=GEN.keep||[];
- for(let y=Math.floor(fy-rc-2);y<=fy+rc+2;y++)for(let x=Math.floor(fx-rc-2);x<=fx+rc+2;x++){if(x<0||y<0||x>=W||y>=H||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;const d=Math.hypot(x+.5-fx,y+.5-fy)/(rc*(.85+.3*vn(x*.3,y*.3,sd+482)));if(d>=1)continue;
-  e[i]=d<.8?base:Math.round(base+(e[i]-base)*(d-.8)/.2);t[i]=d<.24+.14*vn(x*.4,y*.4,sd+483)?1:0;S.r[i]=0;S.c[i]=(S.c[i]&~3)|(d<.75&&hash(x,y,sd+484)<.5?1:0);GEN.keep.push(i)}
- const put=o=>{o.sd=(r()*1e6)|0;o.g=1;o.o=1;PR.push(o);return o},free=(x,y,R)=>!PR.some(p=>p.o&&Math.hypot(p.x-x,p.y-y)<(R+propR(p))*.8);
- put({x:fx,y:fy,t:'F',s:1});
- for(let k=0;k<3;k++){const an=k*2.1+r()*.6,x=fx+Math.cos(an)*1.9,y=fy+Math.sin(an)*1.9,ta=an+Math.PI/2,h=.7;put({x:x-Math.cos(ta)*h,y:y-Math.sin(ta)*h,x1:x+Math.cos(ta)*h,y1:y+Math.sin(ta)*h,t:'l',s:.8})}
- const nT=3+Math.min(3,Math.round(am/2)),a0=r()*6.283;
- for(let k=0;k<nT;k++){const an=a0+k*6.283/nT+(r()-.5)*.35;let d=rc*(.5+.1*r()),x,y;for(let j=0;j<4;j++){x=fx+Math.cos(an)*d;y=fy+Math.sin(an)*d;if(free(x,y,1.5))break;d+=1.2}
-  const s=.9+.25*r(),tent=put({x,y,t:'T',s,a:Math.atan2(-(fx-x),fy-y)+(r()-.5)*.3});
-  if(r()<.6){const u=(r()<.5?-1:1)*(1.45*s+.3),v=(r()-.5)*1.6,X=x+Math.cos(tent.a)*u-Math.sin(tent.a)*v,Y=y+Math.sin(tent.a)*u+Math.cos(tent.a)*v;if(free(X,Y,.4))put({x:X,y:Y,t:r()<.5?'X':'B',s:.9+.2*r(),a:r()*6.283})}}
- const nC=am>2?2:1;for(let k=0;k<nC;k++){const an=a0+(k?Math.floor(nT/2)+.5:.5)*6.283/nT;let d=rc*(.62+.1*r()),x,y;for(let j=0;j<4;j++){x=fx+Math.cos(an)*d;y=fy+Math.sin(an)*d;if(free(x,y,1.3))break;d+=1.2}
-  const cart=put({x,y,t:'C',s:1,a:an+(r()<.5?0:Math.PI)});
-  for(let j=0,n=2+Math.round(r()*2);j<n;j++){const u=(r()<.5?-1:1)*(1.15+.35*r()),v=(r()-.5)*2,X=x+Math.cos(cart.a)*u-Math.sin(cart.a)*v,Y=y+Math.sin(cart.a)*u+Math.cos(cart.a)*v;if(free(X,Y,.35))put({x:X,y:Y,t:r()<.55?'X':'B',s:.85+.3*r(),a:r()*6.283})}}
- // woodpile at the clearing's edge: a stump and a couple of logs
- {const an=a0+r()*6.283,x=fx+Math.cos(an)*rc*.82,y=fy+Math.sin(an)*rc*.82;if(free(x,y,1)){put({x,y,t:'s',s:.9});const b=an+Math.PI/2;for(let j=0;j<2;j++){const ox2=x+Math.cos(an)*(.9+j*.45),oy2=y+Math.sin(an)*(.9+j*.45);put({x:ox2-Math.cos(b)*.8,y:oy2-Math.sin(b)*.8,x1:ox2+Math.cos(b)*.8,y1:oy2+Math.sin(b)*.8,t:'l',s:.75})}}}
- // trail from the map edge in to the fire, round the tents
- const av=propMask('TCXB'),s0=rimCell(RG,L.a0),tp=route(s0,i=>Math.hypot(i%W+.5-fx,(i/W|0)+.5-fy)<2.6,sd+485,av);markRoute(tp,16);
- // Standard and up: barricades across the trail where it leaves the clearing, a gap left to squeeze through
- if(tp&&tierN()>=2){const c2=tp.find(i=>Math.hypot(i%W+.5-fx,(i/W|0)+.5-fy)>rc+1.5);if(c2!==undefined){const x=c2%W+.5,y=(c2/W|0)+.5;stamp('barricade',x,y,sd+486,{dir:Math.atan2(y-fy,x-fx),road:1})}}
- // a close ring of forest round the clearing (the trail and the open lanes cut through it)
- for(let k=0,n=Math.round(rc*rc*3.5);k<n;k++){const an=r()*6.283,d=rc*(1.0+.8*Math.sqrt(r())),x=fx+Math.cos(an)*d,y=fy+Math.sin(an)*d,i=(y|0)*W+(x|0),bush=r()<.25,s=bush?.8+.5*r():.8+.6*r();
-  if(x<0||y<0||x>=W||y>=H||!inReg(x|0,y|0)||t[i]>=3||S.f[i]||(S.c[i]&16))continue;const np={x,y,t:bush?'b':'t',s,sd:(r()*1e6)|0,g:1,w:1},R=propR(np);if(PR.some(p=>Math.hypot(p.x-x,p.y-y)<(R+propR(p))*(p.t==='t'&&!bush?.72:.95)))continue;PR.push(np)}};
 // Monster boneyard: a giant skeleton half sunk in a shallow two-step basin, bones strewn round it, broken ribcages and a lone
 // skull further out as cover.
 SCF.bones=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,491),bx=L.cx+(r()-.5)*3,by=L.cy+(r()-.5)*3,rb=cl(L.rc*.95,7,13),base=e[cl(by|0,0,H-1)*W+cl(bx|0,0,W-1)];
@@ -77,49 +53,6 @@ SCF.causeway=(RG,sd)=>{if(!LAY)return;const an=LAY.a0+Math.PI/2+(hash(sd,1,621)-
 const genHW=(x,y,v)=>{if(x>=0&&x<W&&y>=0&&y<=H&&!S.l[Math.min(y,H-1)*W+x]){S.hw[y*W+x]=v;GEN.hw.push(y*W+x)}},
  genVW=(x,y,v)=>{if(x>=0&&x<=W&&y>=0&&y<H&&!S.l[y*W+Math.min(x,W-1)]){S.vw[y*(W+1)+x]=v;GEN.vw.push(y*(W+1)+x)}},
  rimGoal=RG=>i=>{const x=i%W,y=i/W|0;return x<=RG[0]||y<=RG[1]||x>=RG[2]||y>=RG[3]};
-// Palisade fort: a raised yard behind a timber palisade, a muddy ditch outside it and a cleared killing ground beyond. A double
-// gate faces the road with barricades outside it, watchtowers stand in the corners with stairs up, a longhouse fills the back
-// of the yard, and at Standard and up one wall has been breached: a second, riskier way in.
-SCF.fort=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,571);GEN.keep=GEN.keep||[];
- const hx=Math.round(cl(L.rc*.8,5,9)),hy=Math.round(cl(L.rc*.62,4,7)),cx=Math.round(L.cx),cy=Math.round(L.cy),x0=cx-hx,x1=cx+hx-1,y0=cy-hy,y1=cy+hy-1;
- if(x0<RG[0]+5||y0<RG[1]+5||x1>RG[2]-5||y1>RG[3]-5)return;
- const base=e[cy*W+cx],yd=base+2,put=o=>{o.sd=(r()*1e6)|0;o.g=1;o.o=1;PR.push(o);return o},
-  gs=Math.abs(Math.cos(L.a0))>Math.abs(Math.sin(L.a0))?(Math.cos(L.a0)>0?1:3):(Math.sin(L.a0)>0?2:0),mx=(x0+x1+1)>>1,my=(y0+y1+1)>>1,
-  gdx=[0,1,0,-1][gs],gdy=[-1,0,1,0][gs],gate=[[mx,y0-1],[x1+1,my],[mx,y1+1],[x0-1,my]][gs],lat=gs===0||gs===2?[[-1,0],[0,0]]:[[0,-1],[0,0]],gang=Math.atan2(gdy,gdx);
- // yard 5 ft up, a berm round it, the ditch (5 ft down, mud) and the killing ground, all flattened and kept clear of trees
- for(let y=y0-12;y<=y1+12;y++)for(let x=x0-12;x<=x1+12;x++){if(x<0||y<0||x>=W||y>=H||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;const d=Math.max(x0-x,0,x-x1,y0-y,y-y1),kz=8+2.5*vn(x*.2,y*.2,sd+572);
-  if(d>kz)continue;GEN.keep.push(i);S.r[i]=0;if(t[i]>=3&&d<=4)t[i]=0;
-  if(d===0){e[i]=yd;t[i]=vn(x*.3,y*.3,sd+573)>.58?1:0}else if(d===1){e[i]=base+1;t[i]=0}else if(d<=3){e[i]=base-1;t[i]=1;if(vn(x*.5,y*.5,sd+574)>.35)S.r[i]=3}
-  else e[i]=Math.round(base+(e[i]-base)*sm(4,kz,d))}
- // causeway over the ditch to the gate
- for(let k=0;k<=4;k++)for(const [ox,oy] of lat){const x=gate[0]+ox+gdx*k,y=gate[1]+oy+gdy*k;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(S.l[i])continue;e[i]=k<3?base+1:base;t[i]=1;S.r[i]=0;S.c[i]|=32}
- // palisade with a double gate
- for(let x=x0;x<=x1;x++){genHW(x,y0,2);genHW(x,y1+1,2)}for(let y=y0;y<=y1;y++){genVW(x0,y,2);genVW(x1+1,y,2)}
- if(gs===0){genHW(mx-1,y0,6);genHW(mx,y0,14)}else if(gs===2){genHW(mx-1,y1+1,6);genHW(mx,y1+1,14)}else if(gs===3){genVW(x0,my-1,6);genVW(x0,my,14)}else{genVW(x1+1,my-1,6);genVW(x1+1,my,14)}
- // a breach in another wall, stakes and rubble strewn round it
- if(tierN()>=2){const bs=(gs+1+Math.floor(r()*3))%4,br=[];
-  if(bs===0||bs===2){const y=bs===0?y0:y1+1,bx=cl(mx+Math.round((r()-.5)*hx),x0+2,x1-3);for(const x of [bx,bx+1]){S.hw[y*W+x]=0;br.push([x+.5,y])}}
-  else{const x=bs===3?x0:x1+1,by=cl(my+Math.round((r()-.5)*hy),y0+2,y1-3);for(const y of [by,by+1]){S.vw[y*(W+1)+x]=0;br.push([x,y+.5])}}
-  for(const [x,y] of br){const an=r()*6.283;put({x:x-Math.cos(an)*.7,y:y-Math.sin(an)*.7,x1:x+Math.cos(an)*.7,y1:y+Math.sin(an)*.7,t:'l',s:.55});
-   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=Math.floor(x+dx*.9),Y=Math.floor(y+dy*.9);if(X>=0&&Y>=0&&X<W&&Y<H&&!S.l[Y*W+X]&&hash(X,Y,sd+575)<.6)S.r[Y*W+X]=1}}}
- // corner watchtowers (10 ft above the yard, 20 ft from level 5) with stairs up from the yard
- const tw=Math.min(hgt(4),8);
- for(const [tx,ty,sx,sy] of [[x0,y0,1,1],[x1-1,y0,-1,1],[x0,y1-1,1,-1],[x1-1,y1-1,-1,-1]]){for(let y=ty;y<=ty+1;y++)for(let x=tx;x<=tx+1;x++){const i=y*W+x;if(S.l[i])continue;e[i]=cl(yd+tw,-8,24);S.f[i]=1;t[i]=1;S.r[i]=0}
-  const sto={x:sx>0?tx+2:tx-1,y:ty+(sy>0?1:0),d:sx>0?3:1};ST.push(sto);GEN.st.push(sto)}
- put({x:x0+1,y:y0+1,t:'B',s:.8});
- // longhouse across the back of the yard, door toward the gate, a hearth inside
- const lw=[[x0+3,y1-4,x1-3,y1-2,0],[x0+2,y0+3,x0+4,y1-3,1],[x0+3,y0+2,x1-3,y0+4,2],[x1-4,y0+3,x1-2,y1-3,3]][gs];
- if(lw[2]-lw[0]>=2&&lw[3]-lw[1]>=2){for(let y=lw[1];y<=lw[3];y++)for(let x=lw[0];x<=lw[2];x++){const i=y*W+x;if(S.l[i])continue;t[i]=1;S.f[i]=1;S.r[i]=0}house(lw[0],lw[1],lw[2],lw[3],{door:lw[4],sd:sd+5,mat:2,rooms:1,win:.3});put({x:(lw[0]+lw[2]+1)/2,y:(lw[1]+lw[3]+1)/2,t:'F',s:.7})}
- // stores in the yard, kept off the lane from the gate to the longhouse
- const inL=(x,y)=>x>=lw[0]-1&&x<=lw[2]+2&&y>=lw[1]-1&&y<=lw[3]+2,corner=(x,y)=>Math.min(Math.abs(x-x0),Math.abs(x-x1-1))<2.8&&Math.min(Math.abs(y-y0),Math.abs(y-y1-1))<2.8,
-  lane=(x,y)=>gs===0||gs===2?Math.abs(x-mx)<1.8:Math.abs(y-my)<1.8,free=(x,y,R)=>!inL(x,y)&&!corner(x,y)&&!lane(x,y)&&!PR.some(p=>p.o&&Math.hypot(p.x-x,p.y-y)<(R+propR(p))*.85);
- for(let k=0,tr=0;k<4+am&&tr<120;tr++){const ty='XBXBCT'[Math.floor(r()*6)],o={x:x0+1.2+r()*(x1-x0-1.4),y:y0+1.2+r()*(y1-y0-1.4),t:ty,s:ty==='T'||ty==='C'?.85:.9+.2*r(),a:'TC'.indexOf(ty)>=0?Math.floor(r()*4)*1.571:r()*6.283},R=propR(o);
-  if(o.x-R<x0+.3||o.x+R>x1+.7||o.y-R<y0+.3||o.y+R>y1+.7||!free(o.x,o.y,R))continue;put(o);k++}
- // barricades across the road outside the gate, with a gap to squeeze through
- stamp('barricade',gate[0]+(lat[0][0]?0:.5)+gdx*6.5,gate[1]+(lat[0][1]?0:.5)+gdy*6.5,sd+9,{dir:gang,road:1});
- // the road out, and stumps in the killing ground where the trees were felled
- const s0=(gate[1]+gdy*4)*W+gate[0]+gdx*4;markRoute(route(s0,rimGoal(RG),sd+576),32);
- for(let k=0;k<10+am*2;k++){const an=r()*6.283,x=cx+Math.cos(an)*(hx+4+4*r()),y=cy+Math.sin(an)*(hy+4+4*r()),i=(y|0)*W+(x|0);if(x<0||y<0||x>=W||y>=H||t[i]>=3||(S.c[i]&32))continue;put({x,y,t:'s',s:.7+.3*r()})}};
 // Graveyard: a walled churchyard, two gates joined by a path, rows of headstones (some graves fresh, a few left open), a stone
 // crypt and an obelisk in the middle, dead trees. Dusk and fog by default.
 SCF.grave=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,591);GEN.keep=GEN.keep||[];
@@ -150,43 +83,3 @@ SCF.grave=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,591);
  for(let k=0;k<6+am;k++){const sd2=r(),side=Math.floor(sd2*4),f=r(),x=side<2?x0+f*(x1-x0+1):side===2?x0-.7:x1+1.7,y=side<2?(side===0?y0-.7:y1+1.7):y0+f*(y1-y0+1);put({x,y,t:r()<.3?'h':'b',s:.8+.4*r()})}
  // a lane out from each gate
  for(const sg of [-1,1]){const gx=hzP?(sg<0?x0-3:x1+3):mx,gy=hzP?my:(sg<0?y0-3:y1+3);if(gx<RG[0]||gy<RG[1]||gx>RG[2]||gy>RG[3])continue;markRoute(route(gy*W+gx,rimGoal(RG),sd+594+sg),16)}};
-// Farmstead: a farmyard in the middle (farmhouse, barn with double doors, a well, haystacks, a cart, a muddy paddock) among
-// fields marked out by fences and hedgerows: crops (tall grass), ploughed earth, pasture and orchards. Open ground for
-// archers, with linear cover to move along. A road leads off the map.
-SCF.farm=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,611);GEN.keep=GEN.keep||[];
- const cx=Math.round(L.cx),cy=Math.round(L.cy),fx0=cx-8,fx1=cx+7,fy0=cy-6,fy1=cy+5;if(fx0<RG[0]+3||fy0<RG[1]+3||fx1>RG[2]-3||fy1>RG[3]-3)return;
- const base=e[cy*W+cx],put=o=>{o.sd=(r()*1e6)|0;o.g=1;o.o=1;PR.push(o);return o},inY=(x,y)=>x>=fx0-1&&x<=fx1+1&&y>=fy0-1&&y<=fy1+1;
- // farmland is gentle: flatten it toward the yard's height
- for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y))continue;const z=zd(x+.5,y+.5);if(z>1.05)continue;e[i]=Math.round(base+(e[i]-base)*(.3+.7*sm(.75,1.05,z)));if(t[i]===3&&z<.9)t[i]=0}
- for(let y=fy0;y<=fy1;y++)for(let x=fx0;x<=fx1;x++){const i=y*W+x;if(S.l[i])continue;e[i]=base;t[i]=vn(x*.35,y*.35,sd+612)>.55?1:0;S.r[i]=0;GEN.keep.push(i)}
- const floor=(a,b,c2,d2)=>{for(let y=b;y<=d2;y++)for(let x=a;x<=c2;x++){const i=y*W+x;if(S.l[i])continue;S.f[i]=1;t[i]=1;S.r[i]=0}},fl=r()<.5;
- // farmhouse and barn on opposite sides, the paddock beside the house
- const ha=fl?fx1-6:fx0+1,hb=fy0+1;bAddG({k:'farm',x0:ha,y0:hb,x1:ha+5,y1:hb+3,door:2,sd:sd+1,rooms:1});
- const ba=fl?fx0+1:fx1-8,bb=fy1-5,bdx=fl?ba+8:ba;bAddG({k:'barn',x0:ba,y0:bb,x1:ba+7,y1:bb+5,door:fl?1:3,sd:sd+2});
- const pa=fl?fx0+1:fx1-6,pb=fy0+1;for(let y=pb;y<=pb+3;y++)for(let x=pa;x<=pa+5;x++){const i=y*W+x;if(S.l[i])continue;t[i]=1;S.r[i]=hash(x,y,sd+613)<.75?3:0}
- for(let x=pa;x<=pa+5;x++){genHW(x,pb,130);genHW(x,pb+4,x===pa+2?6:130)}for(let y=pb;y<=pb+3;y++){genVW(pa,y,130);genVW(pa+6,y,130)}
- // well, haystacks by the barn, a cart at its doors, crates by the house
- put({x:cx+.5+(r()-.5)*2,y:cy-.5,t:'E',s:1,a:0});
- for(let k=0;k<2+(am>3?1:0);k++)put({x:(fl?ba-.7:ba+8.7)+(r()-.5)*.3,y:bb+.9+k*1.7+(r()-.5)*.3,t:'Y',s:.85+.2*r()});
- put({x:bdx+(fl?1.7:-1.7),y:bb+3+(r()-.5)*.6,t:'C',s:1,a:r()<.5?0:Math.PI});
- for(let k=0;k<2+Math.round(r()*2);k++)put({x:ha+.6+r()*4,y:hb+4.7+r()*.4,t:r()<.5?'X':'B',s:.85+.2*r(),a:r()*6.283});
- // the road out, and a path from the house door to it
- const ga=L.a0,s0x=Math.round(cx+Math.cos(ga)*9),s0y=Math.round(cy+Math.sin(ga)*7);markRoute(route(cl(s0y,0,H-1)*W+cl(s0x,0,W-1),rimGoal(RG),sd+614),32);
- for(let y=fy0;y<=fy1;y++)for(let x=fx0;x<=fx1;x++){const i=y*W+x;if(S.c[i]&32&&!S.f[i]){S.c[i]&=~32;S.c[i]|=16}}
- // fields: split the farmland into plots
- const FB=[Math.max(RG[0]+2,Math.floor(L.cx-L.rx*.92)),Math.max(RG[1]+2,Math.floor(L.cy-L.ry*.92)),Math.min(RG[2]-2,Math.ceil(L.cx+L.rx*.92)),Math.min(RG[3]-2,Math.ceil(L.cy+L.ry*.92))],leaves=[];
- const split=(a,b,c2,d2,dp)=>{const w=c2-a+1,h=d2-b+1;if((dp>1&&w*h<=70+r()*110)||(w<11&&h<11)||dp>8){leaves.push([a,b,c2,d2]);return}
-  const vt=w>h*1.3?1:h>w*1.3?0:r()<.5;if(vt&&w>=11){const s=a+5+Math.floor(r()*(w-10));split(a,b,s-1,d2,dp+1);split(s,b,c2,d2,dp+1)}else if(!vt&&h>=11){const s=b+5+Math.floor(r()*(h-10));split(a,b,c2,s-1,dp+1);split(a,s,c2,d2,dp+1)}else leaves.push([a,b,c2,d2])};
- split(FB[0],FB[1],FB[2],FB[3],0);
- const okF=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&inReg(x,y)&&!inY(x,y)&&zd(x+.5,y+.5)<.9&&!S.l[y*W+x]&&t[y*W+x]<3;
- for(const [a,b,c2,d2] of leaves){if(a<=fx1+2&&c2>=fx0-2&&b<=fy1+2&&d2>=fy0-2&&(a>=fx0-2&&c2<=fx1+2&&b>=fy0-2&&d2<=fy1+2))continue;const ty=r(),kind=ty<.3?0:ty<.5?1:ty<.8?2:3;let any=0;
-  for(let y=b;y<=d2;y++)for(let x=a;x<=c2;x++){if(!okF(x,y))continue;const i=y*W+x;if(S.c[i]&48)continue;any=1;GEN.keep.push(i);S.r[i]=0;
-   if(kind===0)S.r[i]=11;else if(kind===1)t[i]=1;else if(kind===3&&(x-a)%3===1&&(y-b)%3===1)put({x:x+.5,y:y+.5,t:'t',s:.62+.12*r()})}
-  if(!any)continue;if(kind===2&&r()<.5){const x=a+1+r()*(c2-a-1),y=b+1+r()*(d2-b-1);if(okF(x|0,y|0))put({x,y,t:'Y',s:.9})}
-  // boundary along the plot's top and left edges (and bottom/right at the edge of the farmland): a wooden fence, a dry-stone
-  // wall, a hedge or nothing
-  const bt=r(),edges=[[a,b,c2,b,0],[a,b,a,d2,1]];if(d2>=FB[3]-1)edges.push([a,d2+1,c2,d2+1,0]);if(c2>=FB[2]-1)edges.push([c2+1,b,c2+1,d2,1]);
-  if(bt<.2)continue;for(const [ex0,ey0,ex1,ey1,vt] of edges){let gap=0;
-   for(let k=0;k<=(vt?ey1-ey0:ex1-ex0);k++){const x=vt?ex0:ex0+k,y=vt?ey0+k:ey0,inA=okF(x,y),inB=vt?okF(x-1,y):okF(x,y-1);if(!inA&&!inB)continue;
-    const road=(S.c[y*W+x]&48)||(vt?(x>0&&S.c[y*W+x-1]&48):(y>0&&S.c[(y-1)*W+x]&48));if(road||hash(x,y,sd+615+vt)<.1){gap=1;continue}
-    if(bt<.62){const fv=bt<.45?130:131;if(vt)genVW(x,y,fv);else genHW(x,y,fv)}else if(hash(x,y,sd+616)<.85)put({x:vt?x+(r()-.5)*.2:x+.5,y:vt?y+.5:y+(r()-.5)*.2,t:r()<.07?'t':'b',s:r()<.07?.8:1.1+.3*r()})}}}};

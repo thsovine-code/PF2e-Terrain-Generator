@@ -8,6 +8,8 @@
 // cart by the road, saplings by a wood, reeds by water.
 //   crag, wood, field: how many, at Standard on an 80x60 map; clear: how far trees keep from the main feature
 const LSET={farm:{crag:.7,wood:2.4,field:3.4,croft:.3,clear:4,tree:'t',mead:.35},cross:{crag:1.8,wood:2.4,field:3.4,croft:.3,clear:4,tree:'t',mead:.35},open:{crag:2,wood:3,field:2,croft:.7,clear:7,tree:'t',mead:.3},rock:{crag:4,wood:2,field:0,croft:0,clear:6,tree:'t',mead:.2},shore:{crag:1,wood:2,field:1,croft:.6,clear:6,tree:'t',mead:.3},
+ // places people built (24j, 24k): woods cut back to timber for a fort, forest close round a camp, little of anything by a ruin
+ ruin:{off:1,crag:.9,wood:3.4,field:0,croft:0,clear:4,tree:'t',mead:.4},fields:{off:1,crag:.5,wood:2.6,field:1,croft:0,clear:5,tree:'t',mead:.35},fort:{off:1,crag:1.4,wood:3,field:0,croft:0,clear:9,tree:'t',mead:.35},camp:{off:1,crag:1,wood:5,field:0,croft:0,clear:3,tree:'t',mead:.25},
  snow:{crag:1.6,wood:3.6,field:0,croft:0,clear:4,tree:'t',mead:0,k:'snow'},
  road:{crag:1.2,wood:3,field:1.2,croft:.5,clear:4,tree:'t',mead:.35},
  cliff:{crag:1.2,wood:3,field:0,croft:0,clear:3,tree:'t',mead:.3,k:'rock'},lava:{crag:1.2,wood:2.2,field:0,croft:0,clear:5,tree:'t',mead:0,k:'dry'}};
@@ -44,8 +46,9 @@ function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tie
  if(cs&&cs.wet){const r=R_('banks'),A=cs.apron;for(const i of A){const x=i%W,y=i/W|0;if(t[i]>=3||S.f[i]||S.l[i]||S.r[i]||road[i]||!D.some(([a,b])=>{const X=x+a,Y=y+b;return X>=0&&Y>=0&&X<W&&Y<H&&t[Y*W+X]===3}))continue;const v=vn(x*.17,y*.17,sd+774);if(v>.5)S.r[i]=7;else if(v<.4&&r()<.12&&free(x+.5,y+.5,.6))put(r,{x:x+.5,y:y+.5,t:r()<.35?'t':'b',s:.8+.3*r()})}}
  const dW=distTo(wet);
  // ---- ridges of rock: a steep face on one side and a long slope up the other, all leaning the same way
- const crags=[];{const r=R_('crags'),lean=r()*6.283,n=Math.max(F.crag?1:0,cnt(F.crag,r)),h=cl(hgt(4),2,12);for(let k=0;k<n;k++){const hl=3.2+3.2*r(),fw=1.6+1.2*r(),sl=Math.max(4,h*.62),an=lean+(r()-.5)*.5,ux=Math.cos(an),uy=Math.sin(an);
-   const p=spot(r,(x,y,i)=>dH[i]>fw+sl*.55+1.5&&dR[i]>3.4&&dW[i]>3.5&&!(lips&&lips[i]<hl*.7+2)&&crags.every(c=>Math.hypot(c.x-x,c.y-y)>c.hl+hl+5)&&x-RG[0]>2&&y-RG[1]>2&&RG[2]-x>2&&RG[3]-y>2,(x,y,i)=>r()*6-Math.abs(dH[i]-(k%2?14:9))*.5);if(!p)continue;const [cx,cy]=p,c={x:cx,y:cy,hl,ux,uy,fw,sl,h,c:[]};crags.push(c);
+ // (off: keep them whole, clear of everything the scene laid)
+ const crags=[],dk=F.off?distTo(km):null;{const r=R_('crags'),lean=r()*6.283,n=Math.max(F.crag?1:0,cnt(F.crag,r)),h=cl(hgt(4),2,12);for(let k=0;k<n;k++){const hl=3.2+3.2*r(),fw=1.6+1.2*r(),sl=Math.max(4,h*.62),an=lean+(r()-.5)*.5,ux=Math.cos(an),uy=Math.sin(an);
+   const p=spot(r,(x,y,i)=>dH[i]>fw+sl*.55+1.5&&dR[i]>3.4&&dW[i]>3.5&&!(lips&&lips[i]<hl*.7+2)&&!(dk&&dk[i]<hl+1.5)&&crags.every(c=>Math.hypot(c.x-x,c.y-y)>c.hl+hl+5)&&x-RG[0]>2&&y-RG[1]>2&&RG[2]-x>2&&RG[3]-y>2,(x,y,i)=>r()*6-Math.abs(dH[i]-(k%2?14:9))*.5);if(!p)continue;const [cx,cy]=p,c={x:cx,y:cy,hl,ux,uy,fw,sl,h,c:[]};crags.push(c);
    // u: out over the face, v: along the ridge
    const ext=Math.ceil(hl+sl+3),bs=[];for(let y=Math.floor(cy-ext);y<=cy+ext;y++)for(let x=Math.floor(cx-ext);x<=cx+ext;x++){const i=at(x,y);if(i<0||bad(i)||t[i]===3)continue;const X=x+.5-cx,Y=y+.5-cy,u=X*ux+Y*uy,v=-X*uy+Y*ux,wb=(vn(x*.35,y*.35,sd+775+k)-.5)*1.5,q=Math.abs(v+wb)/hl;if(q>=1.25||u>fw+wb||u<-sl-fw)continue;
      const end=sm(1.25,.72,q),up=u+wb<-fw?cl(1+(u+wb+fw)/sl,0,1):1,rise=Math.round(h*Math.min(up,end));if(rise>0&&dR[i]>1.5&&dH[i]>1)bs.push([i,rise,u-wb,q])}
