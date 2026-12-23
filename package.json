@@ -4,8 +4,9 @@
   "description": "PF2e tactical battle-map painter and generator, built into one HTML file",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tools/build.mjs && node tests/run.mjs",
+    "test": "node tools/build.mjs && node tests/run.mjs && node tests/tactics.mjs",
     "test:update": "node tools/build.mjs && node tests/run.mjs --update",
+    "test:tactics": "node tools/build.mjs && node tests/tactics.mjs",
     "unbuild": "node tools/unbuild.mjs"
   },
   "devDependencies": {
