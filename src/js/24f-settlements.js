@@ -395,7 +395,8 @@ PLANS.mill=Z=>{const {U,V,k,r}=Z,q=n=>Math.round(n*k),h=Z.hill,Cu=Math.min(U-3,q
  Z.well((sq[0]+sq[2])/2+1,-1.6);Z.green();Z.banks(c,v=>v<vd?pw(v):hw);Z.box=[-Cu+4,-q(12),Cu,q(13)];return{church:!!Z.ch,moot:!!Z.mt,inn:!!inn,mill:!!mill}};
 // A steep hillside with a tunnel in it: the mine yard at its mouth, a tramway out to the tip, a row of company houses.
 // The old workings come out again further along the hill, behind the village.
-PLANS.mine=Z=>{const {U,V,k,r,L}=Z,q=n=>Math.round(n*k),h=Z.hill,Cu=Math.min(U-3,q(29)),Cv=Math.min(V-3,q(20)),v0=-q(1),ua=q(-11+20*r()),dirT=r()<.5?-1:1,ue=ua+dirT*q(19+3*r()),vb=-Math.min(q(16),V-12),vr=u=>vb-1+(vn(u*.09,3,Z.sd+815)-.5)*5+(vn(u*.4,5,Z.sd+816)-.5)*1.6+3*sm(Cu*.75,Cu+8,Math.abs(u))*-1,T=h?cl(hgt(4),3,7):0;
+PLANS.mine=Z=>{const {U,V,k,r,L}=Z,q=n=>Math.round(n*k),h=Z.hill,Cu=Math.min(U-3,q(29)),Cv=Math.min(V-3,q(20)),v0=-q(1),ua=q(-11+20*r()),dirT=r()<.5?-1:1,ue=ua+dirT*q(19+3*r()),vb=-Math.min(q(16),V-12),vr=u=>{const y=vb-1+(vn(u*.09,3,Z.sd+815)-.5)*5+(vn(u*.4,5,Z.sd+816)-.5)*1.6-3*sm(Cu*.75,Cu+8,Math.abs(u));return y+(Math.max(y,vb+.2)-y)*sm(10,6,Math.abs(u-ua-dirT*q(9)))},// (the rock in front of the workings stays thick)
+  T=h?cl(hgt(4),3,7):0;
  stSite(Z,Cu,Cv,'v',-1,h?[v0+q(8),v0-q(6)]:[]);const {e,t}=S,ey=u=>{let g=Z.at(Math.round(u),Math.round(vb+2));return g<0?Z.base:e[g]},e0=ey(ua),e1=ey(ue);
  // the hill itself: solid rock, too steep to climb
  for(let y=Z.RG[1];y<=Z.RG[3];y++)for(let x=Z.RG[0];x<=Z.RG[2];x++){const i=y*W+x;if(S.l[i]||!inReg(x,y))continue;const [u,v]=Z.loc(x+.5,y+.5),d=vr(u)-v;if(d>0){t[i]=4;S.r[i]=0;S.c[i]=0;e[i]=Math.min(24,e0+cl(hgt(5),6,14)+(d>4?2:0));Z.keep(i)}else if(d>-1.7&&vn(x*.4,y*.4,Z.sd+817)>.45)S.r[i]=1}
@@ -410,6 +411,8 @@ PLANS.mine=Z=>{const {U,V,k,r,L}=Z,q=n=>Math.round(n*k),h=Z.hill,Cu=Math.min(U-3
  const yd=[ua-q(8),vb+1,ua+q(8),vb+q(8)];Z.square(...yd,'d',(u,v)=>v>vr(u)+.3&&Math.hypot((u-ua)/(yd[2]-yd[0]),(v-(yd[1]+yd[3])/2)/(yd[3]-yd[1]))<.58);Z.each(...yd,i=>{if(Z.res[i]&&t[i]<3)e[i]=e0});const M=Z.bend(v0,2.2,h?0:.2);Z.mv0=v0;
  Z.street([[ua+1,vb-1],[ua+1,vb+3]],2,'d');Z.street(Z.line(-Cu,Cu),2,'d');Z.street([[ua+2,yd[3]-2],[ua+q(3),M(ua+q(3))]],2,'d');
  Z.street(Z.trek(-Cu,M(-Cu),-1,0,'west'),2,'d');Z.street(Z.trek(Cu,M(Cu),1,0,'east'),2,'d');Z.street([[ue+.5,vb-1],[ue+.5,vb+2],[ue-dirT*2,vb+q(8)],[ue-dirT*q(4),M(ue-dirT*q(4))]],1,'t');
+ // (the miners' path, along the foot of the hill to the old mouth: a way in that no one in the street can see)
+ Z.street(Z.trek(ue+.5,vb+3,dirT,.12,'miners'),1,'t');
  const lu=ua-dirT*q(9+6*r()),lv=v0+q(11+5*r());Z.street([[lu,M(lu)],[lu+1,lv]],2,'d');Z.street(Z.lane(lv,lu+1,lu+dirT*q(24),1.5),2,'d');Z.street([[lu+dirT*q(24),lv],[lu+dirT*q(26),M(lu+dirT*q(26))]],2,'d');Z.street(Z.trek(lu+1,lv,.1,1,'south'),2,'d');
  // the tip: waste run out along a ramp of its own, steep and loose at the sides
  const tu=ua-dirT*q(8),te=ua-dirT*q(18),tv=vb+q(6)+.5,hT=cl(hgt(3),4,7);Z.track([[ua+1,vb-3],[ua+1,vb+3.5],[tu+dirT*2,tv],[te+dirT*1.5,tv]]);

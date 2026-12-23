@@ -126,7 +126,7 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
 
 ## How the maps play
 
-`npm run test:tactics` (`tests/tactics.mjs`) walks each scene on six seeds and scores it: separate ways to the main feature and
+`npm run test:tactics` (`tests/tactics.mjs`) walks each scene on twelve seeds and scores it: separate ways to the main feature and
 what each costs, a way round every chokepoint, high ground that can be reached more than one way, cover along the
 approaches, long sightlines, places to fall back to, walls drawn where they stand, and how alike the seeds are. Scenes
 reworked with layouts must pass the limits at the top of the file; the others must do no worse than they did in v51

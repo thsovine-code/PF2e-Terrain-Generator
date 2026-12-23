@@ -76,14 +76,19 @@ SCF.ford=(RG,sd,am)=>{const Z=wKit(RG,sd,'ford'),kind=layOf('ford'),r=Z.R_('plan
  else{const c=[u0,v0+4*q],a1=-HP-(.44+.22*r()),a2=-HP+(.44+.22*r()),arm=(a,z)=>{const y=(r()-.5)*.5,h=(m,f)=>[c[0]+Math.cos(a+m)*f*q,c[1]+Math.sin(a+m)*f*q*.95];return[Z.rim(...c,a+z*.22-y*.5),h(z*.16+y,27),h(z*.1-y*.7,19),h(0,10)]},w=s=>1.45*q+.3+.4*vn(s*.1,3,sd+660),j=(r()-.5)*10,l=Z.stream([...arm(a1,-1),c,[c[0]+j*.5,c[1]+9*q],[c[0]+j,V*.75],[c[0]+j*1.5,V+7]],w),l2=Z.stream([...arm(a2,1),c],w),sc=l.q(...c)[0],lb=l;
   // below the point the river is the two together
   Z.each((i,u,v)=>{if(l.F.s[i]>sc-1&&Math.abs(l.F.d[i])<w(l.F.s[i])*1.55+.4&&!S.f[i]){t[i]=3;e[i]=-1;S.r[i]=0}});
-  // the point between them, undercut on both sides
-  const kn=[c[0]+(r()-.5)*2,c[1]-9.4*q];Z.blob(...kn,6.6*q,5.6*q,0,661,i=>{if(t[i]<3)e[i]=1+fs},.4);
-  const f1=l.q(c[0]+Math.cos(a1)*17*q,c[1]+Math.sin(a1)*16*q)[0],f2=l2.q(c[0]+Math.cos(a2)*17*q,c[1]+Math.sin(a2)*16*q)[0],p1=l.pt(f1,0),p2=l2.pt(f2,0),in1=[p1[0]+4.5*q,p1[1]-1],in2=[p2[0]-4.5*q,p2[1]-1],bk=[kn[0]+(r()-.5)*3,Math.min(p1[1],p2[1],kn[1]-9*q)-1];
+  const kn=[c[0]+(r()-.5)*2,c[1]-9.4*q];
+  const f1=l.q(c[0]+Math.cos(a1)*20*q,c[1]+Math.sin(a1)*19*q)[0],f2=l2.q(c[0]+Math.cos(a2)*20*q,c[1]+Math.sin(a2)*19*q)[0],p1=l.pt(f1,0),p2=l2.pt(f2,0),in1=[p1[0]+4.5*q,p1[1]-1],in2=[p2[0]-4.5*q,p2[1]-1],bk=[kn[0]+(r()-.5)*3,Math.min(p1[1],p2[1],kn[1]-11*q)-1];
+  // the point between them, undercut on both sides; the road passes behind it on the level
+  const sd1=Math.sign(l.q(...kn)[1]),sd2=Math.sign(l2.q(...kn)[1]),rl=[p1,in1,bk,in2,p2],off=(u,v)=>{let m=99;for(let j=0;j<4;j++){const [x0,y0]=rl[j],dx=rl[j+1][0]-x0,dy=rl[j+1][1]-y0,z=cl(((u-x0)*dx+(v-y0)*dy)/(dx*dx+dy*dy||1),0,1);m=Math.min(m,Math.hypot(u-x0-dx*z,v-y0-dy*z))}return m};
+  Z.blob(...kn,6.6*q,5.6*q,0,661,(i,d,u,v)=>{if(t[i]<3&&Math.sign(l.q(u,v)[1])===sd1&&Math.sign(l2.q(u,v)[1])===sd2&&off(u,v)>3)e[i]=1+fs},.3);
+  const climb=(P,o)=>{for(const i of Z.cut(P,2,o)){const d=1+fs-e[i];if(d>0&&d<fs)e[i]=1+fs-2*Math.round(d/2)}};// in steps of 5 ft: a scramble, not a slope
   Z.bars(l,f1,2.8*q,.34);const B=Z.span(l2,f2,2,1),bo=B?B.f:[1,0];Z.road([Z.rim(...p1,Math.PI-.4+.6*(r()-.5)),[p1[0]-6*q,p1[1]+2],p1,in1,bk,B?[B.a[0]-bo[0]*2.5,B.a[1]-bo[1]*2.5]:in2,B?B.a:p2],2,'d',{ford:1,cut:1,h1:B?B.h:null});if(B)Z.way(r,B.b,.4+(r()-.5)*.6,2,'d',{h0:B.h,by:[[B.b[0]+bo[0]*3,B.b[1]+bo[1]*3]]});
   // from the back up onto the point, and the way up from below where the streams have piled their stones
-  const sg=r()<.5?-1:1;Z.cut([[kn[0]-sg*4.5*q,kn[1]-5.6*q-fs*.7-1],[kn[0]-sg*2.6*q,kn[1]-4*q],[kn[0]-sg,kn[1]-1]],2);Z.cut([[kn[0]+sg*(6.2*q+fs*.5+1),kn[1]-6.4*q],[kn[0]+sg*4.4*q,kn[1]-2.6*q],[kn[0]+sg*1.5,kn[1]]],2);Z.bars(l,sc+3.5*q,3*q,.36);Z.cut([[c[0]+.5,c[1]+1],[c[0],c[1]-3.4*q],[kn[0],kn[1]+1.4*q]],2,{no:0});
+  const sg=r()<.5?-1:1;climb([[kn[0]-sg*3.4*q,kn[1]-5.6*q-fs*.6-1],[kn[0]-sg*2.4*q,kn[1]-4*q],[kn[0]-sg,kn[1]-1]]);Z.bars(l,sc+3.5*q,3*q,.36);climb([[c[0]+.5,c[1]+1],[c[0],c[1]-3.4*q],[kn[0],kn[1]+1.4*q]],{no:0});if(fs>5)climb([[kn[0]+sg*(5.6*q+1),kn[1]-6.4*q],[kn[0]+sg*4*q,kn[1]-2.6*q],[kn[0]+sg*1.5,kn[1]]]);
   for(const z of [-1,1])Z.way(r,[c[0]+z*(w(sc)*1.5+3)+j*.2,c[1]+4*q],z>0?.45:Math.PI-.45,1,'t',{cut:1});
-  Z.put(b,kn[0],kn[1]-.5,{t:'F',s:.85});Z.gear(b,...kn,[['T',-2.6*q,-1.6*q,.9],['X',2.3,-1,.85],['B',2.6,.4,.75],['V',.2,2.8*q,.95,0]]);if(B)Z.gear(b,B.a[0]-3.6,B.a[1]-2.4,[['C',0,0,.95]]);for(let i=0;i<5;i++)Z.rocks(b,c[0]+(b()-.5)*6*q,c[1]+(2+4*b())*q,3,1.3,1.2);
+  // the tent, where the top is level
+  const flat=(u,v)=>{let n=0;for(let y=-1.5;y<=1.5;y+=.75)for(let x=-1.5;x<=1.5;x+=.75){const i=Z.iu(u+x,v+y);if(i<0||e[i]!==1+fs)n++}return n},tn=[[1.9,-1.7],[-1.9,-1.7],[2.6,.4],[-2.6,.4],[0,-2.6]].map(([x,y])=>[sg*x*q,y*q]).sort((a,c)=>flat(kn[0]+a[0],kn[1]+a[1])-flat(kn[0]+c[0],kn[1]+c[1]))[0];
+  Z.put(b,kn[0],kn[1]-.5,{t:'F',s:.85});Z.gear(b,...kn,[...(flat(kn[0]+tn[0],kn[1]+tn[1])<6?[['T',...tn,.9]]:[]),['X',2.3,-1,.85],['B',2.6,.4,.75],['V',.2,2.8*q,.95,0]]);if(B)Z.gear(b,B.a[0]-3.6,B.a[1]-2.4,[['C',0,0,.95]]);for(let i=0;i<5;i++)Z.rocks(b,c[0]+(b()-.5)*6*q,c[1]+(2+4*b())*q,3,1.3,1.2);
   Z.wood(wd,(u,v)=>{const d=Math.min(Math.abs(l.q(u,v)[1]),Math.abs(l2.q(u,v)[1])),n=vn(u*.075,v*.075,sd+647);return d<2.6||Math.hypot(u-kn[0],v-kn[1])<6*q?0:d<5?(n>.55?.5:0):.8*sm(.44,.6,n)},{st:1.5});
   Z.each(i=>{if(t[i]<2&&!S.f[i]&&!S.r[i]&&!(S.c[i]&48)&&e[i]<3){const d=Math.min(Math.abs(l.F.d[i]),Math.abs(l2.F.d[i]));if(d<w(0)*1.3+2&&vn((i%W)*.16,(i/W|0)*.16,sd+648)>.6)S.r[i]=7}});
   Z.smooth();Z.done('meet',[...kn,3.8*q+1],{bridge:B},(u,v)=>Math.hypot(u-kn[0],v-kn[1])<10*q)}};

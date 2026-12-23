@@ -177,7 +177,7 @@ function drawCover(c,z,ox,oy,x0,y0,x1,y1){const LA=+$('#la').value*Math.PI/180,{
    if(T.snow){c.globalAlpha=.75;c.fillStyle='#f4f8fb';each(A,'uh',P=>{c.lineWidth=LWn(z)*2.2*iz;c.strokeStyle='#f4f8fb';c.stroke(P)})}}
   else if(v===9){// snowdrifts: white ground, blue shade behind each mound, a bright crest, glints
    c.globalAlpha=.82;c.fillStyle='#eef4f9';c.fill(g.out,'evenodd');c.globalAlpha=.35+.2*ink;c.strokeStyle=mixX('#8aa4c0',th.ink,.25);c.lineWidth=LWn(z)*1*iz;c.stroke(g.out);
-   c.save();c.clip(g.out,'evenodd');if(z>=8)c.filter=`blur(${Math.max(.6,z*.04)}px)`;c.globalAlpha=.3;c.fillStyle=th.shd||'#4a6496';each(A,'ds',P=>c.fill(P));c.filter='none';
+   c.save();c.clip(g.out,'evenodd');if(z>=8)c.filter=`blur(${Math.max(.6,z*.04)}px)`;c.globalAlpha=.3;c.fillStyle=th.shd||'#4a6496';{const all=new Path2D();each(A,'ds',P=>all.addPath(P));c.fill(all)}c.filter='none';// (one blurred fill: a blur for each tile is slow)
    c.globalAlpha=.95;c.fillStyle='#ffffff';each(A,'dw',P=>c.fill(P));c.globalAlpha=.25;c.strokeStyle=mixX('#8aa4c0',th.ink,.2);c.lineWidth=LWn(z)*.7*iz;each(A,'ds',P=>c.stroke(P));
    c.globalAlpha=.9;c.fillStyle='#ffffff';each(A,'dg',P=>c.fill(P));c.restore()}
   else if(v===10){// loose sand: pale sand, ripples shaded on the lee and lit on the sunward side, pebbles

@@ -260,7 +260,7 @@ SCF.quarry=(RG,sd,am)=>{const Z=bKit(RG,sd,'quarry'),kind=layOf('quarry'),r=Z.R_
 //   cliff     a bluff has worn back from round it: the skull juts from the face, the ribs arch over a way in underneath
 //   waterhole a muddy pool where smaller beasts died in dry years, and the den of what still hunts there
 LAYOUTS.bones=['basin','wash','cliff','waterhole'];
-SCF.bones=(RG,sd,am)=>{const Z=bKit(RG,sd,'bones'),kind=layOf('bones'),r=Z.R_('plan'),{U,V,k,e,t,K}=Z,q=cl(k,.6,1.15),N=W*H,u0=(r()-.5)*U*.3,v0=(r()-.5)*V*.2,b=Z.R_('bones'),w_=Z.R_('green'),g=r()<.5?-1:1,s1=r()<.5?-1:1,
+SCF.bones=(RG,sd,am)=>{LAY.open=1;const Z=bKit(RG,sd,'bones'),kind=layOf('bones'),r=Z.R_('plan'),{U,V,k,e,t,K}=Z,q=cl(k,.6,1.15),N=W*H,u0=(r()-.5)*U*.3,v0=(r()-.5)*V*.2,b=Z.R_('bones'),w_=Z.R_('green'),g=r()<.5?-1:1,s1=r()<.5?-1:1,
   und=(x,y)=>Math.round(fbm(x/15,y/15,sd+3)*2.2),adiff=(a,c)=>Math.abs(Math.atan2(Math.sin(a-c),Math.cos(a-c))),
   ang2=(du,dv)=>Z.ang(du,dv)+Math.PI/2,// a thing drawn head up (-y) turned to face (du,dv)
   dust=()=>Z.each((i,u,v,x,y)=>{if(t[i]===0&&vn(x*.13,y*.13,sd+801)>.6)t[i]=1}),

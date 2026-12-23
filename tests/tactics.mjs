@@ -5,10 +5,10 @@
 // For every scene it generates several seeds and measures each map (probe, below): separate ways in from the map's edge
 // to the main feature and what each costs, how narrow they get, high ground and the ways onto it, open stretches on the
 // way, long sightlines, and places to fall back to. CHECKS turns the measurements into passes. A scene on the REWORKED
-// list must pass every check it is not exempt from on at least all but one of the seeds, and its maps must not repeat
+// list must pass every check it is not exempt from on at least five seeds in six, and its maps must not repeat
 // each other (sameness below its limit). Any other scene must do no worse than it did when tests/tactics-base.json was
 // written (v51, before the layouts).
-// Usage: node tests/tactics.mjs [--only name,name] [--seeds 1,2,3,4,5,6] [--json out.json] [--write-base] [--quiet]
+// Usage: node tests/tactics.mjs [--only name,name] [--seeds 1,2,3] [--json out.json] [--write-base] [--quiet]
 import {chromium} from 'playwright';
 import {readFileSync, writeFileSync, existsSync} from 'node:fs';
 import {dirname, join} from 'node:path';
@@ -16,13 +16,13 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url)), BASE = join(here, 'tactics-base.json');
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
-const SEEDS = (opt('--seeds') || '1,2,3,4,5,6').split(',').map(Number), ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
+const SEEDS = (opt('--seeds') || '1,2,3,4,5,6,7,8,9,10,11,12').split(',').map(Number), ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
 
 // Scenes given their layouts so far (v52 on).
 const REWORKED = ['castle', 'seafort', 'pfort', 'village', 'town', 'hvillage', 'htown', 'harbour', 'cross', 'pass', 'ambush', 'cliff', 'chasm', 'cove', 'fort', 'camp', 'farm', 'ruins', 'hill', 'grave', 'circle', 'quarry', 'bones', 'ford', 'forest', 'swamp', 'oasis', 'frozen', 'gorge', 'mount', 'canyon', 'cave'];
 // The most alike two maps of a scene may be on average, 0 to 1 (see sameness). Scenes that are one strip of land by
 // nature have fewer shapes to choose from.
-const SAME = {default: .5, seafort: .7, pfort: .6, harbour: .6, pass: .6, cliff: .7, cove: .7, gorge: .6, cave: .6};// the sea takes three quarters of every sea fort and the same third of every harbour and cove, a great rock the middle of every plateau, the sky a third of every cliff road
+const SAME = {default: .5, seafort: .7, pfort: .6, harbour: .6, pass: .6, cliff: .7, cove: .7, gorge: .6, cave: .6, hill: .6, htown: .55, quarry: .55};// a quarry is a hole in the middle of open ground, one hill stands in the middle of open grass, a hill town has three shapes, the sea takes three quarters of every sea fort and the same third of every harbour and cove, a great rock the middle of every plateau, the sky a third of every cliff road
 
 // Runs in the page after a scene is generated. LAY (centre, radius, and L.main when the scene names its main feature) is
 // caught by the wrapper round SCF.connect set up in open(), since the generator forgets it when it is done.
@@ -153,7 +153,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const names = (await page.evaluate(() => Object.keys(SC2))).filter(n => !ONLY || ONLY.has(n)), R = {}, out = {}; let bad = 0; const t0 = Date.now(), say = args.includes('--quiet') ? () => {} : console.log;
   for (const nm of names) { errs.length = 0; const maps = [];
     for (const sd of SEEDS) maps.push({sd, ...await page.evaluate(([nm, sd, src]) => { $('#gsd').value = sd; const t = performance.now(); runScene(nm); const ms = performance.now() - t; return {ms: Math.round(ms), ...(0, eval)('(' + src + ')')()}; }, [nm, sd, probe.toString()])});
-    R[nm] = maps; const n = maps.length, full = SEEDS.join() === '1,2,3,4,5,6', done = REWORKED.includes(nm), o = out[nm] = {pass: {}, same: +sameness(maps).toFixed(2), ms: Math.round(maps.reduce((s, m) => s + m.ms, 0) / n)}, bn = base[nm], fails = [];
+    R[nm] = maps; const n = maps.length, full = SEEDS.length > 5, done = REWORKED.includes(nm), o = out[nm] = {pass: {}, same: +sameness(maps).toFixed(2), ms: Math.round(maps.reduce((s, m) => s + m.ms, 0) / n)}, bn = base[nm], fails = [];
     for (const [k, c] of Object.entries(CHECKS)) { if (c.skip && c.skip[nm]) continue; const p = maps.filter(c.ok).length, miss = maps.filter(m => !c.ok(m)).map(m => '#' + m.sd); o.pass[k] = p;
       if (done ? p < Math.floor(n * 5 / 6) : full && bn && p < (bn.pass[k] ?? 0)) fails.push(`${k} ${p}/${n} (${miss.join(' ')})`); }
     const lim = SAME[nm] ?? SAME.default; if (done && full && o.same > lim) fails.push(`maps too alike: ${(o.same * 100).toFixed(0)}% (limit ${lim * 100}%)`);

@@ -33,6 +33,9 @@ v53** for the scenes below; saved maps load as they were.
   gives the same kind of map.
 - The same now goes for a forest, gorge, swamp, mountain, canyon or oasis: a town blended with a gorge stands beside the
   gorge instead of filling it in. A fort does not bring a second river with it, and fields stop at a cliff.
+- A mine's tunnels stay underground, and a footpath under the hillside leads to the old mouth, so the tunnel is a way in
+  of its own (villages and hillside villages).
+- Snowdrifts draw about twice as fast.
 - **Layout: Even**, the **Water** slider and **Low / Set piece** work in every scene. In the scenes rewritten since v52
   some of them had stopped doing anything. Even fills bare stretches all over the map; Water at 0% drains loose pools and
   above 100% adds ponds, or bogs on high ground; a Set piece in the wild gets pickets to fall back to.
