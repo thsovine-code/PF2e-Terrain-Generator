@@ -4,8 +4,14 @@
 // edges, fallback positions (knolls, mesas, outcrops, broken walls) are spread round the outer band, and some features
 // reward climbing, swimming or jumping. Every scene also makes sure raised ground can be walked onto.
 let LAY=null;
+// Layouts: a scene listed in LAYOUTS (name -> layout names) has several, picked by the map's seed. They are dealt like cards,
+// so seeds in a row give each of them once before any comes up again; the dice (25-scene-runner) skips the ones it dealt
+// last. LAYF, used by the tests, forces one. A scene writes the layout it used to LAY.lay, for its notes.
+const LAYOUTS={};let LAYF=null;
+function layDeal(k,s){const A=LAYOUTS[k],n=A.length,b=Math.floor(s/n);return A.map((v,i)=>[hash(b,i,9101),v]).sort((p,q)=>p[0]-q[0])[((s%n)+n)%n][1]}
+const layOf=k=>LAYF&&LAYOUTS[k].includes(LAYF)?LAYF:layDeal(k,LAY.sd);
 const layOn=()=>$('#glay').value!=='e';
-function layInit(RG,sd){const rx=(RG[2]-RG[0]+1)/2,ry=(RG[3]-RG[1]+1)/2;LAY={cx:RG[0]+rx,cy:RG[1]+ry,rx,ry,rc:Math.max(5,Math.min(13,Math.min(rx,ry)*.42)),a0:hash(sd,1,404)*6.283,ev:!layOn()}}
+function layInit(RG,sd){const rx=(RG[2]-RG[0]+1)/2,ry=(RG[3]-RG[1]+1)/2;LAY={sd,cx:RG[0]+rx,cy:RG[1]+ry,rx,ry,rc:Math.max(5,Math.min(13,Math.min(rx,ry)*.42)),a0:hash(sd,1,404)*6.283,ev:!layOn()}}
 const zd=(x,y)=>LAY?Math.hypot((x-LAY.cx)/LAY.rx,(y-LAY.cy)/LAY.ry):.5,cdist=(x,y)=>LAY?Math.hypot(x-LAY.cx,y-LAY.cy)/LAY.rc:1,
  coreBox=(RG,f)=>LAY&&!LAY.ev?[Math.max(RG[0],Math.floor(LAY.cx-LAY.rc*f)),Math.max(RG[1],Math.floor(LAY.cy-LAY.rc*f)),Math.min(RG[2],Math.ceil(LAY.cx+LAY.rc*f)),Math.min(RG[3],Math.ceil(LAY.cy+LAY.rc*f))]:RG;
 // A ramp down from square (x,y) in direction (dx,dy), w squares wide, never steeper than 5 ft per square, so no cliff is left.
@@ -15,7 +21,8 @@ function rampAt(x,y,dx,dy,w){const {e}=S,nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||n
  return ok}
 // Reachability: every patch of ground bigger than two squares can be walked onto. An isolated plateau or pit gets a ramp at
 // its gentlest edge toward a bigger patch; one- and two-square pillars and pits are levelled. Water is left to swimmers.
-function connect(RG,sd){const {e,t}=S,N=W*H,pass=i=>t[i]<3||S.f[i],stm=new Uint8Array(N);for(const s of ST)if(s.x>=0&&s.y>=0&&s.x<W&&s.y<H)stm[s.y*W+s.x]=1;
+// Castle walls (GEN.wo) are left out of it: they are climbed by their own stairs.
+function connect(RG,sd){const {e,t}=S,N=W*H,wl=new Uint8Array(N);for(const p of GEN.wo||[])for(const i of p.c)wl[i]=1;const pass=i=>(t[i]<3||S.f[i])&&!wl[i],stm=new Uint8Array(N);for(const s of ST)if(s.x>=0&&s.y>=0&&s.x<W&&s.y<H)stm[s.y*W+s.x]=1;
  for(let it=0;it<8;it++){const comp=new Int32Array(N).fill(-1),cells=[];let nc=0;
   for(let i=0;i<N;i++){if(comp[i]>=0||!pass(i)||!inReg(i%W,i/W|0))continue;const q=[i];comp[i]=nc;
    for(let k=0;k<q.length;k++){const j=q[k],x=j%W,y=j/W|0;for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const m=Y*W+X;if(comp[m]>=0||!pass(m)||!inReg(X,Y)||(Math.abs(e[m]-e[j])>=CLF&&!stm[m]&&!stm[j]))continue;comp[m]=nc;q.push(m)}}

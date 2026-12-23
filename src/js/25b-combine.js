@@ -7,17 +7,17 @@
 //   round: a cove's sea, a pass's valley, a ford's river), its vegetation, cover, features and look; the second gives the
 //   centrepiece (a town, a castle, ruins, a camp). The result keeps the second scene's need for open lanes or not.
 const STEP_LAND=new Set(['hills','lake','rivr','mud','ledge','plat','rav','mount','mterr']),
- STEP_DRESS=new Set(['outposts','woods','prp','scat','ridge']),STEP_TAIL=new Set(['ecology','lanes','thin','feats','converge','connect']),
+ STEP_DRESS=new Set(['outposts','woods','prp','scat','ridge']),STEP_TAIL=new Set(['ecology','lanes','thin','feats','converge','land','connect']),
  // centrepieces that are themselves the lie of the land, kept from the first scene in a blend
  STEP_FORM=new Set(['cove','pass','ambush','ford','causeway','bridge','cliff','seafort','harbour','chasm','frozen']);
 function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0])),core=n=>!STEP_LAND.has(n)&&!STEP_DRESS.has(n)&&!STEP_TAIL.has(n),
-  fa=A.find(s=>s[0]==='feats'),ln=B.find(s=>s[0]==='lanes'),set=fa?fa[3]:'open',
+  fa=A.find(s=>s[0]==='feats'),ld=A.find(s=>s[0]==='land'),ln=B.find(s=>s[0]==='lanes'),set=fa?fa[3]:'open',
   // the second scene's own landform is dropped when the first brings one (two rivers or two seas would fight over the middle)
   isLand=n=>STEP_FORM.has(n)&&n!=='causeway'&&n!=='bridge';let formA=pick(A,n=>STEP_FORM.has(n)),landA=formA.some(f=>isLand(f[0]));
  // ...unless the second scene is nothing but its landform (a frozen lake, a chasm): then its land wins and the first's goes
  if(landA&&B.some(s=>isLand(s[0]))&&!B.some(s=>core(s[0])&&!STEP_FORM.has(s[0]))){formA=formA.filter(f=>!isLand(f[0]));landA=false}
  const coreB=pick(B,n=>core(n)&&!(landA&&isLand(n)));
- return [...pick(A,n=>STEP_LAND.has(n)),...formA,...(landA?[['recentre',0,0]]:[]),...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...(landA?[['reland',0,0]]:[]),...pick(A,n=>STEP_DRESS.has(n)),...TAIL(set,ln?ln[2]:0)]}
+ return [...pick(A,n=>STEP_LAND.has(n)),...formA,...(landA?[['recentre',0,0]]:[]),...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...(landA?[['reland',0,0]]:[]),...pick(A,n=>STEP_DRESS.has(n)),...(ld?LTAIL(ld[3]):TAIL(set,ln?ln[2]:0))]}
 // Blend step after a landform (a ford's river, a cove's sea, a pass's lake): the centrepiece moves to the nearest place where a
 // square about the size of a castle with its moat is driest, clearest of roads and inside the outline (water near the middle counts double), so a castle or a town is not built across the river or its bridge.
 // Its centre stays far enough in from the edges for a castle and its moat to fit (13 squares: a blend in one part of three

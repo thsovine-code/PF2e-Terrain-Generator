@@ -13,7 +13,7 @@ function occluders(){const G=SG,GW=W*G,GH=H*G,hs=new Float32Array(GW*GH),cb=new 
   if(wn[i]){const su=(gx+.5)/G,sv=(gy+.5)/G;if(wallPx(su,sv)){const j=t[i]===4?i:wallPick(su,sv,true);hs[gy*GW+gx]=e[j>=0?j:i]+6;continue}if(t[i]===4){const j=wallPick(su,sv,false);hs[gy*GW+gx]=e[j>=0?j:i];continue}}
   else if(t[i]===4){hs[gy*GW+gx]=e[i]+6;continue}const u=(gx+.5)/G-.5,v=(gy+.5)/G-.5,x0=Math.floor(u),y0=Math.floor(v),a=u-x0,b=v-y0;
   hs[gy*GW+gx]=(fx(x0,y0,i)*(1-a)+fx(x0+1,y0,i)*a)*(1-b)+(fx(x0,y0+1,i)*(1-a)+fx(x0+1,y0+1,i)*a)*b}
- const hsT=hs.slice();for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const i=(gy/G|0)*W+(gx/G|0);if(r[i]===4)hs[gy*GW+gx]+=.6}
+ const hsT=hs.slice();woOcc(G,GW,GH,hs,hsT);for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const i=(gy/G|0)*W+(gx/G|0);if(r[i]===4)hs[gy*GW+gx]+=.6}
  const disc=(x,y,R,f)=>{for(let gy=Math.max(0,Math.floor((y-R)*G));gy<=Math.min(GH-1,Math.floor((y+R)*G));gy++)for(let gx=Math.max(0,Math.floor((x-R)*G));gx<=Math.min(GW-1,Math.floor((x+R)*G));gx++){const dx=(gx+.5)/G-x,dy=(gy+.5)/G-y;if(dx*dx+dy*dy<=R*R)f(gy*GW+gx)}},
   ground=(x,y)=>e[cl(y|0,0,H-1)*W+cl(x|0,0,W-1)],
   solid=(x,y,R,add)=>{const g0=ground(x,y);disc(x,y,R,k=>{hs[k]=Math.max(hs[k],g0+add)})},
@@ -28,7 +28,7 @@ function occluders(){const G=SG,GW=W*G,GH=H*G,hs=new Float32Array(GW*GH),cb=new 
  return{G,GW,GH,hs,hsT,cb,ct,cd}}
 function propHash(){let h=0;for(const p of PR)h=(h*31+Math.round(p.x*97)+Math.round(p.y*89)*7+Math.round(p.s*50)+p.t.charCodeAt(0)*13+(p.x1!==undefined?Math.round(p.x1*7+p.y1*11):0)+(p.a?Math.round(p.a*100)*3:0))|0;return h}
 function castShadow(lx,ly,csh,csl){const F=castShadow,{e,t}=S;let h=propHash()^roofHash();for(let i=0;i<e.length;i++)h=(h*31+e[i]*3+t[i]+S.r[i]*5+9)|0;for(let i=0;i<S.hw.length;i++)if(S.hw[i])h=(h*31+i+S.hw[i])|0;for(let i=0;i<S.vw.length;i++)if(S.vw[i])h=(h*37+i+S.vw[i])|0;
- const sty=Math.round(+$('#sty').value*4),key=[h,W,H,lx.toFixed(3),ly.toFixed(3),csl,csh>0,sty].join();if(F.k===key)return F.v;if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<250)return F.v;
+ const sty=Math.round(+$('#sty').value*4),key=[h,W,H,lx.toFixed(3),ly.toFixed(3),csl,csh>0,sty,WOG?WOG.key:''].join();if(F.k===key)return F.v;if(PAINT&&F.v&&F.w===W&&F.h===H&&performance.now()-F.t<250)return F.v;
  const O=occluders(),{G,GW,GH,hs,hsT,cb,ct,cd}=O,CS=new Float32Array(GW*GH),CO=new Float32Array(GW*GH),DT=new Float32Array(GW*GH),DO=new Float32Array(GW*GH);
  const blur=(A,n)=>{const T=new Float32Array(GW*GH);for(let it=0;it<n;it++){for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const k=y*GW+x;T[k]=(A[y*GW+Math.max(0,x-1)]+2*A[k]+A[y*GW+Math.min(GW-1,x+1)])/4}
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const k=y*GW+x;A[k]=(T[Math.max(0,y-1)*GW+x]+2*T[k]+T[Math.min(GH-1,y+1)*GW+x])/4}}},

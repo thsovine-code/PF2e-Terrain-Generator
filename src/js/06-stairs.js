@@ -2,7 +2,7 @@
 // An ST entry {x,y,d} is one square of stairs climbing toward side d (0 up, 1 right, 2 down, 3 left). Optional fields:
 //  k 'l': a flat landing. k 'c': a turning square; its treads fan round a pivot at px,py (a grid point, relative to the
 //  square's top-left corner) between radii r0..r1 (squares) and sweep a0→a1 (radians) as they climb; cv 1 gives the
-//  flight a curved outer edge. f: flight id; squares of one flight join up, separate flights keep their own outline.
+//  flight a curved outer edge. ra: drawn turned by this much (radians), to face a slanted wall. f: flight id; squares of one flight join up, separate flights keep their own outline.
 const SDX=[0,1,0,-1],SDY=[-1,0,1,0],sdir=(dx,dy)=>dy<0?0:dx>0?1:dy>0?2:3;
 function stJoin(s,n){if(!n)return false;if(s.f&&n.f)return s.f===n.f;if(s.k||n.k)return true;return s.d===n.d}
 // jitter shared by every square that touches the same grid point, so tread lines and joints run on across a flight
@@ -12,16 +12,18 @@ function drawStairs(c,z,ox,oy,x0,y0,x1,y1){if(!ST.length)return;const M=new Map(
  for(const s of ST){if(s.x<x0||s.x>=x1||s.y<y0||s.y>=y1)continue;const X=ox+s.x*z,Y=oy+s.y*z;
   const sf=stSoft(s,nb),one=(c,X,Y)=>{c.save();c.beginPath();c.rect(X,Y,z,z);c.clip();c.fillStyle=mixH(th.t[2],'#000000',.25);c.fillRect(X,Y,z,z);
    if(s.k==='l')stLand(c,z,s,X,Y);else if(s.k==='c')stTurn(c,z,s,X,Y);else stRun(c,z,s,X,Y,at,nb);stWear(c,z,s,X,Y);stEdge(c,z,s,X,Y,nb,sf);c.restore()};
+  // against a slanted castle wall a flight is drawn turned to face it (ra, 24d-castles)
+  if(s.ra){c.save();c.translate(X+z/2,Y+z/2);c.rotate(s.ra);c.translate(-X-z/2,-Y-z/2)}
   if(!sf)one(c,X,Y);else{
    // ends you walk on or off fade into the ground instead of stopping at an outline: drawn apart, then faded toward those edges
    const tr=c.getTransform(),sk=Math.hypot(tr.a,tr.b)||1,m=2,N=Math.ceil((z+2*m)*sk),sc=stScr(N),x=sc.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,N,N);
    x.setTransform(sk,0,0,sk,0,0);one(x,m,m);x.globalCompositeOperation='destination-in';const fd=z*.42;
    for(let k=0;k<4;k++){if(!(sf>>k&1))continue;const ax=m+(k===1?z:0),ay=m+(k===2?z:0),g=x.createLinearGradient(ax,ay,ax-SDX[k]*fd,ay-SDY[k]*fd);
     g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.45,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=g;x.fillRect(0,0,z+2*m,z+2*m)}
-   x.globalCompositeOperation='source-over';c.drawImage(sc,0,0,N,N,X-m,Y-m,z+2*m,z+2*m)}}
+   x.globalCompositeOperation='source-over';c.drawImage(sc,0,0,N,N,X-m,Y-m,z+2*m,z+2*m)}if(s.ra)c.restore()}
  // boulders along the hard sides of runs and the outside of turns, half on the stair cheek and half on the ground, drawn unclipped over both
  const LA=+$('#la').value*Math.PI/180,lx=Math.cos(LA),ly=Math.sin(LA),rk=(PC[th.kind]||PC.m).rk;
- for(const s of ST){if(s.k==='l'||s.x<x0-1||s.x>x1||s.y<y0-1||s.y>y1)continue;const sf=stSoft(s,nb);
+ for(const s of ST){if(s.k==='l'||s.ra||s.x<x0-1||s.x>x1||s.y<y0-1||s.y>y1)continue;const sf=stSoft(s,nb);
   for(let k=0;k<4;k++){if(!s.k&&k!==(s.d+1)%4&&k!==(s.d+3)%4)continue;if(stJoin(s,nb(s,k))||(sf>>k&1))continue;
    for(let m2=0;m2<2;m2++){const H_=j=>hash(s.x*31+k*7+m2,s.y*17+m2,1601+j);if(H_(0)>.5)continue;const t=.2+.6*H_(1),r=(.13+.1*H_(2))*z,of=(.02+.08*H_(3))*z,
      ex=k===1?1:k===3?0:t,ey=k===2?1:k===0?0:t;stRock(c,ox+(s.x+ex)*z+SDX[k]*of,oy+(s.y+ey)*z+SDY[k]*of,r,s.x*97+s.y*13+k*5+m2,lx,ly,rk,z)}}}}

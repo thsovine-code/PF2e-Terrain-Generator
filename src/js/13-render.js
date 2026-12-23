@@ -97,7 +97,11 @@ function drawDifficult(c,z,ox,oy,x0,y0,x1,y1){const r=S.r,df=(x,y)=>x>=0&&y>=0&&
  if(!any)return;c.save();c.lineCap='round';c.strokeStyle='rgba(255,176,40,.75)';c.lineWidth=Math.max(1,z*.035);c.stroke(hp);c.strokeStyle='rgba(255,176,40,.95)';c.lineWidth=Math.max(1.5,z*.06);c.setLineDash([z*.18,z*.1]);c.stroke(bp);c.restore()}
 function gmOverlay(c,z,ox,oy,x0,y0,x1,y1,G,sg){if(G.dif)drawDifficult(c,z,ox,oy,x0,y0,x1,y1);if(G.gm==='c')drawContours(c,z,ox,oy,x0,y0,x1,y1);if(G.gm==='h')drawNums(c,z,ox,oy,x0,y0,x1,y1);if(G.gm==='s')drawSqNums(c,z,ox,oy,x0,y0,x1,y1);
  if(G.gm&&G.gm!=='off'&&G.gm!=='s'&&!G.notags)cxSafe(cliffTags,c,z,ox,oy,sg||cliffSegs(x0,y0,x1,y1))}
-function draw(c,z,ox,oy,x0,y0,x1,y1,G){
+// Smooth castle walls (07b): the map is drawn as if their squares were plain ground, with the walls painted on top; the
+// GM overlay then reads the real squares again.
+function draw(c,z,ox,oy,x0,y0,x1,y1,G){const old=woSwap();let sg;try{sg=drawMap(c,z,ox,oy,x0,y0,x1,y1,G)}finally{if(old)woBack(old)}
+ gmOverlay(c,z,ox,oy,x0,y0,x1,y1,G,old?null:sg)}
+function drawMap(c,z,ox,oy,x0,y0,x1,y1,G){
  const {e,t,r}=S;c.lineCap='round';
  {const gp=G.gp||gpMain(),gi=groundImg(gp,!!G.nocs);CGND=gi;c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(gi.c,x0*gp,y0*gp,(x1-x0)*gp,(y1-y0)*gp,ox+x0*z,oy+y0*z,(x1-x0)*z,(y1-y0)*z);c.restore()}
  texture(c,z,ox,oy,x0,y0,x1,y1);specks(c,z,ox,oy,x0,y0,x1,y1);drawForm(c,z,ox,oy,x0,y0,x1,y1);
@@ -127,16 +131,16 @@ function draw(c,z,ox,oy,x0,y0,x1,y1,G){
  const sg=cliffSegs(x0,y0,x1,y1),cbc=bd=>mixH(th.cl,th.cl2,.36*(3-bd)/3);
  if($('#ssk').checked)slopeMarks(c,z,ox,oy,x0,y0,x1,y1);// ledges first: cliffs drawn over them win wherever they meet
  drawCliffGeo(c,z,ox,oy,x0,y0,x1,y1,cliffGeo(.5,3,LX,LY,sun().key,.15),cbc);drawBuilt(c,z,ox,oy,x0,y0,x1,y1);
- waterCliffs(c,z,ox,oy,sg);
+ woBase(c,z,ox,oy,x0,y0,x1,y1);waterCliffs(c,z,ox,oy,sg);
  if(G.on&&G.ly==='u')drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);
  if(!G.noshadow)drawShadows(c,z,ox,oy,x0,y0,x1,y1);
  if(G.on&&(G.ly||'a')==='a')drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);
  // with canopies hidden (Look option, or the VTT ground layer) trees show as trunks and roots: the roots under the undergrowth above, the trunks here; their shadows stay
- drawProps(c,z,ox,oy,x0,y0,x1,y1,'notrees');if(noCan)natTrunks(c,z,ox,oy,x0,y0,x1,y1,'d');drawWalls(c,z,ox,oy,x0,y0,x1,y1);drawRoofs(c,z,ox,oy,x0,y0,x1,y1,G);if(!noCan)drawProps(c,z,ox,oy,x0,y0,x1,y1,'trees');// tree canopies overhang walls
+ drawProps(c,z,ox,oy,x0,y0,x1,y1,'notrees');if(noCan)natTrunks(c,z,ox,oy,x0,y0,x1,y1,'d');drawWalls(c,z,ox,oy,x0,y0,x1,y1);woTop(c,z,ox,oy);drawRoofs(c,z,ox,oy,x0,y0,x1,y1,G);if(!noCan)drawProps(c,z,ox,oy,x0,y0,x1,y1,'trees');// tree canopies overhang walls
  if(G.on&&G.ly==='t')drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);drawPaper(c,z,ox,oy,x0,y0,x1,y1);grade(c,z,ox,oy,x0,y0,x1,y1);drawGlow(c,z,ox,oy,x0,y0,x1,y1);if(!G.nowx)drawWeather(c,z,ox,oy,x0,y0,x1,y1);
  // Grayscale (Look ▸ Atmosphere): a grey fill in saturation mode keeps each pixel's lightness and drops its colour
  if(G.gray){c.save();c.globalCompositeOperation='saturation';c.fillStyle='#808080';c.fillRect(ox+x0*z,oy+y0*z,(x1-x0)*z,(y1-y0)*z);c.restore()}
- gmOverlay(c,z,ox,oy,x0,y0,x1,y1,G,sg)}
+ return sg}
 // Grid lines in one of five styles. Dashes are centred on each square's edge so corners stay open; hand-drawn lines waver slightly.
 function drawGrid(c,z,ox,oy,x0,y0,x1,y1,G){const st=G.st||'s',lw=G.w*Math.max(1,z/35);c.save();c.globalAlpha=G.op;c.strokeStyle=G.col;c.fillStyle=G.col;c.lineWidth=lw;c.beginPath();
  const V=(x)=>{c.moveTo(ox+x*z,oy+y0*z);c.lineTo(ox+x*z,oy+y1*z)},Hh=(y)=>{c.moveTo(ox+x0*z,oy+y*z);c.lineTo(ox+x1*z,oy+y*z)};

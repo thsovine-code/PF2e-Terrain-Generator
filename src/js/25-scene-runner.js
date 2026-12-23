@@ -44,7 +44,10 @@ const G1=ty=>{lastGen=()=>gen(ty,+$('#gsc').value,+$('#gam').value,(+$('#gsd').v
 $('#gb').onclick=()=>G1($('#gbase').value);$('#ga').onclick=()=>G1($('#gadd').value);
 // Generate and the scene lists are wired in 25b-combine (a scene on its own, or combined with a second)
 // the dice: a new seed, then the scenes chosen in the lists beside it
-$('#rnd').onclick=()=>{$('#gsd').value=Math.random()*9999|0;$('#gs').onclick()};
+// (a scene with several layouts gets one it has not shown lately)
+const DEALT={};function rollSeed(){const k=$('#gsn').value,A=LAYOUTS[k],D0=DEALT[k]=DEALT[k]||[];let s=0;for(let n=0;n<40;n++){s=Math.random()*9999|0;if(!A||!D0.includes(layDeal(k,s)))break}
+ if(A){D0.push(layDeal(k,s));while(D0.length>A.length-2)D0.shift()}$('#gsd').value=s}
+$('#rnd').onclick=()=>{rollSeed();$('#gs').onclick()};
 $('#clr').onclick=()=>{push();if(!reg){ONMAP=null;notesUI()}BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));clearStruct();obDropGen();for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=0}render();autosave()};
 $('#rgx').onclick=()=>{reg=null;rmask=null;render()};
 $('#cfb').onclick=()=>{push();for(let i=0;i<W*H;i++){if(S.l[i]||!(S.g[i]&67)||!inReg(i%W,i/W|0))continue;S.e[i]=0;S.g[i]&=~67}render();autosave()};
@@ -74,7 +77,7 @@ const n=mk(nw,nh),mw=Math.min(W,nw),mh=Math.min(H,nh);
  for(let y=0;y<mh;y++)for(let x=0;x<mw;x++)for(const k of['e','t','r','l','g','k','b','f','c'])n[k][y*nw+x]=S[k][y*W+x];
  for(let y=0;y<=mh;y++)for(let x=0;x<mw;x++)n.hw[y*nw+x]=S.hw[y*W+x];
  for(let y=0;y<mh;y++)for(let x=0;x<=mw;x++)n.vw[y*(nw+1)+x]=S.vw[y*(W+1)+x];
- GEN={hw:GEN.hw.map(i=>{const y=i/W|0,x=i%W;return x<nw&&y<=nh?y*nw+x:-1}).filter(i=>i>=0),vw:GEN.vw.map(i=>{const y=i/(W+1)|0,x=i%(W+1);return x<=nw&&y<nh?y*(nw+1)+x:-1}).filter(i=>i>=0),st:GEN.st.filter(q=>q.x<nw&&q.y<nh)};
+ GEN={hw:GEN.hw.map(i=>{const y=i/W|0,x=i%W;return x<nw&&y<=nh?y*nw+x:-1}).filter(i=>i>=0),vw:GEN.vw.map(i=>{const y=i/(W+1)|0,x=i%(W+1);return x<=nw&&y<nh?y*(nw+1)+x:-1}).filter(i=>i>=0),st:GEN.st.filter(q=>q.x<nw&&q.y<nh),...(GEN.wo?{wo:woResize(GEN.wo,W,nw,nh)}:{})};
  W=nw;H=nh;S=n;reg=null;rmask=null;BL=BL.filter(b=>b.x1<nw&&b.y1<nh);PR=PR.filter(p=>p.x<nw&&p.y<nh);ST=ST.filter(s=>s.x<nw&&s.y<nh);fit();autosave()};
 
 const say=t=>{$('#msg').textContent=t;$('#msg').parentNode.style.display=t?'':'none'};

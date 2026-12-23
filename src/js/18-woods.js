@@ -99,7 +99,9 @@ $('#gsd').value=Math.random()*9999|0;
 // (lanes, thin, outposts, ridge) only run with Centre focus; connect always runs last. Every outdoor scene ends the same way:
 // ecology (mud on banks, scree under cliffs), lanes, thin, feats (obstacles and opportunities by area and Complexity, from
 // the feature set named in the option) and converge (obstacles on the easy ways in, rewards on the hard ones).
-const TAIL=(set,nl)=>[['ecology',0,0],...(nl===0?[]:[['lanes',0,nl||3,set]]),['thin',0,0],['feats',0,0,set],['converge',0,0,set],['connect',0,0]];
+const TAIL=(set,nl)=>[['ecology',0,0],...(nl===0?[]:[['lanes',0,nl||3,set]]),['thin',0,0],['feats',0,0,set],['converge',0,0,set],['connect',0,0]],
+ // the ending of scenes whose surroundings are laid by land (23b-land) instead
+ LTAIL=set=>[['land',0,3,set],['ecology',0,0],['connect',0,0]];
 const SC2={swamp:[['hills',18,1],['lake',6,5],['rivr',10,2],['mud',8,0],['outposts',0,3,'isle'],['causeway',0,0],['prp',8,6],['scat',8,2],...TAIL('wet')],
  forest:[['hills',14,3],['rivr',12,2],['outposts',0,3,'knoll'],['woods',0,6,'trail'],['scat',10,1],...TAIL('wood')],
  gorge:[['ledge',14,4],['rivr',12,3],['prp',10,5],['scat',8,2],...TAIL('open',2)],
@@ -114,7 +116,7 @@ const SC2={swamp:[['hills',18,1],['lake',6,5],['rivr',10,2],['mud',8,0],['outpos
  bones:[['hills',22,2],['bones',0,4],['ridge',0,0],['outposts',0,3,'mesa'],['scat',8,2],['prp',12,2],...TAIL('dry')],
  ford:[['hills',16,2],['ford',0,3],['outposts',0,3,'knoll'],['woods',0,4],['scat',10,1],...TAIL('wood',2)],
  pass:[['pass',0,3],['outposts',0,3,'rocks'],['prp',11,4],['scat',8,3],...TAIL('snow',2)],
- castle:[['hills',22,1],['castle',0,3],['outposts',0,3,'knoll'],['prp',12,3],['scat',10,1],...TAIL('open',2)],
+ castle:[['hills',22,1],['castle',0,3],...LTAIL('open')],
  fort:[['hills',18,1],['fort',0,3],['outposts',0,3,'knoll'],['prp',10,6],['scat',10,1],...TAIL('wood')],
  ambush:[['ambush',0,3],['prp',10,5],['scat',10,1],...TAIL('wood',2)],
  grave:[['hills',18,1],['grave',0,3],['outposts',0,3,'wall'],['prp',11,4],['scat',10,1],...TAIL('ruin')],

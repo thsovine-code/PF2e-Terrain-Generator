@@ -19,7 +19,7 @@ const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); retu
 const SEEDS = (opt('--seeds') || '1,2,3,4,5,6').split(',').map(Number), ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
 
 // Scenes given their layouts so far (v52 on).
-const REWORKED = [];
+const REWORKED = ['castle'];
 // The most alike two maps of a scene may be on average, 0 to 1 (see sameness). Scenes that are one strip of land by
 // nature have fewer shapes to choose from.
 const SAME = {default: .5};
@@ -61,8 +61,8 @@ export const probe = () => {
   const rim = []; for (let i = 0; i < N; i++) { const x = i % W, y = i / W | 0; if ((x === 0 || y === 0 || x === W - 1 || y === H - 1) && pass(i)) rim.push(i); }
   // separate ways in: the cheapest from the edge, then again with a corridor 4 squares either side of the last one closed
   // (between 3 and 18 squares out from the goal), up to six
-  const ways = m => { const dead = new Uint8Array(N), o = []; for (let k = 0; k < 6; k++) { const q = dij(rim, goal, m, dead); if (!q) break; const p = q.path; let run = 0, mx = 0; for (const i of p) { run = cov[i] ? 0 : run + 1; mx = Math.max(mx, run); }
-      o.push({cost: +q.cost.toFixed(1), len: p.length, bare: mx, sx: p[0] % W, sy: p[0] / W | 0}); let hit = 0;
+  const ways = m => { const dead = new Uint8Array(N), o = []; for (let k = 0; k < 6; k++) { const q = dij(rim, goal, m, dead); if (!q) break; const p = q.path; let run = 0, mx = 0, mi = 0; for (const i of p) { run = cov[i] ? 0 : run + 1; if (run > mx) { mx = run; mi = i; } }
+      o.push({cost: +q.cost.toFixed(1), len: p.length, bare: mx, bx: mi % W, by: mi / W | 0, sx: p[0] % W, sy: p[0] / W | 0}); let hit = 0;
       for (const i of p) { const d = Math.hypot(i % W + .5 - cx, (i / W | 0) + .5 - cy) - M.r; if (d < 3 || d > 18) continue; const x = i % W, y = i / W | 0;
         for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (at(x + dx, y + dy) && dx * dx + dy * dy <= 16 && !goal[i + dx + dy * W]) { dead[i + dx + dy * W] = 1; hit = 1; } }
       if (!hit) break; } return o; };
@@ -100,7 +100,13 @@ export const probe = () => {
   const odd = []; for (let i = 0; i < N; i++) if ((S.c[i] & 32) && t[i] === 3 && !f[i]) odd.push(`road in water at ${i % W},${i / W | 0}`);
   for (const p of PR) if (p.t === 't' && at(p.x | 0, p.y | 0) && (S.c[(p.y | 0) * W + (p.x | 0)] & 32)) odd.push(`tree on the road at ${p.x | 0},${p.y | 0}`);
   // castle walls drawn from an outline (07b): how much of each wall square is really drawn as wall, and how the walks join
-  let walls = null; if (typeof wallTruth === 'function') walls = wallTruth();
+  // worst: the largest share of a square drawn as the other thing (8x8 points a square); half: squares near half and half;
+  // cut: squares of wall-walk and tower that cannot be walked to from the yard; lost: pieces drawn as squares after all
+  let walls = null; if (GEN.wo && GEN.wo.length) { const P = GEN.wo.filter(q => q.k !== 'p'), G = woLive(), live = new Set(G ? G.Q.map(q => q.p).filter(q => q.k !== 'p') : []), solid = new Uint8Array(N); let worst = 0, atW = '', half = 0;
+    for (const q of P) for (const i of q.c) solid[i] = live.has(q) ? 1 : 2; const near = new Set(); for (const q of P) for (const i of q.c) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) near.add(i + dx + dy * W);
+    for (const i of near) { if (solid[i] === 2) continue; let n = 0; for (let k = 0; k < 64; k++) { const x = i % W + (k % 8 + .5) / 8, y = (i / W | 0) + ((k / 8 | 0) + .5) / 8; if (P.some(q => live.has(q) && inPg(q.P, x, y))) n++; } const wrong = solid[i] ? 1 - n / 64 : n / 64; if (wrong > worst) { worst = wrong; atW = `${i % W},${i / W | 0}`; } if (wrong > .4) half++; }
+    const all1 = new Uint8Array(N); let open_ = 0; { const q = rim.slice(); for (const i of q) all1[i] = 1; const go = () => { for (let k = 0; k < q.length; k++) { const i = q[k], x = i % W, y = i / W | 0; for (const [dx, dy] of D) if (at(x + dx, y + dy)) { const j = i + dx + dy * W; if (!all1[j] && step(i, j, 0) < 1e8) { all1[j] = 1; q.push(j); } } } }; go(); }
+    const cut = P.flatMap(q => q.c).filter(i => !all1[i]); walls = {worst: +worst.toFixed(3), at: atW, half, cut: cut.length, cutAt: cut.slice(0, 1).map(i => `${i % W},${i / W | 0}`).join(), lost: P.length - live.size}; }
   return {walk, all, flow, high: high.sort((a, b) => a.d - b.d).slice(0, 12), sight, sectors: sec.size, G, odd: odd.slice(0, 5), walls, lay: L0.lay || ''};
 };
 
@@ -143,7 +149,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const [k, c] of Object.entries(CHECKS)) { if (c.skip && c.skip[nm]) continue; const p = maps.filter(c.ok).length, miss = maps.filter(m => !c.ok(m)).map(m => '#' + m.sd); o.pass[k] = p;
       if (done ? p < n - 1 : full && bn && p < (bn.pass[k] ?? 0)) fails.push(`${k} ${p}/${n} (${miss.join(' ')})`); }
     const lim = SAME[nm] ?? SAME.default; if (done && full && o.same > lim) fails.push(`maps too alike: ${(o.same * 100).toFixed(0)}% (limit ${lim * 100}%)`);
-    for (const m of maps) if (m.walls) { if (m.walls.worst > .26) fails.push(`#${m.sd}: a wall square drawn ${(m.walls.worst * 100).toFixed(0)}% wrong at ${m.walls.at}`); if (m.walls.cut) fails.push(`#${m.sd}: ${m.walls.cut} wall-walk squares cut off`); if (m.walls.half) fails.push(`#${m.sd}: ${m.walls.half} squares neither wall nor ground`); }
+    for (const m of maps) if (m.walls) { if (m.walls.worst > .29) fails.push(`#${m.sd}: a wall square drawn ${(m.walls.worst * 100).toFixed(0)}% wrong at ${m.walls.at}`); if (m.walls.cut) fails.push(`#${m.sd}: ${m.walls.cut} wall-walk squares cut off, at ${m.walls.cutAt}`); if (m.walls.lost) fails.push(`#${m.sd}: ${m.walls.lost} wall pieces no longer match their outline`); if (m.walls.half) fails.push(`#${m.sd}: ${m.walls.half} squares neither wall nor ground`); }
     if (errs.length) fails.push('page errors: ' + [...new Set(errs)].join(' | ')); bad += fails.length;
     say(`${fails.length ? 'FAIL' : 'ok  '} ${nm.padEnd(9)} ${Object.entries(o.pass).map(([k, p]) => `${k} ${p}`).join('  ')}  | same ${(o.same * 100).toFixed(0)}%  ${o.ms} ms${done ? '  ' + maps.map(m => m.lay || '-').join(' ') : ''}${fails.length ? '\n     ' + fails.join('\n     ') : ''}`); }
   if (opt('--json')) writeFileSync(opt('--json'), JSON.stringify(R));

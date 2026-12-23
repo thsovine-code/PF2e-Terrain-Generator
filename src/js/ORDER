@@ -6,6 +6,7 @@
 06-stairs.js
 06b-objects.js
 07-structures.js
+07b-castle-walls.js
 08-terrain-tools.js
 09-ground-cpu.js
 09b-ground-art.js
@@ -23,9 +24,11 @@
 21-furniture-roofs.js
 22-scene-toolkit.js
 23-obstacles.js
+23b-land.js
 24-scenes.js
 24b-scenes2.js
 24c-scenes3.js
+24d-castles.js
 25-scene-runner.js
 25b-combine.js
 25c-ui.js
