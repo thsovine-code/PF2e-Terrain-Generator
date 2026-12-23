@@ -109,7 +109,7 @@ function campArt(c,p,z,ox,oy,lx,ly,lk){const a=p.a||0,ca=Math.cos(a),sa=Math.sin
  else if(t==='O'&&p.v===1){// one bone of a great spine from above, the spine running along y: its body, two wings, the crest down the middle
   const P=new Path2D();P.ellipse(0,0,.27,.33,0,0,7);for(const s of [-1,1]){P.moveTo(s*.2,-.16);P.quadraticCurveTo(s*.6,-.14,s*.86,.12);P.quadraticCurveTo(s*.8,.24,s*.6,.14);P.quadraticCurveTo(s*.4,.12,s*.2,.18);P.closePath()}c.lineWidth=ow*1.8;c.strokeStyle=ink;c.lineJoin='round';c.stroke(P);shapeLit(P,BONE[1],BONE[0],.05);c.lineCap='round';c.lineWidth=.12;c.strokeStyle=BONE[1];ln(0,-.2,0,.38);c.lineWidth=.05;c.strokeStyle='rgba(255,250,235,.6)';ln(Lx*.03,-.18+Ly*.03,Lx*.03,.34)}
  else if(t==='O'&&p.v===2){// one great leg bone, along y
-  const P=new Path2D();boneCurve(P,0,-.95,.07*(rg(1)<.5?-1:1),0,0,.95,.13,.15);for(const s of [-1,1])for(const d of [-1,1]){P.moveTo(d*.12+.17,s*.96);P.arc(d*.12,s*.96,.17,0,7)}c.lineWidth=ow*1.8;c.strokeStyle=ink;c.stroke(P);shapeLit(P,BONE[1],BONE[0],.05)}
+  const P=new Path2D();boneCurve(P,0,-.95,.07*(rg(1)<.5?-1:1),0,0,.95,.13,.15);for(const s of [-1,1])for(const d of [-1,1]){P.moveTo(d*.12+.17,s*.96);P.arc(d*.12,s*.96,.17,0,6.2832,true)}c.lineWidth=ow*1.8;c.strokeStyle=ink;c.stroke(P);shapeLit(P,BONE[1],BONE[0],.05)}
  else if(t==='O'){// a few scattered long bones
   const P=new Path2D(),n=3+Math.floor(rg(1)*3);for(let k=0;k<n;k++){const an=rg(k+10)*6.283,d=rg(k+20)*.34,X=Math.cos(an)*d,Y=Math.sin(an)*d,o=rg(k+30)*6.283,L=.13+.12*rg(k+40),ux=Math.cos(o)*L,uy=Math.sin(o)*L,nx=-uy/L*.035,ny=ux/L*.035;
    boneCurve(P,X-ux,Y-uy,X,Y,X+ux,Y+uy,.032,.032);for(const sg of [-1,1])for(const sd of [-1,1]){const ex=X+sg*ux*1.02+sd*nx,ey=Y+sg*uy*1.02+sd*ny;P.moveTo(ex+.042,ey);P.arc(ex,ey,.042,0,7)}}
@@ -213,7 +213,7 @@ function campArt(c,p,z,ox,oy,lx,ly,lk){const a=p.a||0,ca=Math.cos(a),sa=Math.sin
 // Each camp prop is painted once into its own sprite (turned and lit as placed) and given the watercolour finish like the other props.
 const CEXT={T:2,C:2.25,X:.62,B:.45,F:.68,R:3.1,K:2.05,O:.62,G:.95,Y:.8,W:5,V:1.35,E:.82,A:1.5,N:.45,Q:1.2};
 function campProps(c,z,ox,oy,list,lx,ly,lk,zq){if(!list.length)return;const ord='WAFEORKGYQNXBVCT';list.sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)||a.y-b.y);
- for(const p of list){const E=(CEXT[p.t]||1)*p.s*z+3,n=Math.ceil(2*E*zq/z);if(!zq||n>1024){campArt(c,p,z,ox,oy,lx,ly,lk);continue}
+ for(const p of list){const E=(p.t==='O'&&p.v?1.3:CEXT[p.t]||1)*p.s*z+3,n=Math.ceil(2*E*zq/z);if(!zq||n>1024){campArt(c,p,z,ox,oy,lx,ly,lk);continue}
   const bi=bAt(p.x,p.y)||0,T=TB(bi),key=[p.t,p.sd,Math.round(p.s*100),(p.a||0).toFixed(3),bi,seasonOf(T),$('#pol').value,p.v,p.br,p.fr,p.nm,p.tl].join('|');
   const o=propSprite(p,key,()=>{const cv2=document.createElement('canvas');cv2.width=cv2.height=Math.max(1,n);const g=SCTX(cv2);g.scale(n/(2*E),n/(2*E));campArt(g,p,z,E-p.x*z,E-p.y*z,lx,ly,lk);wcSprite(g,n,lx,ly,T,'ink');return{cs:cv2,Em:E/z}});
   drawSpr(c,o.cs,ox+p.x*z,oy+p.y*z,o.Em*z,0)}}

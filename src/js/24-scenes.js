@@ -1,16 +1,4 @@
 // ===== Scenes built on the toolkit =====
-// Monster boneyard: a giant skeleton half sunk in a shallow two-step basin, bones strewn round it, broken ribcages and a lone
-// skull further out as cover.
-SCF.bones=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,491),bx=L.cx+(r()-.5)*3,by=L.cy+(r()-.5)*3,rb=cl(L.rc*.95,7,13),base=e[cl(by|0,0,H-1)*W+cl(bx|0,0,W-1)];
- for(let y=Math.floor(by-rb-2);y<=by+rb+2;y++)for(let x=Math.floor(bx-rb-2);x<=bx+rb+2;x++){if(x<0||y<0||x>=W||y>=H||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;const d=Math.hypot(x+.5-bx,y+.5-by)/(rb*(.85+.3*vn(x*.25,y*.25,sd+492)));if(d>=1)continue;
-  e[i]=d<.48?base-4:Math.round(Math.min(e[i],base)-2*sm(1,.72,d)-2*sm(.62,.48,d));if(t[i]>=3)t[i]=1;if(d<.55)t[i]=vn(x*.3,y*.3,sd+493)>.66?2:1;S.r[i]=hash(x,y,sd+494)<.05?1:0;S.c[i]=(S.c[i]&~3)|(vn(x*.4,y*.4,sd+495)>.55?2:1)}
- // the main skeleton is gargantuan: about 10 squares from skull to tail at size 2
- const A=r()*6.283,s=1.9+.5*r(),put=o=>{o.sd=(r()*1e6)|0;o.g=1;o.o=1;PR.push(o);return o},at=(u,v,a)=>[bx+Math.cos(a)*u-Math.sin(a)*v,by+Math.sin(a)*u+Math.cos(a)*v];
- put({x:bx,y:by,t:'R',s,a:A});{const ks=s*.85,[x,y]=at(0,-2.3*s-1.05*ks,A);put({x,y,t:'K',s:ks,a:A+(r()-.5)*.4})}
- for(let k=0;k<4;k++){const [x,y]=at((r()-.5)*.8+k*.4,2.5*s+.7+k*1.1,A);put({x,y,t:'O',s:1})}
- for(let k=0,n=4+am*2;k<n;k++){const an=r()*6.283,d=(.45+.5*r())*rb,x=bx+Math.cos(an)*d,y=by+Math.sin(an)*d;if(Math.hypot(x-bx,y-by)>2.8*s)put({x,y,t:'O',s:.8+.4*r()})}
- for(let k=0,n=1+(am>3?1:0);k<n+1;k++){const an=L.a0+.8+k*2.4+r(),d=.62+.2*r(),x=L.cx+Math.cos(an)*L.rx*d,y=L.cy+Math.sin(an)*L.ry*d,i=cl(y|0,0,H-1)*W+cl(x|0,0,W-1);if(!inReg(x|0,y|0)||t[i]>=3)continue;
-  if(k<n)put({x,y,t:'R',s:.7+.2*r(),a:r()*6.283,br:1});else put({x,y,t:'K',s:.6+.2*r(),a:r()*6.283})}};
 // River ford: a river across the whole map, crossed in the middle by a railed timber bridge, with a gravel ford and a line of
 // stepping stones further along; dirt roads lead to the bridge from both sides.
 SCF.ford=(RG,sd,am)=>{const L=LAY,{e,t}=S;let q=0;const r=()=>hash(sd,q++,511),hz=(RG[2]-RG[0])>=(RG[3]-RG[1]),U0=hz?RG[0]:RG[1],U1=hz?RG[2]:RG[3],V0=hz?RG[1]:RG[0],V1=hz?RG[3]:RG[2],cu=hz?L.cx:L.cy,cv=hz?L.cy:L.cx,

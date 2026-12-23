@@ -113,7 +113,7 @@ const SC2={swamp:[['hills',18,1],['lake',6,5],['rivr',10,2],['mud',8,0],['outpos
  cross:[['hills',20,1],['cross',0,2],...LTAIL('cross')],
  camp:[['camp',0,4],...LTAIL('camp')],
  hill:[['hill',0,3],...LTAIL('ruin')],
- bones:[['hills',22,2],['bones',0,4],['ridge',0,0],['outposts',0,3,'mesa'],['scat',8,2],['prp',12,2],...TAIL('dry')],
+ bones:[['bones',0,3],...LTAIL('bones')],
  ford:[['hills',16,2],['ford',0,3],['outposts',0,3,'knoll'],['woods',0,4],['scat',10,1],...TAIL('wood',2)],
  pass:[['pass',0,3],...LTAIL('snow')],
  castle:[['hills',22,1],['castle',0,3],...LTAIL('open')],
