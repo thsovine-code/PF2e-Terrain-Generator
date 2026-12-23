@@ -19,7 +19,7 @@ const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); retu
 const SEEDS = (opt('--seeds') || '1,2,3,4,5,6').split(',').map(Number), ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
 
 // Scenes given their layouts so far (v52 on).
-const REWORKED = ['castle', 'seafort', 'pfort', 'village', 'town', 'hvillage', 'htown', 'harbour', 'cross', 'pass', 'ambush', 'cliff', 'chasm', 'cove', 'fort', 'camp', 'farm', 'ruins'];
+const REWORKED = ['castle', 'seafort', 'pfort', 'village', 'town', 'hvillage', 'htown', 'harbour', 'cross', 'pass', 'ambush', 'cliff', 'chasm', 'cove', 'fort', 'camp', 'farm', 'ruins', 'hill', 'grave'];
 // The most alike two maps of a scene may be on average, 0 to 1 (see sameness). Scenes that are one strip of land by
 // nature have fewer shapes to choose from.
 const SAME = {default: .5, seafort: .7, pfort: .6, harbour: .6, pass: .6, cliff: .7, cove: .7};// the sea takes three quarters of every sea fort and the same third of every harbour and cove, a great rock the middle of every plateau, the sky a third of every cliff road

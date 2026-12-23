@@ -68,7 +68,10 @@ function bKit(RG,sd,sc){const Z=gKit(RG,sd,sc),{e,t,K}=Z,N=W*H,c4=(x,y)=>x>=0&&y
  Z.tent=(r,u,v,du,dv,z)=>{z=z||.95;const ok=(a,b)=>room(a,b,z,1.5*z);
   for(const d of [0,.8,1.6,2.4,3.2])for(let k=0;k<(d?8:1);k++){const a=u+Math.cos(k*.785)*d,b=v+Math.sin(k*.785)*d;if(!ok(a,b))continue;Z.put(r,a,b,{t:'T',s:z,a:Z.ang(du,dv)-Math.PI/2+(r()-.5)*.3});const i=Z.iu(a,b);for(let y=-1;y<2;y++)for(let x=-1;x<2;x++){const j=i+x+y*W;if(j>=0&&j<N){S.r[j]=0;K.push(j)}}return[a,b]}return null};
  // a cart needs as much room as a tent: it goes to the nearest place that has it, or not at all
- const gear=Z.gear;Z.gear=(r,u,v,l)=>{const rest=[];for(const o of l){if(o[0]!=='C'){rest.push(o);continue}const z=o[3]||.9;let hit=0;for(const d of [0,1,2,3,4]){for(let k=0;k<(d?8:1)&&!hit;k++){const a=u+o[1]+Math.cos(k*.785+d)*d,b=v+o[2]+Math.sin(k*.785+d)*d;if(room(a,b,z,1.35*z)){Z.put(r,a,b,{t:'C',s:z,a:o[4]!=null?o[4]+(r()-.5)*.3:r()*6.283});hit=1}}if(hit)break}}gear(r,u,v,rest)};
+ const gear=Z.gear;Z.gear=(r,u,v,l)=>{const rest=[];for(const o of l){if(o[0]!=='C'){rest.push(o);continue}const z=o[3]||.9;let hit=0;for(const d of [0,1,2,3,4]){for(let k=0;k<(d?8:1)&&!hit;k++){const a=u+o[1]+Math.cos(k*.785+d)*d,b=v+o[2]+Math.sin(k*.785+d)*d;if(room(a,b,z,1.35*z)&&Math.abs(e[Z.iu(a,b)]-(e[Z.iu(u,v)]||0))<3){Z.put(r,a,b,{t:'C',s:z,a:o[4]!=null?o[4]+(r()-.5)*.3:r()*6.283});hit=1}}if(hit)break}}gear(r,u,v,rest)};
+ // a wall or a building's side that has come down: a bank of rubble w squares wide from (u,v), at height h, down to the
+ // ground along (du,dv). It is hard going, but it is a way up
+ Z.slump=(u,v,du,dv,w,h,g)=>{g=g||1.6;const c=[];Z.each((i,a,b,x,y)=>{const p=(a-u)*du+(b-v)*dv,s=Math.abs((a-u)*dv+(b-v)*du)-w/2;if(p<0||p>12||s>1||S.f[i]===1||t[i]>=3||S.l[i])return;const z=Math.round(h-1-g*(p-.3)-(s>0?2.2+vn(x*.6,y*.6,sd+634):0));if(z<=e[i])return;e[i]=z;S.f[i]=0;t[i]=1;S.r[i]=hash(x,y,sd+635)<.8?8:1;K.push(i);c.push(i)});return c};
  // stumps where trees were felled, within R0..R1 of (u,v)
  Z.stumps=(r,u,v,R0,R1,n)=>{for(let q=0;q<n;q++){const a=r()*6.283,d=R0+(R1-R0)*r(),x=u+Math.cos(a)*d*1.15,y=v+Math.sin(a)*d;if(Z.free(x,y,.4))Z.put(r,x,y,{t:'s',s:.65+.35*r()})}};
  // a fire with logs to sit on
