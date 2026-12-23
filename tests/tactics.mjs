@@ -22,7 +22,7 @@ const SEEDS = (opt('--seeds') || '1,2,3,4,5,6').split(',').map(Number), ONLY = o
 const REWORKED = ['castle', 'seafort', 'pfort'];
 // The most alike two maps of a scene may be on average, 0 to 1 (see sameness). Scenes that are one strip of land by
 // nature have fewer shapes to choose from.
-const SAME = {default: .5, seafort: .7};// the sea takes three quarters of every sea fort
+const SAME = {default: .5, seafort: .7, pfort: .6};// the sea takes three quarters of every sea fort, a great rock the middle of every plateau
 
 // Runs in the page after a scene is generated. LAY (centre, radius, and L.main when the scene names its main feature) is
 // caught by the wrapper round SCF.connect set up in open(), since the generator forgets it when it is done.

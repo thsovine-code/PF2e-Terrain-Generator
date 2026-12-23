@@ -100,6 +100,9 @@ SCF.pfort=(RG,sd,am)=>{const L=LAY,{e,t}=S,r=rngOf(sd,'mesa'),kind=layOf('pfort'
   // ledges part way down the cliff, broken by sheer stretches
   {const hi=new Uint8Array(W*H);for(let i=0;i<W*H;i++)if(e[i]>=C.base-3)hi[i]=1;const d=distTo(hi,12);for(let i=0;i<W*H;i++){const x=i%W,y=i/W|0;if(hi[i]||S.l[i]||S.f[i]||C.role[i]||t[i]>=3||!inReg(x,y))continue;const n=n2(x,y,734,.09),w=n>.05?2.2+3*n:0;if(d[i]<=w){e[i]=C.base-st;t[i]=n2(x,y,735,.35)>.1?2:0;S.r[i]=n2(x,y,736,.3)>.45?8:0;S.b[i]=3;S.g[i]|=1024}else if(d[i]<w+2.3&&hash(x,y,sd+737)<.45)S.r[i]=1}}
   if(C.gate){const {p,dx,dy}=C.gate,i=at(p[0][0]+dx,p[0][1]+dy);if(i>=0)markRoute(route(i,rimGoal(RG),sd+636),32)}
+  // on the ridge: a wall from the outer gate to the drop on either hand, come down in one place
+  if(kind==='spur'&&C.gate){const {p,dx,dy}=C.gate,rw=rngOf(sd,'neck wall'),gs2=rw()<.5?1:-1;for(const s of [1,-1]){const ux=dy?s:0,uy=dx?s:0,l=[];let [x,y]=p[0];for(let k=0;k<12&&!C.role[at(x,y)];k++){x-=dx;y-=dy}while(at(x,y)>=0&&C.role[at(x,y)]){x+=ux;y+=uy}for(let k=0;k<40;k++,x+=ux,y+=uy){const i=at(x,y),j=at(x-dx,y-dy);if(i<0||j<0||C.role[i]||C.role[j]||S.f[i]||(S.c[i]&48)||Math.min(e[i],e[j])<C.base-2||Math.abs(e[i]-e[j])>=CLF||t[i]>=3)break;l.push([i,j])}
+    const n=l.length,g=s===gs2&&n>4?1+Math.floor(rw()*(n-4)):-9;l.forEach(([i,j],k)=>{const X=Math.max(i%W,j%W),Y=Math.max(i/W|0,j/W|0);if(k>=g&&k<g+2){for(const q of [i,j])if(rw()<.85){S.r[q]=8;K.push(q)}return}(dy?genHW:genVW)(X,Y,k===g-1||k===g+2||rw()<.18?67:3)})}}
   goatPath(RG,sd,C);
   // on the rim: a road cut down the cliff to one side, well away from the walls
   if(kind==='edge'){for(const s of r()<.5?[1,-1]:[-1,1]){let ok=0;for(const f of [8,11,6,14]){const X=s*(C.A+f+2*r()),q=C.at(X,0);let [x,y]=q.map(Math.floor);const [ox,oy]=C.at(0,0),[qx,qy]=C.at(0,1),dx=Math.round(qx-ox),dy=Math.round(qy-oy);let k=0;while(k++<30&&at(x+dx,y+dy)>=0&&e[at(x+dx,y+dy)]>=C.base-3){x+=dx;y+=dy}if(at(x+dx*8,y+dy*8)<0||e[y*W+x]<C.base-3)continue;
@@ -107,11 +110,11 @@ SCF.pfort=(RG,sd,am)=>{const L=LAY,{e,t}=S,r=rngOf(sd,'mesa'),kind=layOf('pfort'
      const a=at(x-dx*6,y-dy*6),b=at(x+dx*(L_-2),y+dy*(L_-2));if(a>=0)markRoute(route(a,i=>(S.c[i]&32)&&Math.hypot(i%W-x,(i/W|0)-y)>9&&e[i]>C.base-3||rimGoal(RG)(i),sd+738),32);if(b>=0)markRoute(route(b,rimGoal(RG),sd+739),32);ok=1;break}if(ok)break}}
   return}
  // ---- the castle on a mesa of its own: it is built first, then the rock under it
- back(kind==='split'?6:2);const b0=lo0,PT=b0+2*st,TT=b0+st,C=build({pf:()=>true,base:PT});if(!C)return void(L.lay=kind);done(C);const {gx}=C,B1=C.B,ts=gx<0?1:-1,front=kind==='split'?4.4:5,
+ back(kind==='split'?6:2);const b0=lo0,PT=b0+2*st,TT=b0+st,C=build({pf:()=>true,base:PT,postW:(x,y)=>{const [dx,dy]=[[0,1],[-1,0],[0,-1],[1,0]][gs];return 9*((x-L.cx)*dx+(y-L.cy)*dy)/(gs%2?A:B)}});if(!C)return void(L.lay=kind);done(C);const {gx}=C,B1=C.B,ts=gx<0?1:-1,front=kind==='split'?4.4:5,
   sq=(lx,ly)=>{const i=C.sq(lx,ly);return i<0||S.l[i]||!inReg(i%W,i/W|0)?-1:i},lay=(lx,ly,h,ty)=>{const i=sq(lx,ly);if(i<0||C.role[i])return -1;e[i]=h;t[i]=ty??1;S.r[i]=0;S.f[i]=0;S.b[i]=0;S.g[i]&=~1024;K.push(i);return i},
   turn=gx+(ts>0?1:0)+ts*(st+4),wardY=-B1-10,wardL=9+Math.round(2*r()),wardW=8.5+2.5*r(),wx=gx+1+(r()-.5)*4,rift=X=>-B1-7.2+n2(X,9,740,.13)*1.3;
  for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(S.l[i]||C.role[i]||!inReg(x,y)||S.f[i])continue;const [X,Y]=C.loc(x+.5,y+.5),d=C.dist(X,Y),n=n2(x,y,732,.2),rub=S.r[i]===8;let Tw=4,de;
-  if(kind==='switchback'){const fr=Y<-B1+1&&Math.abs(X-gx-1)<st+9;de=fr?Math.max(-B1-Y-front,d-front-9):d-3.6-n*1.4;
+  if(kind==='switchback'){const fr=Y<-B1+1&&Math.abs(X-gx-1)<st+9;de=fr?Math.max(-B1-Y-front-(n2(X,5,746,.16)*2.6-.4)*sm(1,5,-ts*(X-gx-(ts>0?0:1))),d-front-9):d-3.6-n*1.4;
    // the terrace is broad where the road turns, and gives out here and there round the back
    Tw=fr?4+4.6*sm(5.5,3,Math.abs(X-turn-ts*1.5)):n2(x,y,741,.08)>-.25?4+n:0}
   else{const c=rift(X),w=2.3+n*.5,wd=Math.max(Math.abs(X-wx)-wardW,Math.max(wardY-wardL-Y,Y-c+w))+n*.9;de=Math.min(Math.max(d-3.5-n*1.3,Y<c?c+w-Y:-9),wd<0?wd:wd>0&&Y<c-w?wd:9);Tw=n2(x,y,741,.08)>.1&&Y>-B1?3.5:0}

@@ -81,7 +81,7 @@ function castle(RG,sd,am,op){op=op||{};const L=LAY,{e,t}=S,tier=tierN(),rng=k=>r
  // outer line of the wall it stands in
  const gateAt=(gx,y,st)=>{const w=st==='D'?4:st==='b'?3:2;for(const s of [0,1]){const x0=s?gx+2:gx-w,x1=x0+w,m=(x0+x1)/2;
     if(st==='D')addT([[x0,y+1],[x0,y-1],...Array.from({length:13},(_,k)=>[m-Math.cos((k+1)/14*Math.PI)*2,y-1-Math.sin((k+1)/14*Math.PI)*1.9]),[x1,y-1],[x1,y+1]],{x:m,y:y-.8,R:2,gate:1});
-    else if(st==='b')addT([[x0,y+1],[x0,y-1.5],[m,y-3],[x1,y-1.5],[x1,y+1]],{x:m,y:y-.5,R:1.7,gate:1});else addS(x0,y-2,x1,y+1,{gate:1})}
+    else if(st==='b')addT([[x0,y+1],[x0,y-1.6],[m,y-3.1],[x1,y-1.6],[x1,y+1]],{x:m,y:y-.5,R:1.7,gate:1});else addS(x0,y-2,x1,y+1,{gate:1})}
    for(let ly=y-2;ly<=y;ly++)for(let lx=gx;lx<gx+2;lx++){const i=C2(lx,ly);if(i>=0){role[i]=4;tid[i]=-1}}return{gx,y,w}};
  const wideK=Math.min(A,B)>=10,gst=wideK?['D','b','s','D'][ri(0,3)]:['s','b'][ri(0,1)],gx=pl.gx,gates=[gateAt(gx,-B,gst)];
  {const k=G.ed.findIndex(g=>g.uy===0&&g.ux>0&&Math.abs(g.a[1]+B)<.01&&g.a[0]<=gx&&g.b[0]>=gx+2);if(k>=0)cuts[k].push([gx-G.ed[k].a[0],gx+2-G.ed[k].a[0],0])}
@@ -107,10 +107,10 @@ function castle(RG,sd,am,op){op=op||{};const L=LAY,{e,t}=S,tier=tierN(),rng=k=>r
  // a way through the wall: the squares of side g between s0 and s1
  const inCut=(g,s0,s1,rl_)=>{const c=[];each((i,lx,ly)=>{if(role[i]!==2)return;const X=lx+.5-g.a[0],Y=ly+.5-g.a[1],s=X*g.ux+Y*g.uy,d=-(X*g.nx+Y*g.ny);if(d>-.01&&d<g.w&&s>s0&&s<s1)c.push(i)});if(rl_)for(const i of c)role[i]=rl_;return c},
   // stretches of wall clear of towers, gates and each other: [side, from, to]
-  runs=min=>{const o=[];G.ed.forEach((g,k)=>{let a=null;const N=Math.floor(g.l/.25);for(let j=0;j<=N;j++){const s=j*.25,[x,y]=eAt(g,s,g.w/2),ok=j<N&&s>.6&&s<g.l-.6&&TW.every(T=>Math.hypot(T.x-x,T.y-y)>T.R+1.2)&&mnd(x,y)>(mound?mound.rt+1.6:0)&&cuts[k].every(c=>s<c[0]-1.2||s>c[1]+1.2);if(ok&&a===null)a=s;if(!ok&&a!==null){if(s-a>=min)o.push([k,a,s]);a=null}}});return o},
+  runs=(min,gap=1.2)=>{const o=[];G.ed.forEach((g,k)=>{let a=null;const N=Math.floor(g.l/.25);for(let j=0;j<=N;j++){const s=j*.25,[x,y]=eAt(g,s,g.w/2),ok=j<N&&s>.6&&s<g.l-.6&&TW.every(T=>Math.hypot(T.x-x,T.y-y)>T.R+gap)&&mnd(x,y)>(mound?mound.rt+1.6:0)&&cuts[k].every(c=>s<c[0]-1.2||s>c[1]+1.2);if(ok&&a===null)a=s;if(!ok&&a!==null){if(s-a>=min)o.push([k,a,s]);a=null}}});return o},
   back=(k,s)=>{const [x,y]=eAt(G.ed[k],s);return Math.hypot(x-gx-1,y+B)};
  // the postern: a small door as far from the gate as the wall allows (on a ridge, over the cliff)
- let post=null;{const c=runs(3.2).map(([k,a,b])=>{const g=G.ed[k],s=(a+b)/2+(rl()-.5)*Math.max(0,b-a-3.4);return[back(k,s)+4*rl()+(drop&&dropS(...eAt(g,s,-2.5))?6:0)-(wet&&g.diag?7:0)+(op.postW?op.postW(...P2(...eAt(g,s))):0),k,s]}).sort((a,b)=>b[0]-a[0])[0];
+ let post=null;{const c=[...runs(3.2),...(op.postW?runs(1.3,.75):[])].map(([k,a,b])=>{const g=G.ed[k],s=(a+b)/2+(rl()-.5)*Math.max(0,b-a-3.4);return[back(k,s)+4*rl()+(drop&&dropS(...eAt(g,s,-2.5))?6:0)-(wet&&g.diag?7:0)+(op.postW?op.postW(...P2(...eAt(g,s)))-(pl.kt&&Math.hypot(pl.kt.x-eAt(g,s)[0],pl.kt.y-eAt(g,s)[1])<pl.kt.R+5?14:0):0),k,s]}).sort((a,b)=>b[0]-a[0])[0];
   if(c){const g=G.ed[c[1]],w=g.diag?Math.SQRT2:1,s0=eCut(g,c[2]-w/2),s1=s0+w,cs=inCut(g,s0,s1);if(cs.length===(g.diag?2:1)){inCut(g,s0,s1,8);cuts[c[1]].push([s0,s1,8]);post={k:c[1],g,s0,s1,s:(s0+s1)/2,c:cs}}}}
  function dropS(X,Y){return drop&&(op.dropS?op.dropS(X,Y,pl):X>=A-3?(Y+B-3)+.7*(X-A)>0:Y>=B-4?(X+A-4)+.7*(Y-B)>0:X+Y>0)}
  // the breach (Standard and up): a stretch come down in a spill of rubble, inside and out, two squares wide at Standard
