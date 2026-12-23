@@ -107,7 +107,7 @@ for (const [a, b, m, c] of COMBOS) for (const [si, sd] of SEEDS.entries()) {
   try {
     const o = await page.evaluate(([a, b, m, sd, c]) => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null;
       $('#gsd').value = sd; $('#tod').value = 'd'; und = []; red = [];
-      const rc0 = SCF.recentre; let cen = null; SCF.recentre = RG => { rc0(RG); cen = [LAY.cx, LAY.cy, LAY.rc]; };
+      const rc0 = SCF.recentre; let cen = null; SCF.recentre = (...a) => { rc0(...a); cen = [LAY.cx, LAY.cy, LAY.rc]; };
       const t = performance.now(); try { runCombo(a, b, m, undefined, c); } finally { SCF.recentre = rc0; } inval = 2; paint(); const ms = Math.round(performance.now() - t);
       const cross = [], bare = [];
       // which part each square is in: two parts side by side, three with a third scene (blended + third: the blend and the third)
@@ -120,6 +120,7 @@ for (const [a, b, m, c] of COMBOS) for (const [si, sd] of SEEDS.entries()) {
         names.forEach((n, k) => { if (!BUILT.has(n)) return; let f = 0; for (let i = 0; i < W * H; i++) if (part[i] === k && S.f[i]) f++; if (f < 20) bare.push(`${n} (part ${k + 1}): ${f} floor squares`); }); }
       let water = 0; for (let i = 0; i < W * H; i++) if (S.t[i] === 3) water++;
       // the centrepiece: floors, buildings or wall edges within its radius of where the blend put it
+      if (cen && LAY && LAY.main) cen = [LAY.main.x, LAY.main.y, LAY.rc];// a hilltop ruin stands where its hill put it
       let built = 0; if (m === 'b' && cen) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x + .5 - cen[0], y + .5 - cen[1]) < cen[2] + 4 && (S.f[y * W + x] || S.hw[y * W + x] || S.vw[y * (W + 1) + x])) built++;
       // a stone circle builds no walls: its standing stones count instead
       if (m === 'b' && cen) built += 4 * PR.filter(p => p.t === 'Q' && Math.hypot(p.x - cen[0], p.y - cen[1]) < cen[2] + 4).length;

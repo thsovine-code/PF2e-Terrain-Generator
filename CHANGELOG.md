@@ -9,6 +9,12 @@ v53** for the scenes below; saved maps load as they were.
   cutting, blind bend, broken bridge, hillside road. **Cliff road**: ledge, two levels, washed out, headland. **Chasm**:
   one bridge, dog-leg, fork, rock pillars. **Cove**: deep bay, twin coves with a sea arch, wreck on the bar, smugglers'
   stair.
+- **Places people built.** **Fort**: square, ring on a knoll, river bend, mound and yard. **Bandit camp**: ring of tents,
+  halted train, under the bluff, both banks. **Farm**: walled yard, along the lane, moated house, hill farm. **Ruins**:
+  temple court, lost street, villa, sunken baths. **Hilltop ruin**: round hill, long ridge, crag, twin hills.
+  **Graveyard**: old yard and new, terraces, roofless chapel, avenue of tombs. **Stone circle**: open ring, henge, on the
+  knoll, broken by the stream. **Quarry**: open pit, hillside cut, flooded pit, twin pits. **Boneyard**: where it fell,
+  bridge of bones, in the cliff, waterhole.
 - Valleys, rifts and shores bend, and lie differently on the map each time.
 - Roads find their own grade: they are cut into a rise as a ramp a cart could take. Gullies and goat paths are steeper
   and stonier, and cross a stream on gravel instead of on planks.
@@ -16,6 +22,11 @@ v53** for the scenes below; saved maps load as they were.
   wall, one cart on the road instead of five.
 - A sheer cliff over the sea or a stream is now drawn as a cliff.
 - A strip of shore under a cliff no longer gets a ramp cut down to it; it is reached by wading or by boat.
+- **Blended maps** keep the first scene's land. A fort, farm, graveyard or ruin set on a cove, a chasm or a pass used to
+  flatten it; now the cliffs, water and slopes come back round it and its roads cross them. Naming the built place first
+  gives the same kind of map.
+- New drawn things: squared quarry blocks, great leg bones and vertebrae.
+- Ground texture is drawn in blocks, which takes up to 60 ms off a full redraw.
 
 ## v53 — villages and towns that grew somewhere
 Every settlement now has a reason to be there, picked by the seed, and that reason lays the roads and picks the

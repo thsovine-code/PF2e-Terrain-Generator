@@ -68,11 +68,13 @@ function clearAdd(ty){const bit={rav:4,scat:8,rivr:16,lake:32,cave:128,chasm:256
  if(ty==='prp')PR=PR.filter(p=>!(p.g&&!p.o&&!p.w&&inReg(p.x|0,p.y|0)));
  else for(let i=0;i<W*H;i++){if(S.l[i]||!(S.g[i]&bit)||!inReg(i%W,i/W|0))continue;if(bit===4){S.e[i]=0;if(S.t[i]===2)S.t[i]=0}else if(bit===128||bit===256){S.e[i]=0;S.t[i]=0}else if(bit===8)S.r[i]=0;else if(S.t[i]===3)S.t[i]=0;S.g[i]&=~bit}}
 function texture(c,z,ox,oy,x0,y0,x1,y1){if(z<8)return;const {t,b}=S,n=Math.max(1,Math.round((z<14?2:z<26?4:6)*(.4+1.5*+$('#ptx').value))),NAT=true;
- const pass=(light,bk,T)=>{const snow=T.snow,sand=T.kind==='d';const gp=new Path2D();c.beginPath();for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const tt=t[y*W+x];if(tt>2||b[y*W+x]!==bk)continue;const px=ox+x*z,py=oy+y*z,o=light?20:0,nn=NAT?Math.round(n*tdens(x,y,tt)):n,nearW=NAT&&wwAt(y*W+x);
+ const pass=(light,bk,T)=>{const snow=T.snow,sand=T.kind==='d';c.strokeStyle=light?'rgba(255,255,255,.22)':`rgba(${T.sh},.24)`;const w1=Math.max(1.2,z*.035),w2=Math.max(.8,z*.0175);
+  // in blocks of 8 by 8 squares: one path over the whole map takes several times as long to stroke
+  for(let Y0=y0;Y0<y1;Y0+=8)for(let X0=x0;X0<x1;X0+=8){const gp=new Path2D();let any=0;c.beginPath();for(let y=Y0;y<Math.min(y1,Y0+8);y++)for(let x=X0;x<Math.min(x1,X0+8);x++){const tt=t[y*W+x];if(tt>2||b[y*W+x]!==bk)continue;any=1;const px=ox+x*z,py=oy+y*z,o=light?20:0,nn=NAT?Math.round(n*tdens(x,y,tt)):n,nearW=NAT&&wwAt(y*W+x);
    for(let k=0;k<nn;k++){const a=hash(x,y,50+k+o),b=hash(x,y,80+k+o),X=px+a*z,Y=py+b*z;if(nearW&&waterF(x+a,y+b)>.45)continue;
     if(tt===0&&!snow&&!sand){const L=z*(.07+hash(x,y,120+k)*.08),dx=(hash(x,y,140+k)-.5)*z*.08;c.moveTo(X,Y);c.lineTo(X+dx*.55,Y-L*.55);gp.moveTo(X+dx*.55,Y-L*.55);gp.lineTo(X+dx,Y-L)}
     else if(tt===0&&sand){const L=z*.14;c.moveTo(X,Y);c.quadraticCurveTo(X+L*.5,Y-z*.04,X+L,Y)}
     else if(tt===2){if(k<2){c.moveTo(X,Y);c.lineTo(X+z*.1,Y+z*.16*(a-.5));if(!light)c.lineTo(X+z*.16,Y-z*.03)}}
     else{c.moveTo(X,Y);c.lineTo(X+.01,Y+.01)}}}
-  c.strokeStyle=light?'rgba(255,255,255,.22)':`rgba(${T.sh},.24)`;c.lineWidth=Math.max(1.2,z*.035);c.stroke();c.lineWidth=Math.max(.8,z*.0175);c.stroke(gp)};
+  if(any){c.lineWidth=w1;c.stroke();c.lineWidth=w2;c.stroke(gp)}}};
  c.lineCap='round';for(const bk of new Set(b)){const T=TB(bk);pass(false,bk,T);pass(true,bk,T)}}

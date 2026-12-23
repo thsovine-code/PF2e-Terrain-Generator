@@ -10,6 +10,8 @@ const STEP_LAND=new Set(['hills','lake','rivr','mud','ledge','plat','rav','mount
  STEP_DRESS=new Set(['outposts','woods','prp','scat','ridge']),STEP_TAIL=new Set(['ecology','lanes','thin','feats','converge','land','connect']),
  // centrepieces that are themselves the lie of the land, kept from the first scene in a blend
  STEP_FORM=new Set(['cove','pass','ambush','ford','causeway','bridge','cliff','seafort','harbour','chasm','frozen']);
+// centrepieces that lay their own ground (24j, 24k) and need more room round their middle than a castle
+const STEP_SITE=new Set(['fort','camp','farm','ruins','hill','grave','circle','quarry','bones']);
 function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0])),core=n=>!STEP_LAND.has(n)&&!STEP_DRESS.has(n)&&!STEP_TAIL.has(n),place=L=>L.some(s=>core(s[0])&&!STEP_FORM.has(s[0]));
  // a place on land, whichever of the two was named first: a fort and a ford make a fort by a ford, not a ford alone
  if(place(A)&&!place(B)&&!B.some(s=>STEP_FORM.has(s[0])&&['seafort','harbour'].includes(s[0])))return blendRecipe(b,a);
@@ -20,12 +22,12 @@ function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0]
  // ...unless the second scene is nothing but its landform (a frozen lake, a chasm): then its land wins and the first's goes
  if(landA&&B.some(s=>isLand(s[0]))&&!B.some(s=>core(s[0])&&!STEP_FORM.has(s[0]))){formA=formA.filter(f=>!isLand(f[0]));landA=false}
  const coreB=pick(B,n=>core(n)&&!(landA&&isLand(n)));
- return [...pick(A,n=>STEP_LAND.has(n)),...formA,...(landA?[['recentre',0,0]]:[]),...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...(landA?[['reland',0,0]]:[]),...pick(A,n=>STEP_DRESS.has(n)),...(ld?LTAIL(ld[3]):TAIL(set,ln?ln[2]:0))]}
+ return [...pick(A,n=>STEP_LAND.has(n)),...formA,...(landA?[['recentre',0,coreB.some(q=>STEP_SITE.has(q[0]))?18:0]]:[]),...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...(landA?[['reland',0,0]]:[]),...pick(A,n=>STEP_DRESS.has(n)),...(ld?LTAIL(ld[3]):TAIL(set,ln?ln[2]:0))]}
 // Blend step after a landform (a ford's river, a cove's sea, a pass's lake): the centrepiece moves to the nearest place where a
 // square about the size of a castle with its moat is driest, clearest of roads and inside the outline (water near the middle counts double), so a castle or a town is not built across the river or its bridge.
 // Its centre stays far enough in from the edges for a castle and its moat to fit (13 squares: a blend in one part of three
 // has little room), unless the region is too small for that, when the old margin of 8 applies.
-SCF.recentre=RG=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,R2=L.rc*.886,{t}=S,fits=E=>RG[2]+1-RG[0]>=2*E&&RG[3]+1-RG[1]>=2*E,E=[18,15,13].map(q=>Math.max(L.rc,q)).find(fits)||Math.max(L.rc,8),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);
+SCF.recentre=(RG,sd,am)=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,R2=L.rc*.886,{t}=S,fits=E=>RG[2]+1-RG[0]>=2*E&&RG[3]+1-RG[1]>=2*E,E=[am||13,15,13].filter(q=>q<=(am||13)).map(q=>Math.max(L.rc,q)).find(fits)||Math.max(L.rc,8),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);
  // a summed-area table of how bad each square is (water, rock and squares outside the outline 10, roads 3), so each candidate's
  // square costs four lookups: the castle-sized square, plus a square the size of the castle itself counted again
  const A=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){const i=y*W+x;row+=t[i]===3||t[i]>=4||S.r[i]===6||!inReg(x,y)?10:S.f[i]?30:S.c[i]&48?3:0;A[(y+1)*(W+1)+x+1]=A[y*(W+1)+x+1]+row}}
@@ -49,8 +51,9 @@ SCF.reland=()=>{const L=LAY;if(!L||!L.wet)return;if(L.flat&&L.core){relandAll();
 // sunk to the height of the land it was put on. Its roads run on over the first scene's ground: through water as a ford,
 // over a chasm on planks.
 function relandAll(){const L=LAY,{e:E,t:T,r:R,f:F,pr}=L.wet,N=W*H,C=L.core.slice(),K=new Uint8Array(N),sq=p=>cl(p.y|0,0,H-1)*W+cl(p.x|0,0,W-1);delete L.wet;delete L.flat;for(const i of GEN.keep||[])K[i]=1;for(let i=0;i<N;i++)if(S.f[i]&&S.f[i]!==F[i])C[i]=1;for(const q of ST)C[q.y*W+q.x]=1;
- const D0=distTo(C,30),df=[];let top=-8;for(let i=0;i<N;i++){if(C[i])top=Math.max(top,S.e[i]);if(D0[i]>=3&&D0[i]<=9&&T[i]<3&&S.t[i]<3&&!F[i])df.push(E[i]-S.e[i])}df.sort((a,b)=>a-b);const up=Math.min(24-top,Math.max(-2,df.length?df[df.length>>1]:0)),road=new Set();
+ const D0=distTo(C,30),df=[];let top=-8;for(let i=0;i<N;i++){if(C[i])top=Math.max(top,S.e[i]);if(D0[i]>=3&&D0[i]<=9&&T[i]<3&&S.t[i]<3&&!F[i])df.push(E[i]-S.e[i])}df.sort((a,b)=>a-b);const up=Math.min(24-top,Math.max(-2,df.length?df[df.length>>1]:0)),road=new Set();let sn=0,nn=0;for(let i=0;i<N;i++)if(inReg(i%W,i/W|0)){nn++;if(S.b[i]===6)sn++}const sand=sn<nn*.6;// (a beach does not climb the hill; a desert does)
  for(let i=0;i<N;i++){if(S.l[i]||!inReg(i%W,i/W|0))continue;const w=sm(1.5,8,D0[i]),b=cl(S.e[i]+up,-8,24),rd=S.c[i]&48&&K[i],wa=T[i]===3||T[i]===5;
+  if(w<.5&&sand&&S.b[i]===6){S.b[i]=0;S.g[i]&=~1024}
   if(w<.5){S.e[i]=Math.round(b+(wa?0:(E[i]-b)*w))}
   else if(F[i]){S.e[i]=E[i];S.t[i]=T[i];S.f[i]=F[i];S.r[i]=R[i]}
   else if(wa&&rd){if(T[i]===3){S.e[i]=E[i]+1;S.t[i]=1;S.r[i]=1}else{S.e[i]=b;S.t[i]=1;S.f[i]=1;S.r[i]=0}S.c[i]&=~48}

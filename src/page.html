@@ -54,12 +54,18 @@ Code map
   LAY.steep then tells land() to keep off the cliffs and to work right up to the main feature, and connect() to leave
   strips of shore to swimmers. Check a new layout with tests/tactics.mjs over 30 seeds and at every party level: a step
   is up to 40 ft at the highest, so a road up it must be long enough or the step lower.
+- Places people built (24j, 24k) use bKit (24i): gKit plus palisades and walls round any patch of squares (ring, gate),
+  ditches, towers, streams, ruined rooms, columns, hedges and fields. A road clears the props on its squares, so lay
+  roads before you put anything down. High ground only counts as high when its slope steps by 2 or more.
+- Blended maps: such a scene lays its own ground, so relandAll() (25b) brings the first scene's land back round it. A new
+  one belongs in STEP_SITE.
 - Files: 01-core (state, noise, themes) 02-ground-cover 03-terrain-lines (trails, roads, ledges) 04-vegetation
   05-props 06-stairs 06b-objects (editable flights, roads, terraces) 07-structures (floors, walls)
   07b-castle-walls 08-terrain-tools 09-ground-cpu 09b-ground-art (the class map both
   ground passes read for borders, and hand-painted ground) 10-cliffs 11-shadows-ink
   12-ground-gpu 13-render 14-input 15-prop-edit 16-tools-ui 17-placement 18-woods 19-camp-bones 20-buildings
   21-furniture-roofs 22-scene-toolkit 23-obstacles 23b-land 24-scenes 24b-scenes2 24c-scenes3 24d-castles 24e-forts 24f-settlements 24g-country 24h-strips
+  24i-built 24j-holdings 24k-old-places
   24n-layout-notes 25-scene-runner 25b-combine 25c-ui (notes,
   presets, File menu) 26-app (tabs, storage, exports, init). ONMAP holds the scenes on the map ({s:[names],m}); it is
   part of snap(), saves and tabs, and notesUI() redraws Map ▸ Encounter notes and the Generate line from it.
