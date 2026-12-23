@@ -35,6 +35,7 @@ CHANGELOG.md         what changed in each numbered version
 | 09b-ground-art | the class map (8 points a square) that both ground passes read for borders, and ground painted by hand (Paint > Shape) |
 | 10-cliffs | cliff and retaining-wall geometry and drawing |
 | 11-shadows-ink | cast shadows, ambient occlusion, ground ink, slope strokes |
+| 11b-light | light at dusk and night from fires, windows, lanterns and torches, stopped by walls; the glow of lava |
 | 12-ground-gpu | the same ground pass as WebGL2 shaders; ground fields and caching |
 | 13-render | the draw order, grid, weather, GM overlay, painting the view |
 | 14-input | pointer and keyboard input, painting squares, fills |
@@ -42,6 +43,7 @@ CHANGELOG.md         what changed in each numbered version
 | 16-tools-ui | tool groups, the context panel, shortcuts |
 | 17-placement … 19-camp-bones | natural placement, woods, camp and bone props |
 | 20-buildings, 21-furniture-roofs | buildings, settlements, furniture, roofs, the building tools |
+| 21b-roof-art | drawing roofs: ridges, hips, valleys, tiles, dormers, tower roofs, chimney smoke, awnings |
 | 20b-move | moving a piece of map with all it holds (squares, walls, props, stairs, buildings, shapes, castle walls, painted ground): copy, cut, turn, flip, paste, resize |
 | 22-scene-toolkit … 25-scene-runner | scene steps, water and mud, 23b the land round a scene (`land`), the scenes (24: walls, props and frames they share; 24d: castles; 24e: sea fort, plateau fortress; 24f: villages, towns, harbours, crossroads; 24g, 24h: the landscape kit, and the pass, ambush, cliff, chasm and cove built with it; 24i, 24j, 24k: the building kit, and the fort, camp, farm, ruins, hill, graveyard, stone circle, quarry and boneyard built with it; 24l: ford, forest, swamp, oasis, frozen lake; 24m: gorge, mountain, canyon, cave), 24n the notes for each layout, running a scene |
 | 25b-combine | combined scenes: two or three scenes side by side with blended seams, or one scene's land round another's centrepiece (with an optional third part); Generate, the scene lists and the layout lists |

@@ -2,6 +2,22 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v57 — light, roofs and water
+How maps look. Layouts come out exactly as in v56 for the same seeds and settings, and saved maps load as before.
+- **Light at dusk and night.** Fires, forges, stone lanterns and candles light the ground around them, windows throw light onto
+  the street, inns, shops and guardhouses have a lantern by the door, and torches burn at gates and along bridges and piers.
+  Walls, cliffs and rock stop the light; doors and windows let it through. Streets are darker, so lit places stand out. Some
+  houses stay dark. The lights follow the map: move a house and its light moves too. By day nothing changes and nothing is worked out.
+- **Roofs.** Pale capstones along ridges and hips, wings that join the main roof in valleys, lean-tos, dormers on larger houses
+  (lit at night), a bell turret on chapels, chimney smoke, moss, and slate, plum and clay tiles about town. Old roofs on ruined
+  houses have holes with the rafters showing. With Look ▸ Buildings ▸ Roofs on All on, a castle's towers get pointed roofs.
+- **Market stalls** have striped awnings and goods laid out; shops with their roof on have awnings over the windows.
+- **Water with depth.** Turquoise shallows run out to deep blue with long swells on open water; rivers and ponds darken toward the
+  middle; moats and swamps are murky green. Shores bend more smoothly past the squares.
+- **Lava** is a dark crust broken into plates, with molten pools, and lights the canyon walls above it.
+- **Snowdrifts** no longer repeat from square to square.
+- Drawing takes about as long as before: a finished roof is kept as a picture, and so is the light, until something changes.
+
 ## v56 — easier to find, harder to lose
 The buttons and panels. Maps come out exactly as in v55 for the same seeds and settings, and saved maps load as before.
 - **Browse scenes.** A button at the top of Generate shows a picture of every scene; "N layouts" under one shows a picture and
