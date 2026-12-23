@@ -13,7 +13,7 @@ const LSET={farm:{crag:.7,wood:2.4,field:3.4,croft:.3,clear:4,tree:'t',mead:.35}
  ruin:{off:1,crag:.9,wood:3.4,field:0,croft:0,clear:4,tree:'t',mead:.4},fields:{off:1,crag:.5,wood:2.6,field:1,croft:0,clear:5,tree:'t',mead:.35},fort:{off:1,crag:1.4,wood:3,field:0,croft:0,clear:9,tree:'t',mead:.35},camp:{off:1,crag:1,wood:5,field:0,croft:0,clear:3,tree:'t',mead:.25},
  // wild land (24l, 24m): the scene grows its own woods
  river:{off:1,crag:.9,wood:1.4,field:.8,croft:.3,clear:4,tree:'t',mead:.35},wild:{off:1,crag:.8,wood:0,field:0,croft:0,clear:4,tree:'t',mead:.2},marsh:{off:1,crag:0,wood:0,field:0,croft:0,clear:3,tree:'t',mead:.2},
- sand:{off:1,crag:1.6,wood:.6,field:0,croft:0,clear:5,tree:'k',mead:0,k:'dry'},ice:{off:1,crag:1.4,wood:3.4,field:0,croft:0,clear:4,tree:'t',mead:0,k:'snow'},
+ sand:{off:1,crag:1.6,wood:.6,field:0,croft:0,clear:5,tree:'k',mead:0,k:'dry',nl:1},ice:{off:1,crag:1.4,wood:3.4,field:0,croft:0,clear:4,tree:'t',mead:0,k:'snow'},
  snow:{crag:1.6,wood:3.6,field:0,croft:0,clear:4,tree:'t',mead:0,k:'snow'},
  road:{crag:1.2,wood:3,field:1.2,croft:.5,clear:4,tree:'t',mead:.35},
  cliff:{crag:1.2,wood:3,field:0,croft:0,clear:3,tree:'t',mead:.3,k:'rock'},lava:{crag:1.2,wood:2.2,field:0,croft:0,clear:5,tree:'t',mead:0,k:'dry'}};
@@ -32,6 +32,7 @@ function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tie
   at=(x,y)=>x>=0&&y>=0&&x<W&&y<H?(y|0)*W+(x|0):-1,put=(r,o)=>{o.sd=(r()*1e6)|0;o.g=1;o.o=1;PR.push(o);return o},
   free=(x,y,R)=>!PR.some(p=>Math.abs(p.x-x)<4&&Math.abs(p.y-y)<4&&Math.hypot(p.x-x,p.y-y)<R+propR(p)*.8);
  for(let i=0;i<N;i++){if(S.c[i]&48)road[i]=1;if(t[i]===3||(F.k==='snow'&&S.r[i]===6))wet[i]=1}
+ if(F.nl)L.logs=99;// (nothing grows here that would leave a log)
  // what the main feature covers; with nothing kept, its middle
  let any=0;for(let i=0;i<N;i++)any|=km[i];const core=L.core||(L.cs?(()=>{const m=new Uint8Array(N);for(const i of L.cs.own)m[i]=1;return m})():any?km:new Uint8Array(N));if(!any&&!L.core)core[at(L.cx,L.cy)]=1;
  const lips=L.steep?(()=>{const m=new Uint8Array(N);for(let i=0;i<N;i++){const x=i%W;if(x<W-1&&Math.abs(e[i+1]-e[i])>=CLF)m[i]=m[i+1]=1;if(i+W<N&&Math.abs(e[i+W]-e[i])>=CLF)m[i]=m[i+W]=1}return distTo(m)})():null,dH=distTo(core),dR=distTo(road),dB=L.no?distTo(L.no.map(v=>v>1)):null,spot=(r,ok,score)=>{let b=null;for(let k=0;k<60;k++){const x=RG[0]+1+r()*(rw-2),y=RG[1]+1+r()*(rh-2),i=at(x,y);if(i<0||bad(i)||!ok(x,y,i))continue;const s=score?score(x,y,i):r();if(!b||s>b[0])b=[s,x,y]}return b?[b[1],b[2]]:null};

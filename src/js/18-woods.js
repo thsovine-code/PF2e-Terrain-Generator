@@ -130,8 +130,8 @@ const SC2={swamp:[['swamp',0,3],...LTAIL('marsh')],
  seafort:[['seafort',0,3],...LTAIL('shore')],
  pfort:[['hills',16,2],['pfort',0,3],...LTAIL('rock')],
  harbour:[['harbour',0,3],...LTAIL('shore')],
- oasis:[['hills',20,1],['oasis',0,3],['scat',12,1],...TAIL('dry')],
- frozen:[['hills',18,1],['frozen',0,3],['scat',10,1],...TAIL('snow',2)],
+ oasis:[['oasis',0,3],...LTAIL('sand')],
+ frozen:[['frozen',0,3],...LTAIL('ice')],
  chasm:[['hills',18,1],['chasm',0,3],...LTAIL('lava')],
  circle:[['circle',0,3],...LTAIL('ruin')]};
 // Look per scene: [theme, terrain style, time of day, season, weather, chasm style]
