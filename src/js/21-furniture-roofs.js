@@ -141,8 +141,8 @@ function bDown(e,q){const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.
  if(tool!=='bedit'){BDR={m:tool==='bdraw'?'draw':'street',q0:q,q};renderOv();return}
  const sel=bById(BSEL);if(sel){const k=bCorner(sel,sx,sy);if(k>=0){BDR={m:'rs',k,q0:q,q,r0:[sel.x0,sel.y0,sel.x1,sel.y1]};return}}
  const h=bldAt(q);BSEL=h?h.id:null;if(h)BDR={m:'move',q0:q,q,r0:[h.x0,h.y0,h.x1,h.y1]};bUI();renderOv()}
-// the rectangle the drag in progress would give
-function bDrag(){const D_=BDR,f=Math.floor;if(!D_)return null;if(D_.m==='draw')return[Math.min(f(D_.q0.x),f(D_.q.x)),Math.min(f(D_.q0.y),f(D_.q.y)),Math.max(f(D_.q0.x),f(D_.q.x)),Math.max(f(D_.q0.y),f(D_.q.y))];
+// the rectangle that drag D_ (the one in progress) gives
+function bDrag(D_=BDR){const f=Math.floor;if(!D_)return null;if(D_.m==='draw')return[Math.min(f(D_.q0.x),f(D_.q.x)),Math.min(f(D_.q0.y),f(D_.q.y)),Math.max(f(D_.q0.x),f(D_.q.x)),Math.max(f(D_.q0.y),f(D_.q.y))];
  if(!D_.r0)return null;const [a,b,c2,d]=D_.r0;if(D_.m==='move'){const dx=Math.round(D_.q.x-D_.q0.x),dy=Math.round(D_.q.y-D_.q0.y);return[a+dx,b+dy,c2+dx,d+dy]}
  const X=Math.round(D_.q.x),Y=Math.round(D_.q.y);let x0=a,y0=b,x1=c2,y1=d;if(D_.k===0||D_.k===3)x0=Math.min(X,c2-3);else x1=Math.max(X-1,a+3);if(D_.k<2)y0=Math.min(Y,d-3);else y1=Math.max(Y-1,b+3);return[x0,y0,x1,y1]}
 const bBad=(R,ex)=>R[0]<0||R[1]<0||R[2]>=W||R[3]>=H||bHits(R[0],R[1],R[2],R[3],ex);
@@ -150,7 +150,7 @@ function bMove(e,q){if(!BDR){let cu='';if(tool==='bedit'){const r=cv.getBounding
  BDR.q=q;renderOv()}
 function bUp(){const D_=BDR;BDR=null;if(!D_)return;
  if(D_.m==='street'){if(Math.hypot(D_.q.x-D_.q0.x,D_.q.y-D_.q0.y)<3){renderOv();return}push();const n=bStreet(D_.q0,D_.q);render();autosave();flash('Street laid'+(n?', with '+n+' building'+(n>1?'s':''):'')+'.');return}
- const R=bDrag();if(!R){renderOv();return}const [x0,y0,x1,y1]=R;
+ const R=bDrag(D_);if(!R){renderOv();return}const [x0,y0,x1,y1]=R;
  if(D_.m==='draw'){const w=x1-x0+1,h=y1-y0+1;if(w<4||h<4){if(w>1||h>1)flash('A building needs at least 4×4 squares.');renderOv();return}
   if(bBad(R,null)){flash(bHits(x0,y0,x1,y1,null)?'That overlaps another building.':'Keep the building on the map.');renderOv();return}
   push();const k=$('#bkind').value==='auto'?bAutoKind(w,h,Math.random()):$('#bkind').value,b=bNew({k,x0,y0,x1,y1,fu:+$('#bfur').value});BL.push(b);bBuild(b);BSEL=b.id;render();autosave();setTool('bedit');return}
@@ -172,7 +172,7 @@ function bUI(){if(tool!=='bedit')return;const b=bById(BSEL);$('#bdo').hidden=!b;
  if(!b){$('#bdsel').textContent=BL.length?'Click a building to select it.':'No buildings yet. Draw one, lay a street, or generate a Village or Town quarter scene.';return}
  const Dk=BKD[b.k]||BKD.house,w=b.x1-b.x0+1,h=b.y1-b.y0+1,n=b.nr||1;$('#bdsel').textContent=Dk.n+': '+w+'×'+h+' squares ('+w*5+'×'+h*5+' ft), '+n+' room'+(n>1?'s':'')+'.';
  $('#bdk').value=b.k;$('#bdr').value=b.rooms==null?'':b.rooms;$('#bdd').value=b.door;$('#bdm').value=b.mat||'';$('#bdfl').value=b.fl==null?'':b.fl;$('#bdfu').value=b.fu;$('#bdrt').value=b.rt||'';$('#bdro').checked=!!b.roof;$('#bdrn').checked=!!b.ruin}
-const bEdit=(f,rb)=>{const b=bById(BSEL);if(!b)return;push();f(b);if(rb!==false)bBuild(b);render();autosave();bUI()};
+const bEdit=(f,rb)=>{const b=bById(BSEL);if(!b)return;const l=lookGet();push();f(b);lookOn(l);if(rb!==false)bBuild(b);render();autosave();bUI()};
 function bDel(){const b=bById(BSEL);if(!b)return;push();bRestore(b);BL=BL.filter(q=>q!==b);BSEL=null;render();autosave();bUI()}
 BKO.forEach(k=>{for(const id of ['bkind','bdk']){const o=document.createElement('option');o.value=k;o.textContent=BKD[k].n;$('#'+id).append(o)}});
 const nv=v=>v===''?null:+v;
@@ -182,5 +182,5 @@ $('#bdm').onchange=()=>bEdit(b=>{b.mat=nv($('#bdm').value)});$('#bdfl').onchange
 $('#bdrn').onchange=()=>bEdit(b=>{b.ruin=$('#bdrn').checked?1:0});
 $('#bdrt').onchange=()=>bEdit(b=>{const v=$('#bdrt').value;if(v)b.rt=v;else delete b.rt;b.roof=1;if($('#rfm').value==='n')$('#rfm').value='p'},false);
 $('#bdro').onchange=()=>bEdit(b=>{b.roof=$('#bdro').checked?1:0;if($('#rfm').value!=='p'){$('#rfm').value='p';flash('Roofs are now set per building (Look ▸ Buildings).')}},false);
-const allRoofs=v=>{if(!BL.length){flash('No buildings yet.');return}push();BL.forEach(b=>b.roof=v);$('#rfm').value='p';render();autosave();bUI()};$('#brA').onclick=()=>allRoofs(1);$('#brN').onclick=()=>allRoofs(0);
+const allRoofs=v=>{if(!BL.length){flash('No buildings yet.');return}const l=lookGet();push();BL.forEach(b=>b.roof=v);$('#rfm').value='p';lookOn(l);render();autosave();bUI()};$('#brA').onclick=()=>allRoofs(1);$('#brN').onclick=()=>allRoofs(0);
 $('#rfm').oninput=()=>{render();autosave()};

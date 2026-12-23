@@ -10,10 +10,11 @@ scene.
 src/page.html        project notes, markup and controls; @@STYLES@@ and @@SCRIPTS@@ mark where CSS and JS go
 src/styles.css       all styles
 src/js/ORDER         the order the script files are joined in
-src/js/NN-name.js    the script, in 43 files that share one global scope (see below)
+src/js/NN-name.js    the script, in 45 files that share one global scope (see below)
 tools/build.mjs      src/ → dist/index.html
 tools/unbuild.mjs    a built (or hand-edited) page → src/
 tests/run.mjs        scene tests; tests/ref holds the reference screenshots
+tests/ui.mjs         interface tests: works the page with mouse, keyboard and taps
 tests/tactics.mjs    measures how each scene plays over several seeds; tests/tactics-base.json holds v51's scores
 CHANGELOG.md         what changed in each numbered version
 ```
@@ -41,10 +42,12 @@ CHANGELOG.md         what changed in each numbered version
 | 16-tools-ui | tool groups, the context panel, shortcuts |
 | 17-placement … 19-camp-bones | natural placement, woods, camp and bone props |
 | 20-buildings, 21-furniture-roofs | buildings, settlements, furniture, roofs, the building tools |
+| 20b-move | moving a piece of map with all it holds (squares, walls, props, stairs, buildings, shapes, castle walls, painted ground): copy, cut, turn, flip, paste, resize |
 | 22-scene-toolkit … 25-scene-runner | scene steps, water and mud, 23b the land round a scene (`land`), the scenes (24: walls, props and frames they share; 24d: castles; 24e: sea fort, plateau fortress; 24f: villages, towns, harbours, crossroads; 24g, 24h: the landscape kit, and the pass, ambush, cliff, chasm and cove built with it; 24i, 24j, 24k: the building kit, and the fort, camp, farm, ruins, hill, graveyard, stone circle, quarry and boneyard built with it; 24l: ford, forest, swamp, oasis, frozen lake; 24m: gorge, mountain, canyon, cave), 24n the notes for each layout, running a scene |
-| 25b-combine | combined scenes: two or three scenes side by side with blended seams, or one scene's land round another's centrepiece (with an optional third part); Generate and the scene lists |
-| 25c-ui | panel helpers: encounter notes for the scenes on the map (`ONMAP`), Look presets and section summaries, slider readouts, the File menu, the grid button |
-| 26-app | tabs, saved UI state, generator preview, copy/paste, exports, storage, start-up |
+| 25b-combine | combined scenes: two or three scenes side by side with blended seams, or one scene's land round another's centrepiece (with an optional third part); Generate, the scene lists and the layout lists |
+| 25c-ui | panel helpers: encounter notes for the scenes on the map (`ONMAP`), Look presets and section summaries, slider readouts, undo steps for the look, the File menu, dialogs and help, Explain, the grid button |
+| 25d-gallery | Browse scenes: pictures of every scene and layout, drawn by this same script in background workers |
+| 26-app | tabs (and the phone's map menu, reopening), saved UI state, generator preview, exports, storage, start-up |
 
 The script files are **not** ES modules: they're joined into one `<script>` and share its global scope, just as the
 single file always has. A file may only use something at load time if an earlier file declared it. Calls made later,
@@ -132,6 +135,19 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
   updated round an edit are the same as shadows cast afresh.
 - **One sun.** Flat ground is the reference, sunny faces are lighter than shaded ones, a lower sun widens the gap, and
   an overcast day has no sunny sides and no cast shadows.
+
+`tests/ui.mjs` works the page as a person does, each group on a page of its own, all at once (`--only gallery,paste` runs some):
+
+- **start.** The page opens on Generate with Pan; a click and a drag leave the map as it was.
+- **gallery, layouts.** Every scene has a card with a picture, the same as the page itself would draw and whatever was drawn before
+  it; each layout has a picture, a name and a line. A picked layout is used whatever the seed, alone and in combinations.
+- **paste.** Whole scenes copied, turned four times or flipped twice and pasted are the same map; a pasted house can be picked,
+  edited, deleted and undone; cutting through buildings and roads leaves the rest in order.
+- **buildings.** Drawn, moved and resized with the mouse, one undo step each; kept whole by Clear all generated.
+- **resize.** All nine places, the line that says what will happen, growing and going back, cropping, undo.
+- **history.** Undo and redo for the look, for presets, and for the look of a kept or cancelled scene; closed maps come back.
+- **phone.** Nothing in the top bar is cut off, the map menu works, and Explain covers every hint in every tool.
+- **names.** Every control has a name for screen readers; dialogs and menus open, close and hold the focus as they should.
 
 ## How the maps play
 

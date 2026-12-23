@@ -16,12 +16,12 @@ function grayLayer(c){const g=c.getContext('2d'),im=g.getImageData(0,0,c.width,c
 const noteParts=t=>(t||'').split(/ (?=Ways in:|Rule idea:)/);
 function notesUI(){const q=ONMAP,n=scnNames(q),om=$('#onmap'),box=$('#snote'),sum=$('#encS');if(!box)return;
  const lbl=n.join(' + ')+(n.length>1?(q.m==='b'?' (blended)':q.m==='r'?' (in regions)':' (side by side)'):'');
- if(om)om.textContent=n.length?'On the map: '+lbl:'Nothing generated on this map yet.';
+ if(om)om.textContent=n.length?'On the map: '+n.map((t,i)=>{const l=noteOf(q,i).n;return l?t+' – '+l:t}).join(' + ')+lbl.slice(n.join(' + ').length):'Nothing generated on this map yet.';
  if(sum)sum.textContent=n.length?n.join(' + '):'none yet';
  box.textContent='';
  if(!n.length){const p=document.createElement('p');p.className='note';p.textContent='Generate a scene and its notes appear here: who holds the ground, the ways in, and a rule idea.';box.append(p);return}
  const how=scnHow(q);if(how){const p=document.createElement('p');p.className='note';p.textContent=how;box.append(p)}
- q.s.forEach((k,i)=>{const h=document.createElement('h4'),N=noteOf(q,i);h.textContent=n[i]+(N.n?': '+N.n:'');box.append(h);
+ q.s.forEach((k,i)=>{const h=document.createElement('h3'),N=noteOf(q,i);h.textContent=n[i]+(N.n?': '+N.n:'');box.append(h);
   noteParts(N.t).forEach(t=>{const p=document.createElement('p'),m=/^(Ways in:|Rule idea:)\s*/.exec(t);if(m){const b=document.createElement('b');b.textContent=m[1]+' ';p.append(b,t.slice(m[0].length))}else p.textContent=t;box.append(p)})})}
 // The notes as plain lines of at most w characters, for the print PDF.
 function notesLines(w){const q=ONMAP,n=scnNames(q);if(!n.length)return[];const out=['Encounter notes - '+n.join(' + '),''],wrap=t=>{let l='';for(const word of t.split(/\s+/)){if(l&&(l+' '+word).length>w){out.push(l);l=word}else l=l?l+' '+word:word}if(l)out.push(l)};
@@ -51,21 +51,58 @@ function lookUI(){document.querySelectorAll('#p-look input[type=range]').forEach
  const g=$('#gon').checked,b=$('#grdb');b.classList.toggle('on',g);b.setAttribute('aria-pressed',g);
  document.querySelectorAll('#lpre button').forEach(x=>x.classList.toggle('on',lpOn(x.dataset.l)));
  const os=$('#goptS');if(os)os.textContent=[optT('glay').replace(/ \(.*/,''),optT('gtier').replace(/ \(.*/,''),'level '+$('#glvl').value.replace(/^1$/,'1–4').replace(/^2$/,'5–10').replace(/^3$/,'11–20')].join(', ').toLowerCase()}
-document.querySelectorAll('#lpre button').forEach(x=>x.onclick=()=>{const P=LPRE[x.dataset.l];if(x.dataset.l!=='night'&&$('#tod').value==='n')$('#tod').value='d';
- for(const [k,v] of Object.entries(P)){const el=$('#'+k);if(el.type==='checkbox')el.checked=v;else el.value=v}wxUI();lookUI();inval=2;render();autosave()});
+document.querySelectorAll('#lpre button').forEach(x=>x.onclick=()=>{const P=LPRE[x.dataset.l],l=lookGet();if(x.dataset.l!=='night'&&$('#tod').value==='n')$('#tod').value='d';
+ for(const [k,v] of Object.entries(P)){const el=$('#'+k);if(el.type==='checkbox')el.checked=v;else el.value=v}wxUI();lookUI();lookStep(lookDiff(l));lookSync();inval=2;render();autosave()});
 document.querySelectorAll('#p-look input,#p-look select,#goptD select').forEach(el=>{el.addEventListener('input',lookUI);el.addEventListener('change',lookUI)});
 
 // ---- Grid button on the map: the same switch as Look ▸ Grid ▸ Show grid.
 $('#grdb').onclick=()=>{$('#gon').checked=!$('#gon').checked;lookUI();render();autosave()};
 
-// ---- File menu.
-const fmOpen=o=>{$('#fmenu').hidden=!o;$('#fmb').setAttribute('aria-expanded',o);$('#fmb').classList.toggle('on',o)};
-$('#fmb').onclick=e=>{e.stopPropagation();fmOpen($('#fmenu').hidden)};
-addEventListener('pointerdown',e=>{if(!$('#fmenu').hidden&&!$('#fmw').contains(e.target))fmOpen(false)});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fmenu').hidden){fmOpen(false);$('#fmb').focus()}});
+// ---- Undo for the look. Every control in the Look tab, and what a scene remembers about the look it replaced (25), as one object;
+// lookDiff(l) is what l had that has changed since, or null. Changing a control by hand, a preset and All roofs each make a step
+// (repeated nudges of one control within a second make one). Changes made while a scene is being previewed belong to the preview
+// (pvEnd). Grid and GM overlay are for viewing, so switching them is not a step, though a preset puts them back with the rest.
+const LKK=[...document.querySelectorAll('#p-look input,#p-look select')].map(e=>e.id),LKF={lookSsn:[()=>lookSsn,v=>lookSsn=v],lookWx:[()=>lookWx,v=>lookWx=v],lookChs:[()=>lookChs,v=>lookChs=v],chsPrev:[()=>chsPrev,v=>chsPrev=v]};
+let LK0=null,LKS=null,LKT=0;
+function lookGet(){const o={};for(const k of LKK){const el=$('#'+k);o[k]=el.type==='checkbox'?el.checked:el.value}for(const k in LKF)o[k]=LKF[k][0]();return o}
+function lookSync(){LK0=lookGet()}
+function lookDiff(l){const n=lookGet(),o={};let any=false;for(const k in l)if(l[k]!==n[k]){o[k]=l[k];if(!LKF[k])any=true}return any?o:null}
+function lookSet(o){for(const k in o){if(LKF[k]){LKF[k][1](o[k]);continue}const el=$('#'+k);if(el.type==='checkbox')el.checked=o[k];else el.value=o[k]}wxUI();gmUI();setTheme();lookUI();lookSync();inval=2}
+function lookStep(d){if(!d||pv)return;const t=und[und.length-1],k=Object.keys(d).join(),now=performance.now();red=[];if(t&&t===LKS&&now-LKT<1000&&Object.keys(t.look).join()===k){LKT=now;return}LKS={look:d};LKT=now;und.push(LKS);undRoom(40)}
+// the step just pushed also changed the look from l
+function lookOn(l){const d=lookDiff(l);if(d)und[und.length-1].look=d;lookSync();lookUI()}
+{const P=$('#p-look');for(const ev of ['pointerdown','focusin','keydown'])P.addEventListener(ev,lookSync,true);
+ P.addEventListener('change',e=>{const k=e.target.id;if(LK0&&LKK.includes(k)&&!e.target.closest('#lkG,#lkM')){const el=e.target,v=el.type==='checkbox'?el.checked:el.value;if(v!==LK0[k])lookStep({[k]:LK0[k]})}lookSync()})}
+
+// ---- Menus under a button (File, and the maps on a phone): open(true or false); Esc or a press elsewhere closes one.
+function menuUI(btn,menu,wrap,before){const B=$('#'+btn),M=$('#'+menu),open=o=>{if(o&&before)before();M.hidden=!o;B.setAttribute('aria-expanded',o);B.classList.toggle('on',o)};
+ B.onclick=e=>{e.stopPropagation();open(M.hidden)};addEventListener('pointerdown',e=>{if(!M.hidden&&!$('#'+wrap).contains(e.target))open(false)});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!M.hidden){open(false);B.focus()}});return open}
+const fmOpen=menuUI('fmb','fmenu','fmw');
 ['sv','ld','xp','xl','xpr'].forEach(i=>$('#'+i).addEventListener('click',()=>fmOpen(false)));
 document.querySelectorAll('#fmenu select,#fmenu input[type=checkbox]').forEach(el=>el.addEventListener('change',()=>autosave()));
 notesUI();lookUI();
+
+// ---- Dialogs (help, scenes). One is open at a time: the keyboard stays inside it, the map's shortcuts rest, Esc or a press
+// outside closes it, and the focus goes back to where it was.
+let DLG=null;
+function dlgClose(){if(!DLG)return;const {d,back,end}=DLG;DLG=null;d.hidden=true;if(end)end();if(back&&back.isConnected)back.focus()}
+function dlgOpen(id,first,end){dlgClose();const d=$('#'+id);DLG={d,back:document.activeElement,end};d.hidden=false;$(first).focus()}
+addEventListener('keydown',e=>{if(!DLG)return;e.stopImmediatePropagation();if(e.key==='Escape'||(e.key==='?'&&DLG.d.id==='kbo')){e.preventDefault();dlgClose();return}
+ if(e.key==='Tab'){const L=[...DLG.d.querySelectorAll('button,a[href],input,select,[tabindex="0"]')].filter(x=>x.offsetParent),a=document.activeElement,i=L.indexOf(a);if(i<0||(e.shiftKey?i===0:i===L.length-1)){e.preventDefault();L[e.shiftKey?L.length-1:0].focus()}}},true);
+for(const d of document.querySelectorAll('.dlg'))d.addEventListener('pointerdown',e=>{if(e.target===d)dlgClose()});
+// Help: what touch does, then the keys (on a touch screen that comes first; with a mouse only the keys matter)
+function helpOpen(){if(DLG){dlgClose();return}const touch=matchMedia('(any-pointer:coarse)').matches,T=[['One finger','uses the tool you have picked; with Pan it moves the map'],['Two fingers','move and zoom the map with any tool'],['⌫ Remove','makes the tool take away instead of add'],['Generate','picks a scene and makes a map; Keep or Cancel it before going on'],['Explain','writes out what every setting in the panel does'],['The bar above the panel','drag it to resize the panel, tap it to open or close it']];
+ $('#kbt').innerHTML=touch?'<h3>On a touch screen</h3><dl>'+T.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>':'';buildKb();dlgOpen('kbo','#kbx')}
+$('#kbb').onclick=helpOpen;$('#kbx').onclick=dlgClose;
+
+// ---- Explain: the hints that show when a mouse rests on a setting, written out under it, for touch screens and anyone who wants
+// them. They are always in the page, so screen readers find them (aria-describedby); the button shows them all.
+{const tip=(L,after)=>{const p=document.createElement('p');p.className='tip';for(const [n,t] of L){const s=document.createElement('span');if(n){const b=document.createElement('b');b.textContent=n+': ';s.append(b)}s.append(t);p.append(s)}after.after(p);return p};
+ for(const l of [...document.querySelectorAll('#pbody label[title]')].reverse()){const p=tip([[l.closest('.row')?l.textContent.trim():'',l.title]],l.closest('.row')||l),c=l.querySelector('input,select');if(c){p.id='tip-'+c.id;c.setAttribute('aria-describedby',p.id)}}
+ {const R=new Map();for(const b of document.querySelectorAll('#pbody button[title]')){if(b.title===b.getAttribute('aria-label'))continue;const r=b.closest('.row,.act,.seg')||b;R.set(r,(R.get(r)||[]).concat(b))}for(const [r,B] of R)tip(B.map(b=>[b.textContent.replace('…','').trim(),b.title]),r)}
+ let on=false;try{on=localStorage.getItem('tmp-tips')==='1'}catch(_){}const set=()=>{$('#pbody').classList.toggle('tips',on);$('#tipb').classList.toggle('on',on);$('#tipb').setAttribute('aria-pressed',on)};set();
+ $('#tipb').onclick=()=>{on=!on;set();if(on&&sheetMode()==='min')sheetSet('half');try{localStorage.setItem('tmp-tips',on?'1':'0')}catch(_){}}}
 
 // ---- Phone: the panel is a bottom sheet over the map (styles.css, max-width 820px). Three heights: tabs only (min),
 // half the screen and nearly all of it. Drag the grip (or the tab row) to resize; it settles on the nearest height.
@@ -74,7 +111,7 @@ let fitV=null;const phone=()=>matchMedia('(max-width:820px)').matches;
 function sheetMode(){const a=$('#insp');return a.classList.contains('min')?'min':a.classList.contains('full')?'full':'half'}
 function sheetOcc(){return phone()?$('#insp').getBoundingClientRect().height:0}
 function sheetSet(m){const a=$('#insp'),fitted=fitV&&view.z===fitV.z&&view.x===fitV.x&&view.y===fitV.y;a.style.height='';a.classList.toggle('min',m==='min');a.classList.toggle('full',m==='full');
- $('#pcol').textContent=m==='min'?'▴':'▾';$('#pcol').title=m==='min'?'Show panel':'Hide panel';sheetVar();
+ $('#pcol').textContent=m==='min'?'▴':'▾';{const t=m==='min'?'Show panel':'Hide panel';$('#pcol').title=t;$('#pcol').setAttribute('aria-label',t)}sheetVar();
  // half and full animate their height: re-fit once it has settled (closed is height:auto, which does not animate)
  if(fitted){let done=false;const go=()=>{if(done)return;done=true;a.removeEventListener('transitionend',go);fit()};a.addEventListener('transitionend',go);setTimeout(go,260)}}
 // --shv: how much of the map the sheet covers, so the preview bar and messages sit above it; --tb: the tools strip

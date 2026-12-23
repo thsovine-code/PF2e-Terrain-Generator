@@ -27,9 +27,6 @@ function woAdd(k,P,F,c,o){if(!c.length)return null;let A=0;const n=P.length;for(
 function woSeal(set){for(const p of GEN.wo||[]){if(p.ed.length)continue;const C=new Set(p.c);
   for(const i of p.c){const x=i%W,y=i/W|0;for(const [v,q,X,Y] of [[0,y*W+x,x,y-1],[0,(y+1)*W+x,x,y+1],[1,y*(W+1)+x,x-1,y],[1,y*(W+1)+x+1,x+1,y]]){
     if(X>=0&&Y>=0&&X<W&&Y<H&&C.has(Y*W+X))continue;const w=set.get((v?'v':'h')+q);if(w&&(v?S.vw:S.hw)[q]===w)p.ed.push(v,q,w)}}}}
-// after a resize: every square and edge has a new number; a piece cut by the new border goes
-const woResize=(L,ow,nw,nh)=>L&&L.map(p=>{const c=p.c.map(i=>{const x=i%ow,y=i/ow|0;return x<nw&&y<nh?y*nw+x:-1}),ed=p.ed.slice();if(c.includes(-1)||p.o%ow>=nw||(p.o/ow|0)>=nh)return null;
- for(let k=0;k<ed.length;k+=3){const w=ed[k]?ow+1:ow,x=ed[k+1]%w,y=ed[k+1]/w|0;ed[k+1]=y*(ed[k]?nw+1:nw)+x}return{...p,c,ed,o:(p.o/ow|0)*nw+p.o%ow}}).filter(Boolean);
 // The pieces that still agree with the map, with everything needed to draw them; null when there are none. z: drawing
 // order, the lowest first, but a round room (its floor low, its walls standing higher than any walk) after everything.
 function woLive(){const L=GEN.wo,F=woLive;if(!L||!L.length)return null;const hs=L.map(p=>{const h=S.e[p.c[0]];if(p.c[p.c.length-1]>=W*H||(p.k!=='r'&&p.k!=='p'&&h-S.e[p.o]<CLF))return null;for(const i of p.c)if(S.f[i]!==2||S.e[i]!==h)return null;

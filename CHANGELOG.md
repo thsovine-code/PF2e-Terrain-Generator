@@ -2,6 +2,32 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v56 — easier to find, harder to lose
+The buttons and panels. Maps come out exactly as in v55 for the same seeds and settings, and saved maps load as before.
+- **Browse scenes.** A button at the top of Generate shows a picture of every scene; "N layouts" under one shows a picture and
+  a line for each of its layouts. Click a picture to make that map. The generator draws the pictures itself in the background
+  the first time you look at them and keeps them in your browser, so nothing is built into the page.
+- **Pick a layout.** A Layout list beside each scene chooses one of its layouts; "Any" leaves it to the seed, as before. The
+  dice then changes everything but the layout. If a layout doesn't fit on the map, a message says which one you got. (The old
+  Layout option, Centre focus or Even, is now called Spread.)
+- **A safe start.** The page opens on Generate with Pan picked, so a first click or drag can't change the map.
+- **Copy and paste carry everything**: buildings with their roofs, furniture and Edit panel, editable shapes, smooth castle
+  walls, and ground painted by hand; also when turned or flipped. Pasted pieces count as made by hand, so generating a scene
+  leaves them alone. A building or shape only partly inside the region is copied as it looks.
+- **Undo covers the look.** Theme, season, time of day, sliders and presets can be undone, and undoing a scene you kept brings the
+  old look back with it. These steps don't use up the 40 map steps.
+- **Closing a map can be undone** from the message that follows, or with File ▸ Reopen closed map until the page is reloaded.
+- **Resize keeps the map where you want it**: pick one of nine places, and a line says how many squares go on or come off each
+  side. Shapes, castle walls and painted ground come through a resize and can still be edited.
+- **On a phone** the maps are in one menu at the top, where the close button used to be cut off.
+- **Explain**, at the top of the panel, writes out what each setting does, for touch screens and anyone who wants it. Help (?)
+  starts with the touch gestures on a touch screen.
+- **Screen readers and keyboard.** Every control has a name, buttons say when they are pressed, and dialogs keep the focus
+  inside and give it back when they close.
+- Fixed: **drawing, moving and resizing a building with the mouse** did nothing (at least since v38). **Clear all generated**
+  took the floor out of buildings drawn by hand.
+- New tests: `tests/ui.mjs` works the page with the mouse, the keyboard and taps.
+
 ## v55 — nothing lost, less waiting
 Bugs fixed and slow spots sped up. Maps come out exactly as in v54, for the same seeds and settings.
 - **Reloading keeps the whole map.** Editable shapes (roads, terraces, flights of stairs) and ground painted with the

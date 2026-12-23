@@ -200,12 +200,13 @@ function comboDeep(M,c){const d=new Float32Array(W*H),R2=1.414;for(let i=0;i<W*H
  return best?[best[1],best[2]]:c}
 // c: a third scene. Side by side, the three each get a part (comboSplit3); blended, the first two blend in the first
 // part and the third has the other part to itself.
-function runCombo(a,b,mode,op,c){const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmask,RG=reg||[0,0,W-1,H-1];
- if(mode==='b'&&!c){runScene(a,{list:blendRecipe(a,b),scn:{s:[a,b],m:'b'}});return}
- const parts=!c?[[a],[b]]:mode==='b'?[[a,blendRecipe(a,b)],[c]]:[[a],[b],[c]];
+// pk: layouts picked by hand for a, b and c ('' lets the seed pick)
+function runCombo(a,b,mode,op,c,pk){pk=pk||[];const sd=(+$('#gsd').value)|0,reg0=reg,rm0=rmask,RG=reg||[0,0,W-1,H-1];
+ if(mode==='b'&&!c){runScene(a,{list:blendRecipe(a,b),scn:{s:[a,b],m:'b'},lay:{[b]:pk[1],[a]:pk[0]}});return}
+ const parts=!c?[[a],[b]]:mode==='b'?[[a,blendRecipe(a,b)],[c]]:[[a],[b],[c]],lay=k=>mode==='b'?k?{[c]:pk[2]}:{[b]:pk[1],[a]:pk[0]}:{[parts[k][0]]:pk[k]};
  // the old map's generated walls and stairs go first, so the guards cannot put them back outside a scene's part
  push();clearStruct();const sp=parts.length===3?comboSplit3(RG,sd,rm0,op):comboSplit(RG,sd,rm0,op),OB0=new Set(OB),l=[];
- try{parts.forEach(([nm,list],k)=>{reg=sp.box[k];rmask=sp.M[k];comboGuard(sp.M[k],()=>runScene(nm,{noPush:1,noLook:1,keepStruct:k>0,list,sd:k?seedOf(sd,'combo:'+(k>1?'3:':'')+nm):sd,cen:sp.cen[k]}));l.push(GOT[nm]||'');if(list)l.push(GOT[b]||'')});
+ try{parts.forEach(([nm,list],k)=>{reg=sp.box[k];rmask=sp.M[k];comboGuard(sp.M[k],()=>runScene(nm,{noPush:1,noLook:1,keepStruct:k>0,list,sd:k?seedOf(sd,'combo:'+(k>1?'3:':'')+nm):sd,cen:sp.cen[k],lay:lay(k)}));l.push(GOT[nm]||'');if(list)l.push(GOT[b]||'')});
   reg=RG;rmask=rm0;parts.forEach(([nm],k)=>{if(k)comboLook(sp.M[k],a,nm)});(sp.seams||[sp]).forEach((q,k)=>comboSeam(q,sd+k*977));
   // the seam moved some ground under the scenes' paths (levelling, easing): each shape this run made takes the squares as they are now
   for(const q of OB)if(q.g&&q.u&&!OB0.has(q))obFreeze(q)}finally{reg=reg0;rmask=rm0}
@@ -217,7 +218,11 @@ const comboOn=()=>gRows>0&&$('#gsn').value!=='cave'?$('#gsn2').value:'',comboThi
 const comboOp=()=>({f:+$('#gsp').value||.5,side:$('#gsi').value,cut:$('#gct').value||'l'});
 const comboUI=()=>{const cave=$('#gsn').value==='cave',b=comboOn(),c=comboThird(),bl=$('#gcm').value==='b';
  $('#gsn2R').hidden=cave||gRows<1;$('#gsn3L').hidden=cave||gRows<2;$('#gaddb').hidden=cave||gRows>1;$('#gaddb').textContent=gRows?'+ Add a third scene':'+ Add scene';
- $('#gcmL').hidden=!b;$('#gsoL').hidden=!(b&&(!bl||c))};
+ $('#gcmL').hidden=!b;$('#gsoL').hidden=!(b&&(!bl||c));layUI()};
+// The layout list beside each scene list. A layout that brings its own river isn't offered for a scene blended into another's land.
+const layName=(k,l)=>((LNOTE[k]||{})[l]||[l])[0],GLO=['#glo','#glo2','#glo3'];
+function layUI(){['#gsn','#gsn2','#gsn3'].forEach((s,n)=>{const G=$(GLO[n]),k=$(s).value,A=(LAYOUTS[k]||[]).filter(l=>!(n===1&&$('#gcm').value==='b'&&l===LAYRIV[k])),key=k+':'+A.length,v=G.dataset.k&&G.dataset.k.split(':')[0]===k?G.value:'';
+ if(G.dataset.k===key)return;G.dataset.k=key;G.textContent='';[['',n?'Any layout':'Any (the seed picks)'],...A.map(l=>[l,layName(k,l)])].forEach(([q,t])=>{const o=document.createElement('option');o.value=q;o.textContent=t;G.append(o)});G.value=A.includes(v)?v:''})}
 const sname=v=>{const o=$('#gsn').querySelector('option[value="'+v+'"]');return o?o.textContent:v};
 // a new row starts on a scene that is not already chosen, with the settlements and sites first
 const gPick=(...not)=>['village','castle','camp','town','ruins','forest','ford'].find(v=>!not.includes(v));
@@ -229,6 +234,10 @@ $('#gsn').onchange=$('#gsn2').onchange=$('#gcm').onchange=$('#gsn3').onchange=co
 // Scenes generated into Regions (m 'r') were not combined, so only the first goes back into the list. A name this
 // build does not know drops its row.
 function scnToSel(){const q=ONMAP;gRows=0;if(q&&q.s&&q.s.length){const set=(id,v)=>{const el=$('#'+id);el.value=v;return el.selectedIndex>=0};if(!set('gsn',q.s[0]))$('#gsn').selectedIndex=0;
- if(q.m!=='r'){if(q.s[1]&&set('gsn2',q.s[1])){gRows=1;if(q.s[2]&&set('gsn3',q.s[2]))gRows=2}if(q.m==='s'||q.m==='b')$('#gcm').value=q.m}}comboUI()}
-$('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),c=comboThird(),m=$('#gcm').value;lastGen=b?()=>runCombo(a,b,m,comboOp(),c):()=>runScene(a);pvRun(lastGen)};
+ if(q.m!=='r'){if(q.s[1]&&set('gsn2',q.s[1])){gRows=1;if(q.s[2]&&set('gsn3',q.s[2]))gRows=2}if(q.m==='s'||q.m==='b')$('#gcm').value=q.m}}comboUI();GLO.forEach((g,n)=>{const G=$(g);G.value=q&&q.pk&&q.pk[n]||'';if(G.selectedIndex<0)G.value=''})}
+$('#gs').onclick=()=>{comboUI();const a=$('#gsn').value,b=comboOn(),c=comboThird(),m=$('#gcm').value,pk=GLO.map(g=>$(g).value);
+ // the picked layouts (pk) are kept with the scenes on the map, so the lists can show them again
+ lastGen=()=>{if(b)runCombo(a,b,m,comboOp(),c,pk);else runScene(a,{lay:{[a]:pk[0]}});if(!ONMAP||ONMAP.m==='r'||!pk.some(Boolean))return;ONMAP.pk=pk.slice(0,ONMAP.s.length);
+  // some layouts need more room than they got, and the scene makes another one instead
+  const no=ONMAP.s.map((k,n)=>{const g=(ONMAP.l[n]||'').split('.')[0];return pk[n]&&g&&g!==pk[n]?'“'+layName(k,pk[n])+'” doesn’t fit here, so this is “'+layName(k,g)+'”.':''}).filter(Boolean);if(no.length)flash(no.join(' '),7000)};pvRun(lastGen)};
 comboUI();

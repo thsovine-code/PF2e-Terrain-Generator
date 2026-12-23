@@ -6,14 +6,14 @@
 let LAY=null;
 // Layouts: a scene listed in LAYOUTS (name -> layout names) has several, picked by the map's seed. They are dealt like cards,
 // so seeds in a row give each of them once before any comes up again; the dice (25-scene-runner) skips the ones it dealt
-// last. LAYF, used by the tests, forces one. A scene writes the layout it used to LAY.lay, for its notes.
-const LAYOUTS={};let LAYF=null;
+// last. A person can also pick one (LAYW: scene name -> layout, for the run under way). LAYF, used by the tests, forces one. A scene writes the layout it used to LAY.lay, for its notes.
+const LAYOUTS={};let LAYF=null,LAYW=null;
 function layDeal(k,s){const A=LAYOUTS[k],n=A.length,b=Math.floor(s/n);return A.map((v,i)=>[hash(b,i,9101),v]).sort((p,q)=>p[0]-q[0])[((s%n)+n)%n][1]}
 // what scene k made: its layout and which of the things its note may mention are there (see 24n)
 function layNote(k,lay,o){const L=LAY;L.lay=lay;(L.got=L.got||{})[k]=[lay,...Object.keys(o||{}).filter(f=>o[f])].join('.')}
 // On another scene's land (a blend) a layout that brings its own river is passed over for the next one dealt.
 const LAYRIV={fort:'bend',camp:'stream',circle:'stream',oasis:'wash',bones:'wash'};
-const layOf=k=>{if(LAYF&&LAYOUTS[k].includes(LAYF))return LAYF;const l=layDeal(k,LAY.sd);return LAY.wet&&l===LAYRIV[k]?layDeal(k,LAY.sd+(LAY.sd%LAYOUTS[k].length?-1:1)):l};
+const layOf=k=>{if(LAYF&&LAYOUTS[k].includes(LAYF))return LAYF;const w=LAYW&&LAYW[k];if(w&&LAYOUTS[k].includes(w)&&!(LAY.wet&&w===LAYRIV[k]))return w;const l=layDeal(k,LAY.sd);return LAY.wet&&l===LAYRIV[k]?layDeal(k,LAY.sd+(LAY.sd%LAYOUTS[k].length?-1:1)):l};
 const layOn=()=>$('#glay').value!=='e';
 function layInit(RG,sd){const rx=(RG[2]-RG[0]+1)/2,ry=(RG[3]-RG[1]+1)/2;LAY={sd,cx:RG[0]+rx,cy:RG[1]+ry,rx,ry,rc:Math.max(5,Math.min(13,Math.min(rx,ry)*.42)),a0:hash(sd,1,404)*6.283,ev:!layOn()}}
 const zd=(x,y)=>LAY?Math.hypot((x-LAY.cx)/LAY.rx,(y-LAY.cy)/LAY.ry):.5,cdist=(x,y)=>LAY?Math.hypot(x-LAY.cx,y-LAY.cy)/LAY.rc:1,

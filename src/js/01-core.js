@@ -8,7 +8,7 @@ S=mk(W,H);
 const genCopy=g=>g?{hw:g.hw.slice(),vw:g.vw.slice(),st:g.st.map(q=>({...q})),...(g.wo?{wo:g.wo}:{})}:{hw:[],vw:[],st:[]};
 let ONMAP=null;// the scenes on the map: {s:[names], m:'s' side by side or 'b' blended}; kept with undo, tabs and saves
 const snap=()=>{const o={W,H,sc:ONMAP,gen:genCopy(GEN),rg:reg?[...reg]:null,rm:rmask?rmask.slice():null,pr:PR.map(p=>({...p})),st:ST.map(s=>({...s})),bl:BL.map(bCopy),gm:S.gm?S.gm.slice():null,ob:OB.map(obCopy)};K.forEach(k=>o[k]=S[k].slice());return o};
-const loadSnap=o=>{W=o.W;H=o.H;S={};K.forEach(k=>S[k]=o[k].slice());S.gm=o.gm?o.gm.slice():null;GMV++;OB=(o.ob||[]).map(obCopy);if(!obById(OSEL))OSEL=null;PR=o.pr.map(p=>({...p}));ST=o.st.map(s=>({...s}));BL=(o.bl||[]).map(bCopy);reg=o.rg||null;rmask=o.rm||null;GEN=genCopy(o.gen);ONMAP=o.sc||null;notesUI();$('#gw').value=W;$('#gh').value=H};
+const loadSnap=o=>{W=o.W;H=o.H;S={};K.forEach(k=>S[k]=o[k].slice());S.gm=o.gm?o.gm.slice():null;GMV++;OB=(o.ob||[]).map(obCopy);if(!obById(OSEL))OSEL=null;PR=o.pr.map(p=>({...p}));ST=o.st.map(s=>({...s}));BL=(o.bl||[]).map(bCopy);reg=o.rg||null;rmask=o.rm||null;GEN=genCopy(o.gen);ONMAP=o.sc||null;notesUI();$('#gw').value=W;$('#gh').value=H;rzUI()};
 // While a stroke or a drag is under way (PAINT), line work that is built for the whole map may lag behind it. paced(F,ms): may
 // function F's cached result (F.v) be shown again instead of building it afresh? It is rebuilt at most every ms milliseconds,
 // never so often that it takes more than about a seventh of the time, and no more than one costly kind a frame, so strokes stay
@@ -16,7 +16,10 @@ const loadSnap=o=>{W=o.W;H=o.H;S={};K.forEach(k=>S[k]=o[k].slice());S.gm=o.gm?o.
 const PACE={fr:0,at:-1,ms:0};
 const paced=(F,ms)=>{const now=performance.now();if(PAINT&&F.v!==undefined&&F.w===W&&F.h===H&&(now-F.t<Math.max(ms,6*(F.ms||0))||(PACE.at===PACE.fr&&PACE.ms>8)))return true;F.t0=now;return false};
 const built=F=>{const now=performance.now();F.w=W;F.h=H;F.t=now;F.ms=now-F.t0;if(PACE.at!==PACE.fr){PACE.at=PACE.fr;PACE.ms=0}PACE.ms+=F.ms};
-let pv=null,gnOn=false,PAINT=false,CLIP=null;const push=()=>{if(pv&&!gnOn)pvEnd(true);und.push(snap());if(und.length>40)und.shift();red=[]};
+let pv=null,gnOn=false,PAINT=false,CLIP=null;// The undo list (und, and red for redo) holds whole maps, at most 40, and between them small steps {look} with only the look
+// settings that changed (25c). A map step has look too when it changed both, as a scene does. undRoom(n) drops the oldest.
+const undRoom=n=>{let k=0;for(let i=und.length-1;i>=0;i--)if(und[i].W&&++k>n){und.splice(0,i+1);break}while(und.length>360+n)und.shift()};
+const push=()=>{if(pv&&!gnOn)pvEnd(true);und.push(snap());undRoom(40);red=[]};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const inReg=(x,y)=>!reg||(x>=reg[0]&&x<=reg[2]&&y>=reg[1]&&y<=reg[3]&&(!rmask||rmask[y*W+x]===1));
 const SHP=()=>CT[tool]&&CT[tool].includes('shp')?$('#shp').value:'b',isFill=()=>SHP()==='f';

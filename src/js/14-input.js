@@ -67,7 +67,7 @@ function cancelStroke(){FLP=null;if(!drag)return;drag=false;PAINT=false;cur=null
 function startPinch(){const [a,b]=[...ptrs.values()],r=cv.getBoundingClientRect();pan=null;pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:view.z,mx:(a.x+b.x)/2-r.left,my:(a.y+b.y)/2-r.top,vx:view.x,vy:view.y}}
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});altK=e.altKey;
  if(ptrs.size>=2){cancelStroke();peCancel();BDR=null;hv=null;if(ptrs.size===2)startPinch();render();return}
- if(tool==='pan'||e.button>0){pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y};return}
+ if(tool==='pan'||e.button>0){pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y};cv.style.cursor='grabbing';return}
  if(tool==='pedit'){peDown(e,pt(e));return}
  if(tool==='oedit'){oeDown(e,pt(e));return}
  if(BT.has(tool)){bDown(e,pt(e));return}
@@ -85,7 +85,7 @@ cv.addEventListener('pointermove',e=>{
   if(['paste','pick','door','sel','flight','road','terrace'].includes(tool)||isFill())renderOv();else if(tool==='prop'&&$('#pty').value==='l')render();else renderRect(...bx)}
  else renderOv()});
 const up=e=>{ptrs.delete(e.pointerId);const wasPinch=!!pinch;if(pinch&&ptrs.size<2)pinch=null;
- if(ptrs.size===0)pan=null;else if(wasPinch&&ptrs.size===1){const [p]=[...ptrs.values()];pan={x:p.x,y:p.y,vx:view.x,vy:view.y}}
+ if(ptrs.size===0){if(pan)cv.style.cursor=tool==='pan'?'grab':'';pan=null}else if(wasPinch&&ptrs.size===1){const [p]=[...ptrs.values()];pan={x:p.x,y:p.y,vx:view.x,vy:view.y}}
  if(e.pointerType!=='mouse')hv=null;
  if(EDR){peUp(e);return}
  if(ODR){oeUp(e);return}

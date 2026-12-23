@@ -21,6 +21,7 @@
 18-woods.js
 19-camp-bones.js
 20-buildings.js
+20b-move.js
 21-furniture-roofs.js
 22-scene-toolkit.js
 23-obstacles.js
@@ -40,4 +41,5 @@
 25-scene-runner.js
 25b-combine.js
 25c-ui.js
+25d-gallery.js
 26-app.js

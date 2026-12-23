@@ -1,6 +1,6 @@
 let TABS=[{name:'Map 1'}],ct=0;
 // a message that goes away by itself (say, in 25-scene-runner, shows one until the next)
-const flash=(t,ms)=>{say(t);sayT=setTimeout(()=>say(''),ms||2500)};
+const flash=(t,ms,act)=>{say(t,act);sayT=setTimeout(()=>say(''),ms||2500)};
 function tabSave(t){t.snap=snap();t.und=und;t.red=red;t.ui=uiGet();t.th=$('#thm').value;t.wm=wmax();t.view={...view};t.reg=reg;t.rmask=rmask;t.ser=null}
 function tabLoad(t){pvEnd(true);if(t.snap){loadSnap(t.snap);und=t.und||[];red=t.red||[];uiSet(t.ui);applyThemeName(t.th||'meadow');$('#wmx').value=t.wm;wmu();reg=t.reg||null;rmask=t.rmask||null;if(t.view)view={...t.view};else fit();scnToSel()}
  else{W=80;H=60;S=mk(W,H);PR=[];ST=[];BL=[];OB=[];GEN=genCopy(null);ONMAP=null;notesUI();und=[];red=[];reg=null;rmask=null;$('#gw').value=W;$('#gh').value=H;fit()}
@@ -10,66 +10,47 @@ function newTab(name,copy){tabSave(TABS[ct]);const t={name:name||'Map '+(TABS.le
  TABS.push(t);ct=TABS.length-1;tabLoad(t);tabsUI();autosave()}
 function switchTab(i){if(i===ct)return;tabSave(TABS[ct]);ct=i;tabLoad(TABS[i]);tabsUI();autosave()}
 
-function tabsUI(){const bar=$('#tabs');bar.textContent='';
- TABS.forEach((t,i)=>{const b=document.createElement('button');b.className='tab'+(i===ct?' on':'');b.textContent=t.name;b.title='Click to switch, double-click to rename';b.onclick=()=>switchTab(i);
-  b.ondblclick=()=>{const inp=document.createElement('input');inp.value=t.name;inp.className='tabin';b.replaceWith(inp);inp.focus();inp.select();const done=()=>{t.name=inp.value.trim()||t.name;tabsUI();autosave()};inp.onblur=done;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')inp.blur();if(e.key==='Escape'){inp.value=t.name;inp.blur()}}};
-  bar.append(b)});
- const add=document.createElement('button');add.textContent='+';add.title='New map tab';add.onclick=()=>newTab();
- const dup=document.createElement('button');dup.textContent='⧉';dup.title='Duplicate this map';dup.onclick=()=>newTab(TABS[ct].name+' copy',true);
- const del=document.createElement('button');del.textContent='×';del.title='Close this map (tap twice)';let armed=0;
- del.onclick=()=>{if(TABS.length<2){flash('You need at least one map.');return}if(!armed){armed=1;del.textContent='Close?';setTimeout(()=>{armed=0;if(del.isConnected)del.textContent='×'},2500);return}
-  TABS.splice(ct,1);ct=Math.min(ct,TABS.length-1);tabLoad(TABS[ct]);tabsUI();autosave()};
- bar.append(add,dup,del)}
+// Closed maps can be brought back, with their undo steps, until the page is reloaded (the last five of them).
+const CLOSED=[];
+function closeTab(){if(TABS.length<2){flash('This is your only map. Add another one before you close it.');return}pvEnd(true);const t=TABS[ct],at=ct;tabSave(t);TABS.splice(at,1);CLOSED.push({t,at});if(CLOSED.length>5)CLOSED.shift();
+ ct=Math.min(ct,TABS.length-1);tabLoad(TABS[ct]);tabsUI();autosave();flash('Closed '+t.name+'.',10000,['Undo',reopenTab])}
+function reopenTab(){const c=CLOSED.pop();if(!c)return;tabSave(TABS[ct]);ct=Math.min(c.at,TABS.length);TABS.splice(ct,0,c.t);tabLoad(c.t);tabsUI();autosave();flash(c.t.name+' is open again.')}
+$('#rtb').onclick=()=>{fmOpen(false);reopenTab()};
+// The maps: a row of tabs, or on a phone, where a row has no room, one button with a menu (styles.css shows one or the other).
+const newBtn=(t,f,title)=>{const b=document.createElement('button');b.textContent=t;if(title){b.title=title;b.setAttribute('aria-label',title)}b.onclick=f;return b};
+function tabName(t,at,done){const q=document.createElement('input');q.value=t.name;q.className='tabin';q.setAttribute('aria-label','Name of the map');at.replaceWith(q);q.focus();q.select();
+ q.onblur=()=>{t.name=q.value.trim()||t.name;tabsUI();autosave();if(done)done()};q.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')q.blur();if(e.key==='Escape'){q.value=t.name;q.blur()}}}
+function tabsUI(){const bar=$('#tabs'),list=document.createElement('div');list.id='tabl';bar.textContent='';
+ TABS.forEach((t,i)=>{const b=newBtn(t.name,()=>switchTab(i));b.className='tab'+(i===ct?' on':'');b.title='Click to switch, double-click to rename';b.setAttribute('aria-current',i===ct);b.ondblclick=()=>tabName(t,b);list.append(b)});
+ bar.append(list,newBtn('+',()=>newTab(),'New map'),newBtn('⧉',()=>newTab(TABS[ct].name+' copy',true),'Duplicate this map'),newBtn('×',closeTab,'Close this map'));
+ const a=list.children[ct];if(a)list.scrollLeft=a.offsetLeft-list.offsetLeft-(list.clientWidth-a.offsetWidth)/2;$('#tmn').textContent=TABS[ct].name;$('#rtR').hidden=!CLOSED.length}
+const tmOpen=menuUI('tmb','tmenu','tmw',()=>{const M=$('#tmenu'),go=f=>()=>{tmOpen(false);f()},h=document.createElement('hr');M.textContent='';
+ TABS.forEach((t,i)=>{const b=newBtn(t.name,go(()=>switchTab(i)));b.className='tmi'+(i===ct?' cur':'');b.setAttribute('aria-current',i===ct);M.append(b)});M.append(h);
+ const rn=newBtn('Rename…',()=>tabName(TABS[ct],rn,()=>tmOpen(false)));for(const b of [newBtn('New map',go(()=>newTab())),newBtn('Duplicate this map',go(()=>newTab(TABS[ct].name+' copy',true))),rn,newBtn('Close this map',go(closeTab)),...(CLOSED.length?[newBtn('Reopen closed map',go(reopenTab))]:[])]){b.classList.add('tmi');M.append(b)}});
 const UIK=['strn','slnd','stop','gpu','vig','wx','wxa','ssn','tod','csh','csl','aos','ink','pol','pnt','ptx','gry','xnt','la','lk','gon','gop','gcol','gth','gst','gly','gmo','cti','dif','sty','ssk','ncn','chs','cwl','pal','scl','xg','xo','prs','ppg','rty','wmt','wkd','hst','glay','gtier','glvl','gsh','gsw','gsf','rfm','bkind','bfur','swd','srd','slot'];
 const uiGet=()=>({...Object.fromEntries(UIK.map(k=>{const el=$('#'+k);return[k,el.type==='checkbox'?el.checked:el.value]})),lookChs,chsPrev});
 // Older saves: Auto season, slope-mark styles and separate contour/number toggles map onto the new controls.
 const uiSet=o=>{if(!o)return;o={...o};if(o.ssn==='a')o.ssn='s';if(typeof o.ssk==='string')o.ssk=o.ssk!=='none';if(o.gmo===undefined&&(o.ctr!==undefined||o.enm!==undefined))o.gmo=o.ctr?'c':o.enm?'h':'off';if(o.xo===undefined&&(o.xc||o.xn))o.xo=true;
- UIK.forEach(k=>{if(o[k]===undefined)return;const el=$('#'+k);if(el.type==='checkbox')el.checked=!!o[k];else{el.value=o[k];if(el.tagName==='SELECT'&&el.selectedIndex<0)el.selectedIndex=0}});if(o.lookChs!==undefined){lookChs=!!o.lookChs;chsPrev=o.chsPrev||'0'}hstApply();gmUI();wxUI();sliUI();lookUI()};
-function showPane(p){if(p==='map')setTimeout(gpuNote,0);document.querySelectorAll('.ptab').forEach(b=>b.classList.toggle('on',b.dataset.p===p));document.querySelectorAll('.pane').forEach(x=>x.hidden=x.id!=='p-'+p);if(sheetMode()==='min')sheetSet('half')}
+ UIK.forEach(k=>{if(o[k]===undefined)return;const el=$('#'+k);if(el.type==='checkbox')el.checked=!!o[k];else{el.value=o[k];if(el.tagName==='SELECT'&&el.selectedIndex<0)el.selectedIndex=0}});if(o.lookChs!==undefined){lookChs=!!o.lookChs;chsPrev=o.chsPrev||'0'}hstApply();gmUI();wxUI();sliUI();lookUI();lookSync()};
+function showPane(p){if(p==='map'){setTimeout(gpuNote,0);rzUI()}document.querySelectorAll('.ptab').forEach(b=>{b.classList.toggle('on',b.dataset.p===p);b.setAttribute('aria-pressed',b.dataset.p===p)});document.querySelectorAll('.pane').forEach(x=>x.hidden=x.id!=='p-'+p);if(sheetMode()==='min')sheetSet('half')}
 document.querySelectorAll('.ptab').forEach(b=>b.onclick=()=>showPane(b.dataset.p));
 $('#pcol').onclick=()=>sheetSet(sheetMode()==='min'?'half':'min');
 $('#panb').onclick=()=>setTool(tool==='pan'?prevTool:'pan');
 function nudge(d){const id={elev:'elv',ramp:'elv',raise:'est',lower:'est',terr:'trr',biome:'bsel',prop:'pty',scatter:'sct',path:'pth',rough:'rty'}[tool]||'elv',el=$('#'+id);
  if(el.tagName==='SELECT')el.selectedIndex=cl(el.selectedIndex+d,0,el.options.length-1);else{el.value=cl(+el.value+d*(id==='elv'?eStep():1),+el.min,+el.max);el.oninput&&el.oninput()}render()}
 // Generators always preview: Keep, Re-roll or Cancel. Re-rolling or generating again replaces the preview; Keep leaves one undo step.
+// Keeping one adds the look it changed to that step, so undoing it later brings the old look back as well.
 // Undoing a preview puts the map's look back, but not the generator settings (Layout, Complexity, Party level and the
 // height, water and difficult-terrain sliders): those are what the person just chose for the next roll.
 const GSET=['glay','gtier','glvl','gsh','gsw','gsf'],pvUI=o=>{const k=GSET.map(n=>$('#'+n).value);uiSet(o);GSET.forEach((n,j)=>$('#'+n).value=k[j]);sliUI();lookUI()};
-function pvEnd(keep){if(!pv)return;if(!keep){loadSnap(pv.s);pvUI(pv.l.ui);applyThemeName(pv.l.th);und.length=pv.u;red=[];render();autosave()}pv=null;$('#pvb').hidden=true}
-function pvRun(fn){if(phone()&&sheetMode()!=='min')sheetSet('min');if(pv){loadSnap(pv.s);und.length=pv.u;red=[];pvUI(pv.l.ui);applyThemeName(pv.l.th)}else pv={s:snap(),u:und.length,l:{ui:uiGet(),th:$('#thm').value}};
+function pvEnd(keep){if(!pv)return;if(!keep){loadSnap(pv.s);pvUI(pv.l.ui);applyThemeName(pv.l.th);und.length=pv.u;red=[];render();autosave()}
+ else{const d=lookDiff(pv.l.lk),s=und[pv.u];if(d){if(s)s.look=d;else und.push({look:d})}}pv=null;$('#pvb').hidden=true}
+function pvRun(fn){if(phone()&&sheetMode()!=='min')sheetSet('min');if(pv){loadSnap(pv.s);und.length=pv.u;red=[];pvUI(pv.l.ui);applyThemeName(pv.l.th)}else{undRoom(39);pv={s:snap(),u:und.length,l:{ui:uiGet(),th:$('#thm').value,lk:lookGet()}}}
  gnOn=true;try{fn()}finally{gnOn=false}und.length=Math.min(und.length,pv.u+1);$('#pvb').hidden=false;render()}
 $('#sty').oninput=render;$('#sty').onchange=()=>autosave();
-const FLD=['e','t','r','l','g','k','b','f','c'];
 function doPick(p){const x=Math.floor(p.x),y=Math.floor(p.y);if(x<0||y<0||x>=W||y>=H)return;const i=y*W+x,tr=$('#trr');$('#elv').value=S.e[i];$('#elv').oninput();tr.selectedIndex=S.f[i]?5+S.f[i]:Math.min(S.t[i],tr.options.length-1);if(S.b[i])$('#bsel').value=S.b[i]===4?0:S.b[i]-1;hstApply();flash('Picked '+S.e[i]*2.5+' ft, '+tr.options[tr.selectedIndex].textContent);setTool(prevTool==='pick'?'elev':prevTool)}
-function copyReg(cut){if(!reg){flash('Draw a region with the Region tool first.');return}const [x0,y0,x2,y2]=reg,w=x2-x0+1,h=y2-y0+1,C={w,h,m:new Uint8Array(w*h),hw:[],vw:[],pr:[],st:[]};FLD.forEach(k=>C[k]=new S[k].constructor(w*h));
- for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(inReg(x0+x,y0+y)){const i=y*w+x,gi=(y0+y)*W+x0+x;C.m[i]=1;FLD.forEach(k=>C[k][i]=S[k][gi])}
- const mm=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&C.m[y*w+x];
- for(let y=0;y<=h;y++)for(let x=0;x<w;x++)if(S.hw[(y0+y)*W+x0+x]&&(mm(x,y)||mm(x,y-1)))C.hw.push([x,y,S.hw[(y0+y)*W+x0+x]]);
- for(let y=0;y<h;y++)for(let x=0;x<=w;x++)if(S.vw[(y0+y)*(W+1)+x0+x]&&(mm(x,y)||mm(x-1,y)))C.vw.push([x,y,S.vw[(y0+y)*(W+1)+x0+x]]);
- C.pr=PR.filter(p=>mm(Math.floor(p.x)-x0,Math.floor(p.y)-y0)).map(p=>({...p,x:p.x-x0,y:p.y-y0,...(p.x1!==undefined?{x1:p.x1-x0,y1:p.y1-y0}:{})}));C.st=ST.filter(q=>mm(q.x-x0,q.y-y0)).map(q=>({...q,x:q.x-x0,y:q.y-y0}));CLIP=C;
- if(cut){push();for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(C.m[y*w+x]){const gi=(y0+y)*W+x0+x;FLD.forEach(k=>S[k][gi]=0)}
-  C.hw.forEach(([x,y])=>S.hw[(y0+y)*W+x0+x]=0);C.vw.forEach(([x,y])=>S.vw[(y0+y)*(W+1)+x0+x]=0);BL=BL.filter(b=>!(mm(b.x0-x0,b.y0-y0)||mm(b.x1-x0,b.y1-y0)));PR=PR.filter(p=>!mm(Math.floor(p.x)-x0,Math.floor(p.y)-y0));ST=ST.filter(q=>!mm(q.x-x0,q.y-y0));render();autosave()}
- flash((cut?'Cut ':'Copied ')+w+'×'+h+' squares. Click to paste; Esc when done.');setTool('paste')}
-function clipXf(m){const C=CLIP;if(!C){flash('Nothing copied yet.');return}const {w,h}=C;let nw=w,nh=h,cm,pm,hf,vf,sd;
- if(m==='r'){nw=h;nh=w;cm=(x,y)=>[h-1-y,x];pm=(x,y)=>[h-y,x];hf=(x,y)=>['v',h-y,x];vf=(x,y)=>['h',h-1-y,x];sd=d=>(d+1)%4}
- else if(m==='h'){cm=(x,y)=>[w-1-x,y];pm=(x,y)=>[w-x,y];hf=(x,y)=>['h',w-1-x,y];vf=(x,y)=>['v',w-x,y];sd=d=>d===1?3:d===3?1:d}
- else{cm=(x,y)=>[x,h-1-y];pm=(x,y)=>[x,h-y];hf=(x,y)=>['h',x,h-y];vf=(x,y)=>['v',x,h-1-y];sd=d=>d===0?2:d===2?0:d}
- const N={w:nw,h:nh,m:new Uint8Array(nw*nh),hw:[],vw:[],pr:[],st:[]};FLD.forEach(k=>N[k]=new C[k].constructor(nw*nh));
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const [a,b]=cm(x,y),j=b*nw+a,i=y*w+x;N.m[j]=C.m[i];FLD.forEach(k=>N[k][j]=C[k][i])}
- C.hw.forEach(([x,y,v])=>{const r=hf(x,y);(r[0]==='h'?N.hw:N.vw).push([r[1],r[2],xdoor(v,m,true)])});C.vw.forEach(([x,y,v])=>{const r=vf(x,y);(r[0]==='h'?N.hw:N.vw).push([r[1],r[2],xdoor(v,m,false)])});
- N.pr=C.pr.map(p=>{const [a,b]=pm(p.x,p.y),q={...p,x:a,y:b};if(p.x1!==undefined){const [a1,b1]=pm(p.x1,p.y1);q.x1=a1;q.y1=b1}if(p.a!==undefined)q.a=m==='r'?p.a+Math.PI/2:m==='h'?-p.a:Math.PI-p.a;return q});N.st=C.st.map(q=>{const [a,b]=cm(q.x,q.y);return{...q,x:a,y:b,d:sd(q.d)}});CLIP=N;render()}
-function doPaste(p){const C=CLIP;if(!C){flash('Copy a region first (Region tool, then Copy region).');return}const x0=Math.floor(p.x)-(C.w>>1),y0=Math.floor(p.y)-(C.h>>1),ins=(x,y)=>x>=0&&y>=0&&x<W&&y<H,mm=(x,y)=>x>=0&&y>=0&&x<C.w&&y<C.h&&C.m[y*C.w+x];
- for(let y=0;y<C.h;y++)for(let x=0;x<C.w;x++){if(!C.m[y*C.w+x]||!ins(x0+x,y0+y))continue;const gi=(y0+y)*W+x0+x,i=y*C.w+x;FLD.forEach(k=>S[k][gi]=C[k][i])}
- for(let y=0;y<=C.h;y++)for(let x=0;x<C.w;x++)if((mm(x,y)||mm(x,y-1))&&x0+x>=0&&x0+x<W&&y0+y>=0&&y0+y<=H)S.hw[(y0+y)*W+x0+x]=0;
- for(let y=0;y<C.h;y++)for(let x=0;x<=C.w;x++)if((mm(x,y)||mm(x-1,y))&&x0+x>=0&&x0+x<=W&&y0+y>=0&&y0+y<H)S.vw[(y0+y)*(W+1)+x0+x]=0;
- C.hw.forEach(([x,y,v])=>{if(x0+x>=0&&x0+x<W&&y0+y>=0&&y0+y<=H)S.hw[(y0+y)*W+x0+x]=v||1});C.vw.forEach(([x,y,v])=>{if(x0+x>=0&&x0+x<=W&&y0+y>=0&&y0+y<H)S.vw[(y0+y)*(W+1)+x0+x]=v||1});
- PR=PR.filter(q=>!mm(Math.floor(q.x)-x0,Math.floor(q.y)-y0));ST=ST.filter(q=>!mm(q.x-x0,q.y-y0));
- C.pr.forEach(q=>{const nx=q.x+x0,ny=q.y+y0;if(ins(Math.floor(nx),Math.floor(ny)))PR.push({...q,x:nx,y:ny,...(q.x1!==undefined?{x1:q.x1+x0,y1:q.y1+y0}:{})})});C.st.forEach(q=>{const nx=q.x+x0,ny=q.y+y0;if(ins(nx,ny))ST.push({...q,x:nx,y:ny})});render()}
-function pastePrev(c){const C=CLIP,z=view.z,x0=Math.floor(hv.x)-(C.w>>1),y0=Math.floor(hv.y)-(C.h>>1);c.save();c.fillStyle='rgba(255,210,74,.22)';for(let y=0;y<C.h;y++)for(let x=0;x<C.w;x++)if(C.m[y*C.w+x]){c.fillRect(view.x+(x0+x)*z,view.y+(y0+y)*z,z,z)}
- c.globalAlpha=1;c.setLineDash([5,3]);c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(view.x+x0*z,view.y+y0*z,C.w*z,C.h*z);c.restore()}
-$('#cpy').onclick=()=>copyReg(false);$('#cut').onclick=()=>copyReg(true);$('#prt').onclick=()=>clipXf('r');$('#pfh').onclick=()=>clipXf('h');$('#pfv').onclick=()=>clipXf('v');$('#pdn').onclick=()=>setTool('sel');$('#pkb').onclick=()=>setTool(tool==='pick'?prevTool:'pick');
-function buildKb(){const t=TG.map(([,n,h])=>'<dt>'+h+'</dt><dd>'+n+'</dd>').join(''),m=[['R / L / M / J','Height: raise, lower, smooth, ramp'],['N','Paint: biome'],['F','Fill (Height or Paint)'],['Y','Props: scatter'],['K','Props: edit (select, move, turn, resize)'],['Del / Ctrl+D','Props: edit — delete / duplicate the selection'],['[ ] in Props: edit','Resize the selection (Shift turns it)'],['O','Walls: door'],['I','Pick from the map'],['U','Paste'],['V','Pan (toggle)'],['W A S D / arrows','Pan the map (Shift = faster)'],['[ ]','Elevation, or brush size with Shift'],['+ / −  or Ctrl+wheel','Change the tool’s main value'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo'],['Ctrl+C / X / V','Copy / cut region, paste'],['Esc','Leave paste or pick'],['Alt + paint','Remove instead of add (flips the Remove setting)'],['?','Show or hide this list']].map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');$('#kbl').innerHTML=t+m}
-const toggleKb=()=>{const o=$('#kbo');if(o.hidden)buildKb();o.hidden=!o.hidden};$('#kbb').onclick=toggleKb;$('#kbo').onclick=e=>{if(e.target===$('#kbo'))$('#kbo').hidden=true};
+$('#pkb').onclick=()=>setTool(tool==='pick'?prevTool:'pick');
+function buildKb(){const t=TG.map(([,n,h])=>'<dt>'+h+'</dt><dd>'+n+'</dd>').join(''),m=[['R / L / M / J','Height: raise, lower, smooth, ramp'],['N','Paint: biome'],['F','Fill (Height or Paint)'],['Y','Props: scatter'],['K','Props: edit (select, move, turn, resize)'],['Del / Ctrl+D','Props: edit — delete / duplicate the selection'],['[ ] in Props: edit','Resize the selection (Shift turns it)'],['O','Walls: door'],['I','Pick from the map'],['U','Paste'],['V','Pan (toggle)'],['W A S D / arrows','Pan the map (Shift = faster)'],['[ ]','Elevation, or brush size with Shift'],['+ / −  or Ctrl+wheel','Change the tool’s main value'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo, for the map and its look'],['Ctrl+C / X / V','Copy / cut region, paste'],['Esc','Leave paste or pick'],['Alt + paint','Remove instead of add (flips the Remove setting)'],['?','Show or hide this list']].map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');$('#kbl').innerHTML=t+m}
 // the preview's Re-roll redoes what is being previewed with a new seed (the dice beside Generate always uses the scene lists)
 $('#pvk').onclick=()=>pvEnd(true);$('#pvc').onclick=()=>pvEnd(false);$('#pvr').onclick=()=>{rollSeed();if(lastGen)pvRun(lastGen)};
 function regUI(){const c=$('#regc');c.hidden=!reg;if(reg)c.firstElementChild.textContent=rmask?'Painted region limits generators':'Region '+(reg[2]-reg[0]+1)+'×'+(reg[3]-reg[1]+1)+' limits generators'}
@@ -141,4 +122,5 @@ const fromSaved=({name,ui,th,wm,...x})=>{const m=mk(x.W,x.H);K.forEach(k=>x[k]&&
  return{name,snap:{...x,sc:x.sc||null,gen:x.gen||null,pr:x.pr||[],st:x.st||[],bl:x.bl||[],ob:x.ob||[],gm,rg:null,rm:null,...m},und:[],red:[],ui,th:th||'meadow',wm:wm===undefined?4:wm,view:null,reg:null,rmask:null}};
 try{const s2=localStorage.getItem('tmp2');if(s2){const o=JSON.parse(s2);TABS=o.tabs.map(fromSaved);ct=Math.min(o.cur||0,TABS.length-1);tabLoad(TABS[ct])}else{const s1=localStorage.getItem('tmp1');if(s1)undump(s1).catch(()=>{})}}catch(_){}
 try{IDB.get('maps').then(o=>{if(o&&o.tabs&&o.tabs.length){TABS=o.tabs.map(fromSaved);ct=Math.min(o.cur||0,TABS.length-1);tabLoad(TABS[ct]);tabsUI();fit();svi('ok')}}).catch(()=>{})}catch(_){}
-setTheme();ctx();say('');tabsUI();size();fit();
+// Start on Generate with Pan picked, so a first click or drag on the map changes nothing
+setTheme();setTool('pan');say('');tabsUI();rzUI();lookSync();size();fit();

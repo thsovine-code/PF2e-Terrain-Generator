@@ -25,8 +25,8 @@ $('#shp').addEventListener('change',()=>{ctx();renderOv()});
 const remUI=()=>{const on=(CT[tool]||[]).includes('rem');$('#remb').hidden=!on;$('#remb').classList.toggle('on',$('#rem').checked)};
 $('#remb').onclick=()=>{$('#rem').checked=!$('#rem').checked;remUI();render()};$('#rem').addEventListener('change',()=>{remUI();render()});
 let prevTool='elev';
-function setTool(k){if(['pan','pick','paste'].includes(k)&&tool!==k&&!['pan','pick','paste'].includes(tool))prevTool=tool;if(k!=='pedit'){SEL=[];EDR=null;cv.style.cursor=''}if(!BT.has(k))BDR=null;tool=k;const g=grpOf(k);if(g)lastMode[g]=k;
- document.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',x.dataset.g===g));document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===k));
+function setTool(k){if(['pan','pick','paste'].includes(k)&&tool!==k&&!['pan','pick','paste'].includes(tool))prevTool=tool;if(k!=='pedit'){SEL=[];EDR=null;cv.style.cursor=k==='pan'?'grab':''}if(!BT.has(k))BDR=null;tool=k;const g=grpOf(k);if(g)lastMode[g]=k;
+ for(const [q,v] of [['g',g],['t',k]])document.querySelectorAll('[data-'+q+']').forEach(x=>{x.classList.toggle('on',x.dataset[q]===v);x.setAttribute('aria-pressed',x.dataset[q]===v)});
  const G=TG.find(q=>q[0]===g);$('#tname').textContent=G?G[1]:{pan:'Pan',pick:'Pick',paste:'Paste'}[k]||'';if($('#p-tool').hidden&&k!=='pan')showPane('tool');ctx();render()}
 [['Terrain','height paint path cover'],['Build','bldg props walls stairs'],['Edit','shapes sel erase']].forEach(([gn,ks])=>{const d=document.createElement('div');d.className='grp';d.innerHTML='<div class="gt">'+gn+'</div>';
  ks.split(' ').forEach(k=>{const [id,nm,h,modes]=TG.find(t=>t[0]===k),b=document.createElement('button');b.className='tl'+(k===grpOf(tool)?' on':'');b.dataset.g=id;b.title=nm+' ('+h+')';b.innerHTML='<span>'+nm+'</span><kbd>'+h+'</kbd>';b.onclick=()=>setTool(lastMode[id]||modes[0][0]);d.append(b)});$('#tools').append(d)});
@@ -36,8 +36,10 @@ function hstApply(){const v=$('#elv'),s=eStep();v.step=s;if(s===2)v.value=Math.r
 $('#elv').oninput=()=>{const f=elv()*2.5;$('#elo').textContent=(f>0?'+':'')+f+' ft'};$('#elv').oninput();
 $('#hst').addEventListener('change',()=>{hstApply();autosave()});
 const wmu=()=>$('#wmo').textContent=$('#wmx').value*2.5+' ft';$('#wmx').oninput=wmu;wmu();
-$('#un').onclick=()=>{pvEnd(true);if(und.length){red.push(snap());loadSnap(und.pop());render();autosave()}};
-$('#re').onclick=()=>{pvEnd(true);if(red.length){und.push(snap());loadSnap(red.pop());render();autosave()}};
+// Undo and redo: take a step off one list, put what it changes as it is now on the other, and go back to it
+function stepBack(from,to){pvEnd(true);const s=from.pop();if(!s)return;const now=s.W?snap():{};if(s.look){now.look={};const l=lookGet();for(const k in s.look)now.look[k]=l[k]}to.push(now);
+ if(s.W)loadSnap(s);if(s.look)lookSet(s.look);render();autosave()}
+$('#un').onclick=()=>stepBack(und,red);$('#re').onclick=()=>stepBack(red,und);
 const KT={h:'elev',r:'raise',l:'lower',m:'smooth',t:'terr',g:'rough',b:'wall',p:'prop',c:'stairs',e:'erase',q:'sel',v:'pan',n:'biome',i:'pick',u:'paste',o:'door',j:'ramp',y:'scatter',x:'path',z:'rough',k:'pedit','1':'bdraw','2':'oedit'},MV=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];
 let held=new Set(),kraf=0,klast=0,fast=false;
 function kloop(t){const dt=Math.min(.05,(t-klast)/1000);klast=t;let dx=0,dy=0;
@@ -50,12 +52,12 @@ addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||typing(e))return;
  const k=e.key.toLowerCase();fast=e.shiftKey;
  if(tool==='oedit'&&OSEL&&(k==='delete'||k==='backspace')){e.preventDefault();oeDelSel();return}
- if(tool==='bedit'&&BSEL){if(k==='delete'||k==='backspace'){e.preventDefault();bDel();return}if(k==='escape'&&$('#kbo').hidden){BSEL=null;bUI();renderOv();return}}
+ if(tool==='bedit'&&BSEL){if(k==='delete'||k==='backspace'){e.preventDefault();bDel();return}if(k==='escape'){BSEL=null;bUI();renderOv();return}}
  if(tool==='pedit'){if((k==='delete'||k==='backspace')&&SEL.length){e.preventDefault();peDel();return}
   if(e.code==='BracketLeft'||e.code==='BracketRight'){const up=e.code==='BracketRight';if(SEL.length)peStep(e.shiftKey?{a:(up?1:-1)*AQ}:{f:up?1.1:1/1.1});return}
-  if(k==='escape'&&$('#kbo').hidden&&SEL.length){SEL=[];selUI();renderOv();return}}
- if(k==='escape'){if(!$('#kbo').hidden){$('#kbo').hidden=true;return}if(tool==='paste'||tool==='pick')setTool(tool==='paste'?'sel':prevTool);return}if(e.key==='?'){toggleKb();return}
- if(MV.includes(k)){if(k.length>1&&e.target.type==='range')return;e.preventDefault();held.add(k);if(!kraf){klast=performance.now();kraf=requestAnimationFrame(kloop)}return}
+  if(k==='escape'&&SEL.length){SEL=[];selUI();renderOv();return}}
+ if(k==='escape'){if(tool==='paste'||tool==='pick')setTool(tool==='paste'?'sel':prevTool);return}if(e.key==='?'){helpOpen();return}
+ if(MV.includes(k)){if(k.length>1&&['range','radio'].includes(e.target.type))return;e.preventDefault();held.add(k);if(!kraf){klast=performance.now();kraf=requestAnimationFrame(kloop)}return}
  if(k==='f'){if(!FILLT.includes(tool))setTool(lastMode.height==='elev'?'elev':'terr');$('#shp').value='f';ctx();renderOv();return}
  if(KT[k]){if(KT[k]==='paste'&&!CLIP){flash('Copy a region first (Region tool, then Copy region).');return}setTool(KT[k]==='pan'&&tool==='pan'?prevTool:KT[k]);return}
  if(e.code==='BracketLeft'||e.code==='BracketRight'){const up=e.code==='BracketRight';

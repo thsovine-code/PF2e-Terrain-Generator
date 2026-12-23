@@ -11,7 +11,8 @@ function wallFix(){const kh=new Set(),kv=new Set();for(const p of GEN.wo||[])for
   if(cliff(A,B)){kill.push(['v',k]);continue}
   for(const dy of [-1,1]){const Y=y+dy;if(Y<0||Y>=H)continue;if(hi(A,Y*W+x-1)||hi(B,Y*W+x)){kill.push(['v',k]);break}}}
  for(const [d,k] of kill)(d==='h'?S.hw:S.vw)[k]=0;return kill.length}
-function clearStruct(){GEN.hw.forEach(i=>{if(i<S.hw.length)S.hw[i]=0});GEN.vw.forEach(i=>{if(i<S.vw.length)S.vw[i]=0});ST=ST.filter(q=>!GEN.st.some(g=>g.x===q.x&&g.y===q.y));GEN={hw:[],vw:[],st:[]}}
+// The walls and stairs the last scene made go. Castle walls pasted by hand (own, 20b) stay.
+function clearStruct(){GEN.hw.forEach(i=>{if(i<S.hw.length)S.hw[i]=0});GEN.vw.forEach(i=>{if(i<S.vw.length)S.vw[i]=0});ST=ST.filter(q=>!GEN.st.some(g=>g.x===q.x&&g.y===q.y));const wo=(GEN.wo||[]).filter(p=>p.own);GEN={hw:[],vw:[],st:[],...(wo.length?{wo}:{})}}
 // A scene that brings its own season (Frozen pass: winter) hands it back to summer when the next scene has none.
 // A scene's chasm style (the Cliff road's sea of cloud) remembers the one it replaced (chsPrev) and the next scene without
 // one puts it back; both are saved with the UI state (26-app), so this survives a reload.
@@ -19,22 +20,22 @@ let lookSsn=false,lookWx=false,lookChs=false,chsPrev='0';
 function lookChasm(v){if(!$('#scl').checked)return;if(v){if(!lookChs)chsPrev=$('#chs').value;$('#chs').value=v;lookChs=true}else if(lookChs){$('#chs').value=chsPrev;lookChs=false}}
 function applyLook(nm){const L=SLOOK[nm];if(!L||!$('#scl').checked)return;$('#thm').value=L[0];$('#tod').value=L[2]||'d';if(L[3]){$('#ssn').value=L[3];lookSsn=true}else if(lookSsn){$('#ssn').value='s';lookSsn=false}
  if(L[4]){$('#wx').value=L[4];lookWx=true}else if(lookWx){$('#wx').value='none';lookWx=false}
- lookChasm(L[5]);wxUI();setTheme();$('#sty').value=L[1];lookUI()}
+ lookChasm(L[5]);wxUI();setTheme();$('#sty').value=L[1];lookUI();lookSync()}
 // Biomes a generator painted carry flag 1024 in S.g, so the next scene can take them away again.
 // Buildings a scene made go with it; ones drawn by hand are taken down first and put up again on the new ground afterwards.
 // o (for combined scenes, 25b-combine): list, a recipe in place of SC2[nm]; sd, the seed; noPush, part of a bigger undo step;
 // keepStruct, keep the walls and stairs an earlier scene in the same run made; noLook, leave the look to the caller;
-// cen, the scene's centre [x,y] in place of its region's middle.
+// cen, the scene's centre [x,y] in place of its region's middle; lay, layouts picked by hand {scene name: layout}.
 let GOT={};// the layouts of the last scene run, by scene name (layNote)
 function runScene(nm,o){o=o||{};if(!o.noPush)push();const sd=o.sd!=null?o.sd|0:(+$('#gsd').value)|0,RG=reg||[0,0,W-1,H-1],list=(gmClear(RG),o.list||SC2[nm]),keepB=BL.filter(b=>!b.g&&inReg(b.x0,b.y0));keepB.forEach(bRestore);
  BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));if(!o.keepStruct)clearStruct();obDropGen();
  for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=S.c[i]=0}
- layInit(RG,sd);if(o.cen){LAY.cx=o.cen[0];LAY.cy=o.cen[1]}LAY.nm=nm;LAY.part=!!(o.cen||o.scn||reg);SCN=true;
+ LAYW=o.lay||null;layInit(RG,sd);if(o.cen){LAY.cx=o.cen[0];LAY.cy=o.cen[1]}LAY.nm=nm;LAY.part=!!(o.cen||o.scn||reg);SCN=true;
  // each step's seed comes from the map seed and the step's name (and which use of that name it is), so adding, removing
  // or skipping a step leaves the others as they were
  const used={};try{list.forEach(([ty,sc,am,opt])=>{const n=used[ty]=(used[ty]||0)+1,s=seedOf(sd,ty+'#'+n);if(SCF[ty])SCF[ty](RG,s,am,opt);else gen(ty,sc||12,am,s,true)});wallFix();
   // props scattered by a later step can land on stairs placed earlier
-  {const K=new Set(ST.map(s=>s.y*W+s.x));PR=PR.filter(p=>p.bid||!K.has((p.y|0)*W+(p.x|0)))}}finally{GOT=LAY.got||{};LAY=null;SCN=false}
+  {const K=new Set(ST.map(s=>s.y*W+s.x));PR=PR.filter(p=>p.bid||!K.has((p.y|0)*W+(p.x|0)))}}finally{GOT=LAY.got||{};LAY=null;LAYW=null;SCN=false}
  if(nm==='swamp')for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){S.b[i]=7;S.g[i]|=1024}keepB.forEach(b=>bBuild(b));
  // footpaths clear the ground they cross, whatever later steps scattered over them: cover, loose rocks and bushes
  for(let i=0;i<W*H;i++)if((S.c[i]&16)&&S.r[i]&&!S.l[i]&&inReg(i%W,i/W|0))setRough(i,0);
@@ -50,7 +51,9 @@ $('#gb').onclick=()=>G1($('#gbase').value);$('#ga').onclick=()=>G1($('#gadd').va
 const DEALT={};function rollSeed(){const k=$('#gsn').value,A=LAYOUTS[k],D0=DEALT[k]=DEALT[k]||[];let s=0;for(let n=0;n<40;n++){s=Math.random()*9999|0;if(!A||!D0.includes(layDeal(k,s)))break}
  if(A){D0.push(layDeal(k,s));while(D0.length>A.length-2)D0.shift()}$('#gsd').value=s}
 $('#rnd').onclick=()=>{rollSeed();$('#gs').onclick()};
-$('#clr').onclick=()=>{push();if(!reg){ONMAP=null;notesUI()}BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));clearStruct();obDropGen();for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=0}render();autosave()};
+$('#clr').onclick=()=>{push();if(!reg){ONMAP=null;notesUI()}BL=BL.filter(b=>!(b.g&&inReg(b.x0,b.y0)));PR=PR.filter(p=>!(p.g&&inReg(p.x|0,p.y|0)));clearStruct();obDropGen();
+ // buildings and shapes made by hand keep their floors and heights
+ const own=new Set(OB.flatMap(o=>o.cells||[]));for(const b of BL)for(const [x,y] of bSqs(b))own.add(y*W+x);for(let i=0;i<W*H;i++)if(!S.l[i]&&!own.has(i)&&inReg(i%W,i/W|0)){if(S.g[i]&1024)S.b[i]=0;S.e[i]=S.t[i]=S.r[i]=S.g[i]=S.f[i]=0}render();autosave()};
 $('#rgx').onclick=()=>{reg=null;rmask=null;render()};
 $('#cfb').onclick=()=>{push();for(let i=0;i<W*H;i++){if(S.l[i]||!(S.g[i]&67)||!inReg(i%W,i/W|0))continue;S.e[i]=0;S.g[i]&=~67}render();autosave()};
 $('#cft').onclick=()=>{push();clearAdd($('#gadd').value);render();autosave()};
@@ -74,12 +77,5 @@ $('#inv').onclick=()=>{const cells=[];for(let i=0;i<W*H;i++)if(inReg(i%W,i/W|0))
 $('#smb').onclick=()=>{push();const n=S.e.slice();for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inReg(x,y))continue;const i=y*W+x,v=S.e[i];let s=0,c=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const u=S.e[ny*W+nx];if(Math.abs(u-v)<=3){const w=dx||dy?1:2;s+=u*w;c+=w}}n[i]=Math.round(s/c)}
  S.e=n;for(let i=0;i<W*H;i++)if(S.t[i]===3&&S.e[i]>wmax())S.t[i]=0;render();autosave()};
 const gtc=()=>{$('#rampL').style.display=$('#gbase').value==='plat'?'':'none'};$('#gbase').onchange=gtc;gtc();
-$('#rsz').onclick=()=>{const nw=cl(+$('#gw').value|0,5,200),nh=cl(+$('#gh').value|0,5,200);push();OB=[];OSEL=null;// shapes are laid by square; a resize keeps their squares but not their handles
-const n=mk(nw,nh),mw=Math.min(W,nw),mh=Math.min(H,nh);
- for(let y=0;y<mh;y++)for(let x=0;x<mw;x++)for(const k of['e','t','r','l','g','k','b','f','c'])n[k][y*nw+x]=S[k][y*W+x];
- for(let y=0;y<=mh;y++)for(let x=0;x<mw;x++)n.hw[y*nw+x]=S.hw[y*W+x];
- for(let y=0;y<mh;y++)for(let x=0;x<=mw;x++)n.vw[y*(nw+1)+x]=S.vw[y*(W+1)+x];
- GEN={hw:GEN.hw.map(i=>{const y=i/W|0,x=i%W;return x<nw&&y<=nh?y*nw+x:-1}).filter(i=>i>=0),vw:GEN.vw.map(i=>{const y=i/(W+1)|0,x=i%(W+1);return x<=nw&&y<nh?y*(nw+1)+x:-1}).filter(i=>i>=0),st:GEN.st.filter(q=>q.x<nw&&q.y<nh),...(GEN.wo?{wo:woResize(GEN.wo,W,nw,nh)}:{})};
- W=nw;H=nh;S=n;reg=null;rmask=null;BL=BL.filter(b=>b.x1<nw&&b.y1<nh);PR=PR.filter(p=>p.x<nw&&p.y<nh);ST=ST.filter(s=>s.x<nw&&s.y<nh);fit();autosave()};
-
-let sayT=0;const say=t=>{clearTimeout(sayT);$('#msg').textContent=t;$('#msg').parentNode.style.display=t?'':'none'};
+// A message over the map, until the next one; act [label, what it does] adds a button to it. flash (26) shows one for a while.
+let sayT=0;const say=(t,act)=>{clearTimeout(sayT);const m=$('#msg');m.textContent=t;if(act){const b=document.createElement('button');b.textContent=act[0];b.onclick=()=>{say('');act[1]()};m.append(b)}m.parentNode.style.display=t?'':'none'};
