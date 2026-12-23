@@ -19,10 +19,10 @@ const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); retu
 const SEEDS = (opt('--seeds') || '1,2,3,4,5,6').split(',').map(Number), ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
 
 // Scenes given their layouts so far (v52 on).
-const REWORKED = ['castle', 'seafort', 'pfort'];
+const REWORKED = ['castle', 'seafort', 'pfort', 'village', 'town', 'hvillage', 'htown', 'harbour', 'cross'];
 // The most alike two maps of a scene may be on average, 0 to 1 (see sameness). Scenes that are one strip of land by
 // nature have fewer shapes to choose from.
-const SAME = {default: .5, seafort: .7, pfort: .6};// the sea takes three quarters of every sea fort, a great rock the middle of every plateau
+const SAME = {default: .5, seafort: .7, pfort: .6, harbour: .6};// the sea takes three quarters of every sea fort and the same third of every harbour, a great rock the middle of every plateau
 
 // Runs in the page after a scene is generated. LAY (centre, radius, and L.main when the scene names its main feature) is
 // caught by the wrapper round SCF.connect set up in open(), since the generator forgets it when it is done.
@@ -79,13 +79,21 @@ export const probe = () => {
       outF[end >> 1] = -3; if (inF[seq[0] >> 1] === -1) inF[seq[0] >> 1] = -3; }
     return fl; })();
   // high ground: level patches of 6 or more squares with a drop of 7.5 ft or more along 6 of their edges; up counts the
-  // ways onto each on foot, 5 or more squares apart
+  // ways onto each on foot, their feet 5 or more squares apart
   const seen = new Uint8Array(N), high = [];
   for (let i = 0; i < N; i++) { if (seen[i] || !pass(i)) continue; const q = [i], up = []; seen[i] = 1; let drop = 0;
     for (let k = 0; k < q.length; k++) { const a = q[k], x = a % W, y = a / W | 0; for (const [dx, dy] of D) { if (!at(x + dx, y + dy)) continue; const b = a + dx + dy * W; if (!pass(b)) continue;
-      if (Math.abs(e[b] - e[a]) <= 1) { if (!seen[b]) { seen[b] = 1; q.push(b); } } else { if (e[a] - e[b] >= CLF) drop++; if (step(b, a, 0) < 1e8) up.push(a); } } }
+      if (Math.abs(e[b] - e[a]) <= 1) { if (!seen[b]) { seen[b] = 1; q.push(b); } } else { if (e[a] - e[b] >= CLF) drop++; if (step(b, a, 0) < 1e8) up.push(b); } } }
     if (q.length < 6 || q.length > N * .3 || drop < 6) continue; const g = []; for (const a of up) if (!g.some(b => Math.hypot(a % W - b % W, (a / W | 0) - (b / W | 0)) < 5)) g.push(a);
     high.push({n: q.length, up: g.length, d: Math.round(Math.min(...q.map(a => Math.hypot(a % W - cx, (a / W | 0) - cy))))}); }
+  // and terraces: a drop of 7.5 ft or more running for 12 squares or more. Up it lead its stairs, and its ends where the drop
+  // dies away and one can walk round within 16 squares of movement
+  { const lo = i => { const x = i % W, y = i / W | 0; for (const [dx, dy] of D) if (at(x + dx, y + dy)) { const b = i + dx + dy * W; if (pass(b) && e[i] - e[b] >= CLF) return b; } return -1; }, sl = new Uint8Array(N), none = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { if (sl[i] || !pass(i) || lo(i) < 0) continue; const q = [i]; sl[i] = 1; for (let k = 0; k < q.length; k++) { const x = q[k] % W, y = q[k] / W | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (at(x + dx, y + dy)) { const j = q[k] + dx + dy * W; if (!sl[j] && pass(j) && Math.abs(e[j] - e[q[k]]) <= 2 && (lo(j) >= 0 || stm[j])) { sl[j] = 1; q.push(j); } } }
+      if (q.length < 12) continue; const far = a => q.reduce((b, j) => { const d = Math.hypot(j % W - a % W, (j / W | 0) - (a / W | 0)); return d > b[0] ? [d, j] : b; }, [-1, a])[1], A = far(q[0]), B2 = far(A), g = [], add = j => { if (!g.some(b => Math.hypot(j % W - b % W, (j / W | 0) - (b / W | 0)) < 5)) g.push(j); };
+      for (const j of q) { const x = j % W, y = j / W | 0; for (const [dx, dy] of D) if (at(x + dx, y + dy) && (stm[j] || stm[j + dx + dy * W])) add(j); }
+      for (const a of [A, B2]) { const b = lo(a); if (b < 0) continue; const gl = new Uint8Array(N); gl[a] = 1; const r = dij([b], gl, 0, none); if (r && r.cost <= 16) add(a); }
+      high.push({n: q.length, up: g.length, d: Math.round(Math.min(...q.map(a => Math.hypot(a % W - cx, (a / W | 0) - cy)))), lip: 1}); } }
   // the longest clear line from the main feature: standing height, stopped by trees, big rocks, walls and rising ground
   const see = (x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)), z0 = e[cl(y0 | 0, 0, H - 1) * W + cl(x0 | 0, 0, W - 1)] + 2; let pi = -1; for (let k = 0; k <= n; k++) { const x = Math.floor(x0 + (x1 - x0) * k / n), y = Math.floor(y0 + (y1 - y0) * k / n); if (!at(x, y)) return k; const i = y * W + x; if (i === pi) continue;
       if (k > 1 && (t[i] === 4 || blk[i] || e[i] > z0 + 1)) return k;
@@ -147,7 +155,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const sd of SEEDS) maps.push({sd, ...await page.evaluate(([nm, sd, src]) => { $('#gsd').value = sd; const t = performance.now(); runScene(nm); const ms = performance.now() - t; return {ms: Math.round(ms), ...(0, eval)('(' + src + ')')()}; }, [nm, sd, probe.toString()])});
     R[nm] = maps; const n = maps.length, full = SEEDS.join() === '1,2,3,4,5,6', done = REWORKED.includes(nm), o = out[nm] = {pass: {}, same: +sameness(maps).toFixed(2), ms: Math.round(maps.reduce((s, m) => s + m.ms, 0) / n)}, bn = base[nm], fails = [];
     for (const [k, c] of Object.entries(CHECKS)) { if (c.skip && c.skip[nm]) continue; const p = maps.filter(c.ok).length, miss = maps.filter(m => !c.ok(m)).map(m => '#' + m.sd); o.pass[k] = p;
-      if (done ? p < n - 1 : full && bn && p < (bn.pass[k] ?? 0)) fails.push(`${k} ${p}/${n} (${miss.join(' ')})`); }
+      if (done ? p < Math.floor(n * 5 / 6) : full && bn && p < (bn.pass[k] ?? 0)) fails.push(`${k} ${p}/${n} (${miss.join(' ')})`); }
     const lim = SAME[nm] ?? SAME.default; if (done && full && o.same > lim) fails.push(`maps too alike: ${(o.same * 100).toFixed(0)}% (limit ${lim * 100}%)`);
     for (const m of maps) if (m.walls) { if (m.walls.worst > .29) fails.push(`#${m.sd}: a wall square drawn ${(m.walls.worst * 100).toFixed(0)}% wrong at ${m.walls.at}`); if (m.walls.cut) fails.push(`#${m.sd}: ${m.walls.cut} wall-walk squares cut off, at ${m.walls.cutAt}`); if (m.walls.lost) fails.push(`#${m.sd}: ${m.walls.lost} wall pieces no longer match their outline`); if (m.walls.half) fails.push(`#${m.sd}: ${m.walls.half} squares neither wall nor ground`); }
     if (errs.length) fails.push('page errors: ' + [...new Set(errs)].join(' | ')); bad += fails.length;

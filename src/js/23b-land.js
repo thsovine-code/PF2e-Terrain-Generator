@@ -25,7 +25,7 @@ function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tie
  for(let i=0;i<N;i++){if(S.c[i]&48)road[i]=1;if(t[i]===3)wet[i]=1}
  // what the main feature covers; with nothing kept, its middle
  let any=0;for(let i=0;i<N;i++)any|=km[i];const core=L.cs?(()=>{const m=new Uint8Array(N);for(const i of L.cs.own)m[i]=1;return m})():any?km:new Uint8Array(N);if(!any)core[at(L.cx,L.cy)]=1;
- const dH=distTo(core),dR=distTo(road),spot=(r,ok,score)=>{let b=null;for(let k=0;k<60;k++){const x=RG[0]+1+r()*(rw-2),y=RG[1]+1+r()*(rh-2),i=at(x,y);if(i<0||bad(i)||!ok(x,y,i))continue;const s=score?score(x,y,i):r();if(!b||s>b[0])b=[s,x,y]}return b?[b[1],b[2]]:null};
+ const dH=distTo(core),dR=distTo(road),dB=L.no?distTo(L.no.map(v=>v>1)):null,spot=(r,ok,score)=>{let b=null;for(let k=0;k<60;k++){const x=RG[0]+1+r()*(rw-2),y=RG[1]+1+r()*(rh-2),i=at(x,y);if(i<0||bad(i)||!ok(x,y,i))continue;const s=score?score(x,y,i):r();if(!b||s>b[0])b=[s,x,y]}return b?[b[1],b[2]]:null};
  // ---- a stream feeds the moat and drains it, from high ground to low, with a gravel ford where a path would cross
  const cs=L.cs;if(cs&&cs.wet&&cs.gate){const r=R_('stream'),ga=Math.atan2(cs.gate.dy,cs.gate.dx),sg=r()<.5?-1:1;if(r()<.85)for(const [k,off] of [[0,1.1+.5*r()],[1,2.1+.7*r()]]){if(k&&r()<.35)break;const an=ga+(k?-1:1)*sg*off,goal=rimCell(RG,an),pts=[];
     // from the moat outward: down the gentlest line toward the rim, swinging as it goes
@@ -87,24 +87,29 @@ function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tie
  // ---- along the road: something every so often that travellers left or use
  {const r=R_('road');for(let k=0,j=0;k<40&&j<1+Math.round(tk);k++){const p=spot(r,(x,y,i)=>dR[i]>1.3&&dR[i]<2.6&&dH[i]>5&&!used[i]&&t[i]<3);if(!p)break;const [x,y]=p;if(!free(x,y,1.1))continue;j++;const ty=['C','r','b','X'][Math.floor(r()*4)];put(r,{x,y,t:ty,s:ty==='C'?.9:ty==='X'?.8:1.1,a:r()*6.283});if(ty==='X'||ty==='C')put(r,{x:x+.9,y:y+.5,t:'B',s:.75,a:r()*6});else if(ty==='b')for(let q=1;q<4;q++)if(free(x+q*.8,y+(r()-.5)*.6,.3))put(r,{x:x+q*.8,y:y+(r()-.5)*.6,t:'b',s:.9+.3*r()})}}
  // ---- walk the ways in; where one crosses a long bare stretch, grow or leave there what suits the spot
- const fill=(r,x,y)=>{const i=at(x,y);if(i<0)return;const nc=Math.min(99,...crags.map(c=>Math.hypot(c.x-x,c.y-y)-c.hl)),nw=Math.min(99,...woods.map(w=>Math.hypot(w.x-x,w.y-y)-w.R)),pr=(o,R)=>{const j=at(o.x,o.y);if(j<0||bad(j)||t[j]===3||road[j]||used[j]||!free(o.x,o.y,R))return;put(r,o)};
-   const patch=(R,g,p)=>{for(let Y=Math.floor(y-R-1);Y<=y+R+1;Y++)for(let X=Math.floor(x-R*1.5-1);X<=x+R*1.5+1;X++){const j=at(X,Y);if(j<0||bad(j)||t[j]===3||road[j]||used[j]||S.r[j])continue;if(Math.hypot((X+.5-x)/1.4,Y+.5-y)<R*(.65+.7*vn(X*.4,Y*.4,sd+787))&&r()<p)S.r[j]=g}};
+ // (in a settlement that is everything but its houses, yards, streets and works)
+ const no=L.no?i=>L.no[i]||S.l[i]||S.f[i]||t[i]>=4||!inReg(i%W,i/W|0):bad,fill=(r,x,y)=>{const i=at(x,y);if(i<0)return;const nc=Math.min(99,...crags.map(c=>Math.hypot(c.x-x,c.y-y)-c.hl)),nw=Math.min(99,...woods.map(w=>Math.hypot(w.x-x,w.y-y)-w.R)),pr=(o,R)=>{const j=at(o.x,o.y);if(j<0||no(j)||t[j]===3||road[j]||used[j]||!free(o.x,o.y,R))return;put(r,o)};
+   const patch=(R,g,p)=>{for(let Y=Math.floor(y-R-1);Y<=y+R+1;Y++)for(let X=Math.floor(x-R*1.5-1);X<=x+R*1.5+1;X++){const j=at(X,Y);if(j<0||no(j)||t[j]===3||road[j]||used[j]||S.r[j])continue;if(Math.hypot((X+.5-x)/1.4,Y+.5-y)<R*(.65+.7*vn(X*.4,Y*.4,sd+787))&&r()<p)S.r[j]=g}};
    if(dW[i]<3.2){patch(2,7,.75);pr({x:x+r()-.5,y:y+r()-.5,t:'b',s:1},.4);return}
+   if(L.no&&dB[i]<3){const ty=r();if(ty<.3)pr({x,y,t:'C',s:.9,a:r()*6.283},.9);else if(ty<.6)for(let k=0;k<3;k++)pr({x,y:y+(k-1)*.5,x1:x+1.7,y1:y+(k-1)*.5,t:'l',s:.85},.1);else{pr({x,y,t:'X',s:.9,a:r()*6},.4);pr({x:x+.9,y:y+.3,t:'B',s:.8},.3);pr({x:x+.2,y:y+.9,t:'X',s:.7,a:r()*6},.3)}return}
    if(dR[i]<2.5){const ty=r();if(ty<.45){for(let k=-2;k<3;k++){const a=r();pr({x:x+k*.85,y:y+(a-.5)*.5,t:'b',s:1+.3*r()},.3)}}else if(ty<.75)pr({x,y,t:'C',s:.9,a:r()*6.283},.9);else{pr({x,y,t:'r',s:1.15},.5);pr({x:x+1,y:y+.5,t:'b',s:.9},.3)}return}
    if(nc<6){for(let k=0;k<4;k++)pr({x:x+(r()-.5)*3,y:y+(r()-.5)*3,t:'r',s:.55+.7*r()},.35);patch(1.5,1,.5);return}
    if(nw<6){for(let k=0;k<5;k++){const a=r();pr({x:x+(r()-.5)*4,y:y+(r()-.5)*4,t:a<.45?F.tree:a<.85?'b':'s',s:.7+.35*r()},.55)}return}
    // open ground: grass left standing in a long swathe, an old hedge bank, a lone tree with a stone under it, or gorse
-   const ty=r();if(ty<F.mead){const a=r()*3.14,ca=Math.cos(a),sa=Math.sin(a),A=4+3.5*r(),B=1.5+1.1*r();for(let Y=Math.floor(y-A);Y<=y+A;Y++)for(let X=Math.floor(x-A);X<=x+A;X++){const j=at(X,Y);if(j<0||bad(j)||t[j]===3||road[j]||used[j]||S.r[j])continue;const u=(X+.5-x)*ca+(Y+.5-y)*sa,v=-(X+.5-x)*sa+(Y+.5-y)*ca+(vn(u*.25,3,sd+788)-.5)*3;if(Math.hypot(u/A,v/B)<.75+.5*vn(X*.4,Y*.4,sd+787))S.r[j]=2}return}
+   const ty=r();if(ty<F.mead){const a=r()*3.14,ca=Math.cos(a),sa=Math.sin(a),A=4+3.5*r(),B=1.5+1.1*r();for(let Y=Math.floor(y-A);Y<=y+A;Y++)for(let X=Math.floor(x-A);X<=x+A;X++){const j=at(X,Y);if(j<0||no(j)||t[j]===3||road[j]||used[j]||S.r[j])continue;const u=(X+.5-x)*ca+(Y+.5-y)*sa,v=-(X+.5-x)*sa+(Y+.5-y)*ca+(vn(u*.25,3,sd+788)-.5)*3;if(Math.hypot(u/A,v/B)<.75+.5*vn(X*.4,Y*.4,sd+787))S.r[j]=2}return}
    if(ty<F.mead+.25){const a=r()*3.14,n=5+Math.floor(r()*5),g=Math.floor(r()*n);let px=x-Math.cos(a)*n*.4,py=y-Math.sin(a)*n*.4;for(let k=0;k<n;k++){if(k!==g)pr({x:px,y:py,t:r()<.12?F.tree:'b',s:.9+.45*r()},.3);const b=a+(vn(k*.3,x,sd+790)-.5)*.9;px+=Math.cos(b)*.85;py+=Math.sin(b)*.85}return}
    if(ty<F.mead+.42){pr({x,y,t:F.tree,s:1.15+.3*r()},.7);pr({x:x+(r()-.5)*2.4,y:y+(r()-.5)*2.4,t:'r',s:.6+.5*r()},.45);if(r()<.5)pr({x:x+(r()-.5)*3,y:y+(r()-.5)*3,t:'b',s:.8},.4);return}
    for(let k=0;k<7;k++)pr({x:x+(r()+r()-1)*2.4,y:y+(r()+r()-1)*1.8,t:'b',s:.75+.5*r()},.42);patch(1.5,5,.6)};
- {const r=R_('ways'),g=L.main||{x:L.cx,y:L.cy,r:L.rc*.5},goal=i=>dH[i]<1.5||Math.hypot(i%W+.5-g.x,(i/W|0)+.5-g.y)<g.r,C=covMask();
+ {const r=R_('ways'),g=L.main||{x:L.cx,y:L.cy,r:L.rc*.5},goal=i=>(!L.no&&dH[i]<1.5)||Math.hypot(i%W+.5-g.x,(i/W|0)+.5-g.y)<g.r,C=covMask();
   // cover that has come up round square q since C was made
   const upd=q=>{const x0=q%W,y0=q/W|0,on=(x,y)=>{for(let Y=y-1;Y<=y+1;Y++)for(let X=x-1;X<=x+1;X++)if(X>=0&&Y>=0&&X<W&&Y<H)C[Y*W+X]=1};for(let y=Math.max(0,y0-5);y<=Math.min(H-1,y0+5);y++)for(let x=Math.max(0,x0-6);x<=Math.min(W-1,x0+6);x++)if(S.r[y*W+x]===2||S.r[y*W+x]===7)on(x,y);for(let k=n0;k<PR.length;k++)if(PR[k].t!=='s'||PR[k].s>.5)on(PR[k].x|0,PR[k].y|0);n0=PR.length};let n0=PR.length;
   // from where each road and trail comes in, then from ten points round the rim
   // (the path comes back from the goal outward; at a castle some squares inside its gate have gone by already)
   const st=[],rd=[];for(let i=0;i<N;i++){const x=i%W,y=i/W|0;if(road[i]&&(x===RG[0]||y===RG[1]||x===RG[2]||y===RG[3])&&!rd.some(j=>Math.abs(j%W-x)+Math.abs((j/W|0)-y)<4))rd.push(i)}st.push(...rd);for(let k=0;k<10;k++)st.push(rimCell(RG,L.a0+k*.6283+(r()-.5)*.2));
-  for(const s0 of st){const p=walkRoute(s0,goal,.85);if(!p)continue;const P=p.path;let run=L.cs?6:0;for(let j=0;j<P.length;j++){const c0=P[j],d0=j?c0-P[j-1]:0,sd0=Math.abs(d0)===1?W:1;
+  // in a settlement also the ways out from its middle, each keeping clear of the ones before
+  if(L.no){let c=-1,b=1e9;for(let y=-6;y<7;y++)for(let x=-6;x<7;x++){const i=at(g.x+x,g.y+y),d=Math.hypot(x,y);if(i>=0&&t[i]<3&&L.no[i]<2&&d<b){b=d;c=i}}const dead=new Uint8Array(N),rim=i=>{const x=i%W,y=i/W|0;return x===RG[0]||y===RG[1]||x===RG[2]||y===RG[3]};
+   if(c>=0)for(let k=0;k<5;k++){const p=walkRoute(c,rim,.85,dead);if(!p)break;st.push(p.path);let hit=0;for(const i of p.path){const x=i%W,y=i/W|0,d=Math.hypot(x+.5-g.x,y+.5-g.y)-g.r;if(d<3||d>18)continue;for(let Y=-4;Y<5;Y++)for(let X=-4;X<5;X++){const j=at(x+X,y+Y);if(j>=0&&X*X+Y*Y<=16&&Math.hypot(x+X+.5-g.x,y+Y+.5-g.y)>g.r){dead[j]=1;hit=1}}}if(!hit)break}}
+  for(const s0 of st){const p=s0.length?{path:s0}:walkRoute(s0,goal,.85);if(!p)continue;const P=p.path;let run=L.cs?6:0;for(let j=0;j<P.length;j++){const c0=P[j],d0=j?c0-P[j-1]:0,sd0=Math.abs(d0)===1?W:1;
     // sheltered: cover beside this square and beside the ones to either side of it, so it is no use to step off the path
     if(C[c0]&&C[c0+sd0]!==0&&C[c0-sd0]!==0){run=0;continue}if(++run<11)continue;const j1=Math.max(0,j-4),q=P[j1],j2=P[Math.max(0,j-7)],dx=q%W-j2%W,dy=(q/W|0)-(j2/W|0),l=Math.hypot(dx,dy)||1;
     // beside the way, on whichever side has room; clear of the road itself
