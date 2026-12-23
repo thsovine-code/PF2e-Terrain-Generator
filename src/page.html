@@ -65,6 +65,8 @@ Code map
 - Blended maps: such a scene lays its own ground, so relandAll() (25b) brings the first scene's land back round it. A new
   one belongs in STEP_SITE; a scene that is itself the lie of the land belongs in STEP_FORM. A layout that brings its own
   river goes in LAYRIV, so a blend passes it over.
+- Side by side, comboRivers() (25b) finds a river the line cuts off and leads it on through the other part. It keeps clear
+  of whatever was built there and returns the squares the rest of the seam must leave alone.
 - Files: 01-core (state, noise, themes) 02-ground-cover 03-terrain-lines (trails, roads, ledges) 04-vegetation
   05-props 06-stairs 06b-objects (editable flights, roads, terraces) 07-structures (floors, walls)
   07b-castle-walls 08-terrain-tools 09-ground-cpu 09b-ground-art (the class map both

@@ -33,6 +33,8 @@ v53** for the scenes below; saved maps load as they were.
   gives the same kind of map.
 - The same now goes for a forest, gorge, swamp, mountain, canyon or oasis: a town blended with a gorge stands beside the
   gorge instead of filling it in. A fort does not bring a second river with it, and fields stop at a cliff.
+- **Side by side**, a river that used to stop dead at the line now runs on through the other scene: into its stream or moat
+  if one is near, else round the buildings to the edge of the map. Roads it meets ford it.
 - A mine's tunnels stay underground, and a footpath under the hillside leads to the old mouth, so the tunnel is a way in
   of its own (villages and hillside villages).
 - Snowdrifts draw about twice as fast.

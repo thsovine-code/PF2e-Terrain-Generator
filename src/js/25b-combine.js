@@ -124,10 +124,37 @@ function comboLevel(sp){const {hz,s,side}=sp,{e,t}=S,box=[[],[]],near=[[],[]];
  for(const o of OB){for(const A of [o.u,o.fz])if(A)A.c.forEach((i,j)=>{if(K.has(i))A.e[j]=cl(A.e[j]+dd,-8,24)});
   if((o.cells||[]).some(i=>K.has(i))){if(o.k==='terrace'&&o.h!=null)o.h=cl(o.h+dd,-8,24);if(o.k==='flight'&&o.e1!=null)o.e1=cl(o.e1+dd,-8,24)}}
  BB.forEach(b=>bBuild(b));const wm=wmax();for(const i of K)if(t[i]===3&&e[i]>wm)t[i]=0;return dd}
+// A river cut off at the line runs on into the other part: to the water there if some is near, else over open ground to the edge
+// of the map, round whatever was built and well clear of the middle. It never runs uphill; a road or path it meets fords it.
+// Returns the squares the seam must leave alone.
+function comboRivers(sp,sd){const {hz,s,side,RG}=sp,{e,t}=S,N=W*H,out=new Uint8Array(N),bl=new Uint8Array(N),id=new Int32Array(N).fill(-1),Q=[],st=new Set(ST.map(q=>q.y*W+q.x)),
+  dl=i=>Math.abs((hz?i%W:i/W|0)+.5-s(hz?i/W|0:i%W)),un=i=>hz?i/W|0:i%W,rim=i=>{const x=i%W,y=i/W|0;return x===RG[0]||y===RG[1]||x===RG[2]||y===RG[3]};
+ for(let i=0;i<N;i++){const v=i+(i/W|0);if(side[i]<0||S.f[i]||S.l[i]||st.has(i)||t[i]>=4||S.hw[i]||S.hw[i+W]||S.vw[v]||S.vw[v+1])bl[i]=1}
+ const far=distTo(bl,9),flood=()=>{id.fill(-1);Q.length=0;for(let i=0;i<N;i++){if(t[i]!==3||id[i]>=0||side[i]<0)continue;const q=[i],n=Q.length;id[i]=n;for(let k=0;k<q.length;k++){const x=q[k]%W,y=q[k]/W|0;for(const [dx,dy] of D){const j=(y+dy)*W+x+dx;if(x+dx<0||y+dy<0||x+dx>=W||y+dy>=H||t[j]!==3||id[j]>=0||side[j]<0)continue;id[j]=n;q.push(j)}}Q.push(q)}};flood();
+ // the mouths: where a river's squares meet the line, no wider than a river is, with water leading away on one side only
+ const mouths=[];for(const q of Q){if(q.length<25)continue;for(const a of [0,1]){const own=q.filter(i=>side[i]===a);if(q.length-own.length>4||Math.max(...own.map(dl))<9)continue;const at=own.filter(i=>dl(i)<1.3).sort((i,j)=>un(i)-un(j));
+   for(let k=0;k<at.length;){let m=k+1;while(m<at.length&&un(at[m])-un(at[m-1])<3)m++;const g=at.slice(k,m);k=m;if(un(g[g.length-1])-un(g[0])>8)continue;const cx=g.reduce((z,i)=>z+i%W,0)/g.length,cy=g.reduce((z,i)=>z+(i/W|0),0)/g.length,R=i=>Math.hypot(i%W-cx,(i/W|0)-cy);
+    const ring=new Set(own.filter(i=>R(i)>=6&&R(i)<8));let arms=0;while(ring.size){arms++;const f=[ring.values().next().value];ring.delete(f[0]);for(const i of f)for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const j=i+dy*W+dx;if(ring.delete(j))f.push(j)}}
+    if(arms!==1)continue;const nr=own.filter(i=>R(i)<9);mouths.push({g,a,R,up:own.filter(i=>R(i)<15),n:id[g[0]],hw:cl(nr.length/19,.95,2.3),wl:Math.min(...nr.map(i=>e[i])),nr})}}}
+ for(const m of mouths){const b=1-m.a,c=sp.cen[b],Dd=new Float64Array(N).fill(1e9),from=new Int32Array(N).fill(-1),B=[],push=(d,i)=>{const k=d*2|0;(B[k]||(B[k]=[])).push(i)};for(const i of m.up){Dd[i]=m.R(i)*1.6;push(Dd[i],i)}let goal=-1,best=1e9;
+  for(let k=0;k<B.length&&k<=best*2;k++)for(const i of B[k]||[]){if((Dd[i]*2|0)!==k)continue;const wet=t[i]===3&&id[i]!==m.n&&side[i]===b;if(side[i]===b&&(wet||rim(i))){const d=Dd[i]+(wet?0:8);if(d<best){best=d;goal=i}continue}
+   const x=i%W,y=i/W|0;for(const [dx,dy] of D){const X=x+dx,Y=y+dy,j=Y*W+X;if(X<0||Y<0||X>=W||Y>=H||bl[j]||side[j]===m.a&&(dl(j)>9||id[j]===m.n)||far[j]<m.hw+.4)continue;const r=Math.hypot(X-c[0],Y-c[1]),d=Dd[i]+1+Math.max(0,m.hw+3-far[j])*1.5+(S.c[j]&48?2.5:0)+Math.max(0,e[j]-m.wl-1)*.7+(S.r[j]===11?2:0)+Math.max(0,13-r)*.7+4*vn(X*.1,Y*.1,sd+2251);if(d<Dd[j]){Dd[j]=d;from[j]=i;push(d,j)}}}
+  if(goal<0)continue;const P=[];for(let i=goal;i>=0;i=from[i])P.push(i);P.reverse();
+  // it leaves its bed where the way is open: what lies beyond silts up
+  const cut=m.R(P[0])-m.hw*1.6;if(cut>1)for(const i of m.up)if(m.R(i)<cut){t[i]=1;e[i]=m.wl+1;S.r[i]=vn(i%W*.3,(i/W|0)*.3,sd+2254)>.5?3:7}
+  const wt=t[goal]===3?e[goal]:-8,L=[];let w=m.wl;P.forEach((i,j)=>{let x=0,y=0,n=0;for(let k=Math.max(0,j-3);k<=Math.min(P.length-1,j+3);k++){x+=P[k]%W+.5;y+=(P[k]/W|0)+.5;n++}w=Math.min(w,Math.max(e[i]-1,wt,w-1));L.push([x/n,y/n,w])});
+  // and it winds where it has room
+  const L0=L.map(l=>l.slice()),M=L.length;for(let j=1;j<M-1;j++){const a=L0[Math.max(0,j-3)],c2=L0[Math.min(M-1,j+3)],dx=c2[0]-a[0],dy=c2[1]-a[1],l=Math.hypot(dx,dy)||1,f=far[P[j]]-m.hw-1.2,o=(vn(j*.13,sd%97,sd+2255)-.5)*9*Math.min(1,j/6,(M-1-j)/5);if(f<=0)continue;L[j][0]-=dy/l*cl(o,-f,f);L[j][1]+=dx/l*cl(o,-f,f)}
+  {const l=L[L.length-1],i=goal;L.push([i%W+.5,(i/W|0)+.5,l[2]])}
+  const own=new Set(),bm=S.b[m.g[0]];for(let i=0;i<N;i++){if(side[i]<0||bl[i]||t[i]===3)continue;const x=i%W+.5,y=(i/W|0)+.5;let d=99,lv=0;for(const l of L){const q=Math.hypot(l[0]-x,l[1]-y);if(q<d){d=q;lv=l[2]}}const hw=m.hw+(vn(x*.3,y*.3,sd+2252)-.5)*.9,rd=S.c[i]&48;if(d>hw+5)continue;
+   if(d<=hw){own.add(i);out[i]=1;if(rd){t[i]=1;S.r[i]=1;e[i]=lv+1}else{t[i]=3;e[i]=lv;S.r[i]=0;S.c[i]&=~3;S.b[i]=bm}continue}
+   e[i]=Math.min(e[i],lv+1+Math.ceil((d-hw)*1.2));if(d<hw+3)out[i]=1;if(!rd&&d<hw+1.5&&t[i]<3){const v=vn(x*.25,y*.25,sd+2253);if(v>.6)S.r[i]=7;else if(v<.36){S.r[i]=3;t[i]=1}}}
+  PR=PR.filter(p=>!p.g||p.bid||!own.has((p.y|0)*W+(p.x|0)));for(const i of m.nr)out[i]=1;flood()}
+ return out}
 // Blend the seam: level the sides, ease heights across the line, join paths across it, make every patch reachable.
-function comboSeam(sp,sd){const {hz,s,side,RG}=sp,{e,t}=S,B=5,stm=new Set(ST.map(q=>q.y*W+q.x)),fixed=i=>S.f[i]||S.l[i]||stm.has(i)||t[i]>=4||(S.c[i]&(32|64)),
+function comboSeam(sp,sd){const {hz,s,side,RG}=sp,{e,t}=S,B=5,stm=new Set(ST.map(q=>q.y*W+q.x)),fixed=i=>S.f[i]||S.l[i]||stm.has(i)||t[i]>=4||(S.c[i]&(32|64))||riv[i],
   dist=i=>{const x=i%W,y=i/W|0;return Math.abs((hz?x:y)+.5-s(hz?y:x))};
- comboLevel(sp);
+ comboLevel(sp);const riv=comboRivers(sp,sd);
  // feather the seam (never onto a path, which keeps its ground clear): a square near the line may take the cover, biome, litter, plants and rocks of its mirror image across it,
  // more often the closer it is, and trees and bushes thin out along the line
  {const FB=3.5,r0=S.r.slice(),b0=S.b.slice(),g0=S.g.slice(),c0=S.c.slice(),tk=new Map();

@@ -169,6 +169,23 @@ if (!ONLY || ONLY.has('combo') || ONLY.has('combo-options')) { errs.length = 0; 
   if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
 
+// Side by side, a river the line cuts off runs on through the other part: with the step switched off it stops there, with it
+// on the same river also reaches the edge of the map (or the other part's water) on the far side of the line.
+if (!ONLY || ONLY.has('combo') || ONLY.has('combo-rivers')) { errs.length = 0; const r = {scene: 'Combined rivers', seed: 0, problems: [], ms: 0};
+  try {
+    const o = await page.evaluate(() => { const real = comboRivers, out = [], seam = comboSeam; let sp = null; comboSeam = (a, b) => { sp = a; return seam(a, b); };
+      // the squares of the other part in the biggest body of water, and how much of the map's edge that body touches
+      const go = (a, b, sd) => { W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; $('#gsd').value = sd; runCombo(a, b, 's', {f: .5});
+        const seen = new Uint8Array(W * H); let best = []; for (let i = 0; i < W * H; i++) { if (seen[i] || S.t[i] !== 3) continue; const q = [i]; seen[i] = 1;
+          for (const k of q) { const x = k % W, y = k / W | 0; for (const [dx, dy] of D) { const X = x + dx, Y = y + dy, j = Y * W + X; if (X >= 0 && Y >= 0 && X < W && Y < H && !seen[j] && S.t[j] === 3) { seen[j] = 1; q.push(j); } } } if (q.length > best.length) best = q; }
+        return {over: best.filter(i => sp.side[i] === 1).length, rim: best.filter(i => i % W === 0 || i % W === W - 1 || i < W || i >= W * (H - 1)).length}; };
+      try { for (const [a, b, sd] of [['ford', 'ruins', 2], ['ford', 'village', 4], ['camp', 'village', 2]]) { comboRivers = () => new Uint8Array(W * H); const off = go(a, b, sd); comboRivers = real; const on = go(a, b, sd); out.push({nm: `${a}+${b} #${sd}`, off, on}); } }
+      finally { comboRivers = real; comboSeam = seam; } return out; });
+    for (const q of o) if (q.on.over < q.off.over + 20 || q.on.rim < q.off.rim + 2) r.problems.push(`${q.nm}: ${q.on.over} river squares past the line (${q.off.over} without the step), ${q.on.rim} on the map's edge (${q.off.rim})`);
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
 // Winter undergrowth: a forest in winter paints without errors, its bushes keep off trunks and boulders, and it is
 // compared with tests/ref/winter-forest.png.
 // Cliff road: its look fills the chasm with cloud (and a scene without one puts the dark drop back), the railing along the

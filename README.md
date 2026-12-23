@@ -98,6 +98,8 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
   the drop survives the wall clean-up; the shrine is built.
 - **Combine options.** A 70/30 split across the short side gives the first scene about 70% of the map on top, and the
   paths joined across the seam are recorded shapes that run from one part into the other.
+- **Combined rivers.** Side by side, a river the line cuts off runs on through the other part to the edge of the map or to
+  the water there.
 - **Panels.** The encounter notes follow what is on the map through undo, a new tab, a tab switch and a save, and the
   scene lists follow the map back. Scene rows add and remove (the third moves up when the second goes). The Look
   presets set their controls and show which is active, Grayscale leaves no colour, the grid button flips Show grid,
