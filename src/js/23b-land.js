@@ -12,9 +12,9 @@ const LSET={farm:{crag:.7,wood:2.4,field:3.4,croft:.3,clear:4,tree:'t',mead:.35}
  pit:{off:1,crag:2,wood:2.8,field:0,croft:0,clear:4,tree:'t',mead:.2,k:'rock'},bones:{off:1,crag:3.4,wood:2.6,field:0,croft:0,clear:4,tree:'k',mead:.1,k:'dry'},
  ruin:{off:1,crag:.9,wood:3.4,field:0,croft:0,clear:4,tree:'t',mead:.4},fields:{off:1,crag:.5,wood:2.6,field:1,croft:0,clear:5,tree:'t',mead:.35},fort:{off:1,crag:1.4,wood:3,field:0,croft:0,clear:9,tree:'t',mead:.35},camp:{off:1,crag:1,wood:5,field:0,croft:0,clear:3,tree:'t',mead:.25},
  // wild land (24l, 24m): the scene grows its own woods
- river:{off:1,crag:.9,wood:1.4,field:.8,croft:.3,clear:4,tree:'t',mead:.35},wild:{off:1,crag:.8,wood:0,field:0,croft:0,clear:4,tree:'t',mead:.2},marsh:{off:1,crag:0,wood:0,field:0,croft:0,clear:3,tree:'t',mead:.2},
- peak:{off:1,crag:.7,wood:0,field:0,croft:0,clear:3,tree:'t',mead:0,k:'rock'},mesa:{off:1,crag:1.3,wood:.5,field:0,croft:0,clear:4,tree:'k',mead:0,k:'dry'},
- sand:{off:1,crag:1.6,wood:.6,field:0,croft:0,clear:5,tree:'k',mead:0,k:'dry',nl:1},ice:{off:1,crag:1.4,wood:3.4,field:0,croft:0,clear:4,tree:'t',mead:0,k:'snow'},
+ river:{off:1,wl:1,crag:.9,wood:1.4,field:.8,croft:.3,clear:4,tree:'t',mead:.35},wild:{off:1,wl:1,crag:.8,wood:0,field:0,croft:0,clear:4,tree:'t',mead:.2},marsh:{off:1,wl:1,crag:0,wood:0,field:0,croft:0,clear:3,tree:'t',mead:.2},
+ peak:{off:1,wl:1,crag:.7,wood:0,field:0,croft:0,clear:3,tree:'t',mead:0,k:'rock'},mesa:{off:1,wl:1,crag:1.3,wood:.5,field:0,croft:0,clear:4,tree:'k',mead:0,k:'dry'},
+ sand:{off:1,wl:1,crag:1.6,wood:.6,field:0,croft:0,clear:5,tree:'k',mead:0,k:'dry',nl:1},ice:{off:1,wl:1,crag:1.4,wood:3.4,field:0,croft:0,clear:4,tree:'t',mead:0,k:'snow'},
  snow:{crag:1.6,wood:3.6,field:0,croft:0,clear:4,tree:'t',mead:0,k:'snow'},
  road:{crag:1.2,wood:3,field:1.2,croft:.5,clear:4,tree:'t',mead:.35},
  cliff:{crag:1.2,wood:3,field:0,croft:0,clear:3,tree:'t',mead:.3,k:'rock'},lava:{crag:1.2,wood:2.2,field:0,croft:0,clear:5,tree:'t',mead:0,k:'dry'}};
@@ -26,6 +26,17 @@ function covMask(){const N=W*H,s=new Uint8Array(N),o=new Uint8Array(N),{e,t,r}=S
 function distTo(M,cap){const N=W*H,d=new Float32Array(N).fill(cap||99);for(let i=0;i<N;i++)if(M[i])d[i]=0;const f=(i,x,y,dx,dy,c)=>{const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H){const v=d[Y*W+X]+c;if(v<d[i])d[i]=v}};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;f(i,x,y,-1,0,1);f(i,x,y,0,-1,1);f(i,x,y,-1,-1,1.4);f(i,x,y,1,-1,1.4)}
  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;f(i,x,y,1,0,1);f(i,x,y,0,1,1);f(i,x,y,1,1,1.4);f(i,x,y,-1,1,1.4)}return d}
+// The Water slider away from 100%. Below it the loose pools go, the smallest first: what stays is the water a scene is built
+// round and whatever runs in from the edge. Above it ponds gather in the lowest flat places away from roads and the main
+// feature; high up, where water would not stand, a patch of bog. In the snow they are frozen over.
+function moreWater(RG,sd,F,o){const w=wK();if(w===1||!LAY)return;const L=LAY,{e,t}=S,N=W*H,r=rngOf(sd,'land:water'),g=L.main||{x:L.cx,y:L.cy,r:L.rc*.5},road=new Uint8Array(N),wet=new Uint8Array(N),lip=new Uint8Array(N);
+ for(let i=0;i<N;i++){const x=i%W;if(S.c[i]&48||S.f[i])road[i]=1;if(t[i]===3)wet[i]=1;if(t[i]>=4||S.hw[i]||S.vw[i+(i/W|0)]||x<W-1&&Math.abs(e[i+1]-e[i])>=CLF||i+W<N&&Math.abs(e[i+W]-e[i])>=CLF)lip[i]=1}
+ if(w<1){const lim=(1-w)*90,seen=new Uint8Array(N);for(let i=0;i<N;i++){if(seen[i]||t[i]!==3)continue;const q=[i];seen[i]=1;let keep=false,lo=99;for(let k=0;k<q.length;k++){const j=q[k],x=j%W,y=j/W|0;if(x<=RG[0]||y<=RG[1]||x>=RG[2]||y>=RG[3]||S.l[j]||L.core&&L.core[j]||Math.hypot(x+.5-g.x,y+.5-g.y)<g.r+3)keep=true;for(const [dx,dy] of D){const X=x+dx,Y=y+dy,m=Y*W+X;if(X<0||Y<0||X>=W||Y>=H)continue;if(t[m]===3){if(!seen[m]){seen[m]=1;q.push(m)}}else if(t[m]<3)lo=Math.min(lo,e[m])}}
+   if(keep||q.length>lim||lo>90)continue;for(const j of q){t[j]=1;e[j]=lo;S.r[j]=vn((j%W)*.3,(j/W|0)*.3,sd+797)>.45?3:0}PR=PR.filter(p=>!(p.t==='A'&&q.includes((p.y|0)*W+(p.x|0))))}return}
+ const area=(RG[2]-RG[0]+1)*(RG[3]-RG[1]+1)/4800,n=Math.round((w-1)*6*cl(area,.25,3.5)*(.75+.5*r())),dR=distTo(road),dW=distTo(wet),dL=distTo(lip),km=keepMask(),made=[];
+ for(let k=0;k<n;k++){const R=(o&&o.R||2.3)+2.1*r(),rv=R*(.62+.3*r()),an=r()*3.14,ca=Math.cos(an),sa=Math.sin(an);let b=null;for(let q=0;q<70;q++){const x=RG[0]+2+r()*(RG[2]-RG[0]-3),y=RG[1]+2+r()*(RG[3]-RG[1]-3),i=(y|0)*W+(x|0);if(!inReg(x|0,y|0)||t[i]>=3||km[i]||S.l[i]||L.no&&L.no[i]||dR[i]<R+1||dW[i]<R+2.5||dL[i]<R+.6||Math.hypot(x-g.x,y-g.y)<g.r+R+3||made.some(m=>Math.hypot(m[0]-x,m[1]-y)<m[2]+R+4))continue;const c=e[i]+2*r();if(!b||c<b[0])b=[c,x,y]}
+  if(!b)continue;const [,cx,cy]=b,C=[];made.push([cx,cy,R]);let lo=99;for(let y=Math.floor(cy-R-2);y<=cy+R+2;y++)for(let x=Math.floor(cx-R-2);x<=cx+R+2;x++){if(x<1||y<1||x>=W-1||y>=H-1||!inReg(x,y))continue;const i=y*W+x,X=x+.5-cx,Y=y+.5-cy,d=Math.hypot((X*ca+Y*sa)/R,(-X*sa+Y*ca)/rv)+(vn(x*.3,y*.3,sd+798)-.5)*.6;if(d<1.55&&t[i]<3&&!S.f[i]&&!S.l[i]&&!km[i]){C.push([i,d]);if(d<1)lo=Math.min(lo,e[i])}}
+  const lv=lo-1,dry=lv>wmax(),ice=F.k==='snow',own=new Set(C.filter(c=>c[1]<1).map(c=>c[0]));PR=PR.filter(p=>!p.g||p.bid||!own.has((p.y|0)*W+(p.x|0)));for(const [i,d] of C){if(d<1){S.c[i]&=~16;if(ice&&!dry){t[i]=0;e[i]=lv;S.r[i]=6}else if(dry){t[i]=1;e[i]=lo;S.r[i]=3}else{t[i]=3;e[i]=lv;S.r[i]=0}}else{e[i]=Math.min(e[i],lo+Math.round((d-1)*3.4));if(!ice&&S.r[i]!==4){const v=vn((i%W)*.25,(i/W|0)*.25,sd+799);S.r[i]=v>.58?7:v>.4?3:S.r[i]}}}}}
 function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tierK(),rw=RG[2]-RG[0]+1,rh=RG[3]-RG[1]+1,big=Math.sqrt(rw*rh/4800),R_=k=>rngOf(sd,'land:'+k),
   cnt=(n,r)=>{const v=n*(.55+.45*tk)*cl(big*big,.2,3.5)*(.75+.5*r());return Math.floor(v+r())},
   // the ground round a castle was levelled for it, but only the part up to the moat's far bank is its own
@@ -53,8 +64,8 @@ function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tie
  const dW=distTo(wet);
  // ---- ridges of rock: a steep face on one side and a long slope up the other, all leaning the same way
  // (off: keep them whole, clear of everything the scene laid)
- const crags=[],dk=F.off?distTo(km):null;{const r=R_('crags'),lean=r()*6.283,n=Math.max(F.crag?1:0,cnt(F.crag,r)),h=cl(hgt(4),2,12);for(let k=0;k<n;k++){const hl=3.2+3.2*r(),fw=1.6+1.2*r(),sl=Math.max(4,h*.62),an=lean+(r()-.5)*.5,ux=Math.cos(an),uy=Math.sin(an);
-   const p=spot(r,(x,y,i)=>dH[i]>fw+sl*.55+1.5&&dR[i]>3.4&&dW[i]>3.5&&!(lips&&lips[i]<hl*.7+2)&&!(dk&&dk[i]<hl+1.5)&&crags.every(c=>Math.hypot(c.x-x,c.y-y)>c.hl+hl+5)&&x-RG[0]>2&&y-RG[1]>2&&RG[2]-x>2&&RG[3]-y>2,(x,y,i)=>r()*6-Math.abs(dH[i]-(k%2?14:9))*.5);if(!p)continue;const [cx,cy]=p,c={x:cx,y:cy,hl,ux,uy,fw,sl,h,c:[]};crags.push(c);
+ const crags=[],dk=F.off?distTo(km):null;{const r=R_('crags'),lean=r()*6.283,n=Math.max(F.crag?1:0,cnt(F.crag,r))+(F.wl&&tk>1?2:0)+(L.ev?2:0),h=cl(hgt(4),2,12);for(let k=0;k<n;k++){const hl=3.2+3.2*r(),fw=1.6+1.2*r(),sl=Math.max(4,h*.62),an=lean+(r()-.5)*.5,ux=Math.cos(an),uy=Math.sin(an);
+   const p=spot(r,(x,y,i)=>dH[i]>fw+sl*.55+1.5&&dR[i]>3.4&&dW[i]>3.5&&!(lips&&lips[i]<hl*.7+2)&&!(dk&&dk[i]<hl+1.5)&&crags.every(c=>Math.hypot(c.x-x,c.y-y)>c.hl+hl+5)&&x-RG[0]>2&&y-RG[1]>2&&RG[2]-x>2&&RG[3]-y>2,(x,y,i)=>r()*6-(L.ev?0:Math.abs(dH[i]-(k%2?14:9))*.5));if(!p)continue;const [cx,cy]=p,c={x:cx,y:cy,hl,ux,uy,fw,sl,h,c:[]};crags.push(c);
    // u: out over the face, v: along the ridge
    const ext=Math.ceil(hl+sl+3),bs=[];for(let y=Math.floor(cy-ext);y<=cy+ext;y++)for(let x=Math.floor(cx-ext);x<=cx+ext;x++){const i=at(x,y);if(i<0||bad(i)||t[i]===3)continue;const X=x+.5-cx,Y=y+.5-cy,u=X*ux+Y*uy,v=-X*uy+Y*ux,wb=(vn(x*.35,y*.35,sd+775+k)-.5)*1.5,q=Math.abs(v+wb)/hl;if(q>=1.25||u>fw+wb||u<-sl-fw)continue;
      const end=sm(1.25,.72,q),up=u+wb<-fw?cl(1+(u+wb+fw)/sl,0,1):1,rise=Math.round(h*Math.min(up,end));if(rise>0&&dR[i]>1.5&&dH[i]>1)bs.push([i,rise,u-wb,q])}
@@ -89,7 +100,7 @@ function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tie
  function sDiskU(x,y,R,f){for(let Y=Math.floor(y-R);Y<=y+R;Y++)for(let X=Math.floor(x-R);X<=x+R;X++){const i=at(X,Y);if(i>=0&&Math.hypot(X+.5-x,Y+.5-y)<R)f(i)}}
  // ---- woods: out beyond the ground kept clear round the main feature; stumps and felled trunks on the side toward it
  const woods=[],tree=(r,x,y,R,s)=>{const i=at(x,y);if(i<0||bad(i)||t[i]===3||road[i]||dR[i]<1.3||used[i]||!free(x,y,R))return false;put(r,{x,y,t:F.tree,s});return true};
- {const r=R_('woods'),n=Math.max(F.wood?2:0,cnt(F.wood,r));for(let k=0;k<n;k++){const Rx=5+5*r(),Ry=Rx*(.55+.35*r()),an=r()*3.14,ca=Math.cos(an),sa=Math.sin(an),p=spot(r,(x,y,i)=>dH[i]>F.clear+3&&woods.every(w=>Math.hypot(w.x-x,w.y-y)>w.R+Rx+2)&&!used[i],(x,y,i)=>Math.min(dH[i],22)*.25+4*r()-(dR[i]<3?3:0));if(!p)continue;const [cx,cy]=p;woods.push({x:cx,y:cy,R:Rx});
+ {const r=R_('woods'),n=Math.max(F.wood?2:0,cnt(F.wood,r));for(let k=0;k<n;k++){const Rx=5+5*r(),Ry=Rx*(.55+.35*r()),an=r()*3.14,ca=Math.cos(an),sa=Math.sin(an),p=spot(r,(x,y,i)=>dH[i]>F.clear+3&&woods.every(w=>Math.hypot(w.x-x,w.y-y)>w.R+Rx+2)&&!used[i],(x,y,i)=>(L.ev?0:Math.min(dH[i],22)*.25)+4*r()-(dR[i]<3?3:0));if(!p)continue;const [cx,cy]=p;woods.push({x:cx,y:cy,R:Rx});
    const q=(x,y)=>{const X=x-cx,Y=y-cy;return Math.hypot((X*ca+Y*sa)/Rx,(-X*sa+Y*ca)/Ry)+(vn(x*.22,y*.22,sd+781+k)-.5)*.75},tox=L.cx-cx,toy=L.cy-cy,tl=Math.hypot(tox,toy)||1;
    for(let j=0,m=Math.round(Rx*Ry*1.5);j<m*2;j++){const a=r()*6.283,d=Math.sqrt(r())*1.25,x=cx+Math.cos(a)*d*Rx*ca-Math.sin(a)*d*Ry*sa,y=cy+Math.cos(a)*d*Rx*sa+Math.sin(a)*d*Ry*ca,i=at(x,y),v=q(x,y);if(i<0||v>1||dH[i]<F.clear)continue;tree(r,x,y,v<.6?.62:.72,.85+.5*r()*(1.2-v*.5))}
    for(let y=Math.floor(cy-Rx-1);y<=cy+Rx+1;y++)for(let x=Math.floor(cx-Rx-1);x<=cx+Rx+1;x++){const i=at(x,y);if(i<0||bad(i)||t[i]===3||road[i]||used[i]||S.r[i]||dH[i]<F.clear-1)continue;const v=q(x+.5,y+.5);if(v<.95&&vn(x*.33,y*.33,sd+785)*dK()>.5)S.r[i]=4}
@@ -98,6 +109,10 @@ function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tie
    if(k%2===0)for(let j=0;j<2;j++){const v=(r()-.5)*Ry*1.4,u=Rx*1.05+1.5+r()*2,x=cx+tox/tl*u-toy/tl*v,y=cy+toy/tl*u+tox/tl*v,i=at(x,y),a=r()*3.14,l=1+.6*r();if(i<0||bad(i)||t[i]===3||road[i]||used[i]||dH[i]<3||!free(x,y,1.1))continue;put(r,{x:x-Math.cos(a)*l,y:y-Math.sin(a)*l,x1:x+Math.cos(a)*l,y1:y+Math.sin(a)*l,t:'l',s:.85})}}}
  // ---- along the road: something every so often that travellers left or use
  {const r=R_('road');for(let k=0,j=0;k<40&&j<1+Math.round(tk);k++){const p=spot(r,(x,y,i)=>dR[i]>1.3&&dR[i]<2.6&&dH[i]>5&&!used[i]&&t[i]<3);if(!p)break;const [x,y]=p;if(!free(x,y,1.1))continue;j++;let ty=['C','r','b','X'][Math.floor(r()*4)];if(L.steep&&ty==='C'){if(L.cart)ty='r';L.cart=1}if(F.k&&ty==='b')ty='r';put(r,{x,y,t:ty,s:ty==='C'?.9:ty==='X'?.8:1.1,a:r()*6.283});if(ty==='X'||ty==='C')put(r,{x:x+.9,y:y+.5,t:'B',s:.75,a:r()*6});else if(ty==='b')for(let q=1;q<4;q++)if(free(x+q*.8,y+(r()-.5)*.6,.3))put(r,{x:x+q*.8,y:y+(r()-.5)*.6,t:'b',s:.9+.3*r()})}}
+ // ---- Low, in the wild: whole patches of the small stuff left out (the ways in are looked after below)
+ if(F.wl&&tierN()===1){const hv=(x,y)=>vn(x*.085,y*.085,sd+795)>.52&&dH[at(x,y)]>5;PR=PR.filter(p=>!p.g||p.bid||p.x1==null&&!'rbshk'.includes(p.t)||at(p.x,p.y)<0||!hv(p.x,p.y));for(let i=0;i<N;i++)if([1,4,5,8,9,10].includes(S.r[i])&&!S.l[i]&&hv(i%W,i/W|0)&&S.b[i]!==6)S.r[i]=0}
+ // ---- Set piece, in the wild: pickets where those who hold the place would fall back to, a barrier, their fire, a few goods
+ if(F.wl&&tk>1){const r=R_('posts'),P=[];for(let k=0;k<Math.round(3*cl(big,.6,1.8));k++){const p=spot(r,(x,y,i)=>dR[i]>2&&dR[i]<6&&t[i]<3&&!used[i]&&!(lips&&lips[i]<2)&&zd(x,y)>.5&&zd(x,y)<.86&&P.every(q=>Math.hypot(q[0]-x,q[1]-y)>16)&&free(x,y,1.6));if(!p)break;P.push(p);const [x,y]=p,a=Math.atan2(y-L.cy,x-L.cx),c=Math.cos(a),z=Math.sin(a);for(const [ty,u,v,q] of [['V',1.5,-1.1,.9],['V',1.2,1.9,.9],['F',-.8,.3,.7],['X',-1.3,-1.5,.8],['B',-1.9,1.1,.75],['X',-.4,-2.2,.7]]){const X=x+c*u-z*v,Y=y+z*u+c*v,i=at(X,Y);if(i<0||bad(i)||t[i]===3||road[i]||!free(X,Y,.4))continue;put(r,{x:X,y:Y,t:ty,s:q,a:ty==='V'?a+Math.PI/2+(r()-.5)*.2:r()*6.283})}}}
  // ---- walk the ways in; where one crosses a long bare stretch, grow or leave there what suits the spot
  // (in a settlement that is everything but its houses, yards, streets and works)
  const no=L.no?i=>L.no[i]||S.l[i]||S.f[i]||t[i]>=4||!inReg(i%W,i/W|0):L.steep?i=>bad(i)&&(S.b[i]!==6||S.l[i]||S.f[i]||t[i]>=4||!inReg(i%W,i/W|0)):bad,fill=(r,x,y)=>{const i=at(x,y);if(i<0)return;const nc=Math.min(99,...crags.map(c=>Math.hypot(c.x-x,c.y-y)-c.hl)),nw=Math.min(99,...woods.map(w=>Math.hypot(w.x-x,w.y-y)-w.R)),pr=(o,R)=>{const j=at(o.x,o.y);if(j<0||no(j)||t[j]===3||road[j]||used[j]||!free(o.x,o.y,R)||o.x1!=null&&L.no&&no(at(o.x1,o.y1)))return;put(r,o)};
@@ -121,6 +136,8 @@ function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tie
    if(ty<F.mead+.25){const a=r()*3.14,n=5+Math.floor(r()*5),g=Math.floor(r()*n);let px=x-Math.cos(a)*n*.4,py=y-Math.sin(a)*n*.4;for(let k=0;k<n;k++){if(k!==g)pr({x:px,y:py,t:r()<.12?F.tree:'b',s:.9+.45*r()},.3);const b=a+(vn(k*.3,x,sd+790)-.5)*.9;px+=Math.cos(b)*.85;py+=Math.sin(b)*.85}return}
    if(ty<F.mead+.42){pr({x,y,t:F.tree,s:1.15+.3*r()},.7);pr({x:x+(r()-.5)*2.4,y:y+(r()-.5)*2.4,t:'r',s:.6+.5*r()},.45);if(r()<.5)pr({x:x+(r()-.5)*3,y:y+(r()-.5)*3,t:'b',s:.8},.4);return}
    for(let k=0;k<7;k++)pr({x:x+(r()+r()-1)*2.4,y:y+(r()+r()-1)*1.8,t:'b',s:.75+.5*r()},.42);patch(1.5,5,.6)};
+ // ---- Even (Layout): not only along the ways, but wherever a stretch of the map lies bare
+ if(L.ev){const r=R_('even'),C=distTo(covMask(),20),st=9.5-1.6*tk;for(let y=RG[1]+3;y<RG[3]-1;y+=st)for(let x=RG[0]+3;x<RG[2]-1;x+=st){const px=x+(r()-.5)*st*.7,py=y+(r()-.5)*st*.7,i=at(px,py);if(i>=0&&C[i]>2.2&&!no(i)&&t[i]!==3&&!road[i])fill(r,px,py)}}
  {const r=R_('ways'),g=L.main||{x:L.cx,y:L.cy,r:L.rc*.5},goal=i=>(!L.no&&!L.steep&&dH[i]<1.5)||Math.hypot(i%W+.5-g.x,(i/W|0)+.5-g.y)<g.r,C=covMask();
   // cover that has come up round square q since C was made
   const upd=q=>{const x0=q%W,y0=q/W|0,on=(x,y)=>{for(let Y=y-1;Y<=y+1;Y++)for(let X=x-1;X<=x+1;X++)if(X>=0&&Y>=0&&X<W&&Y<H)C[Y*W+X]=1};for(let y=Math.max(0,y0-5);y<=Math.min(H-1,y0+5);y++)for(let x=Math.max(0,x0-6);x<=Math.min(W-1,x0+6);x++)if(S.r[y*W+x]===2||S.r[y*W+x]===7)on(x,y);for(let k=n0;k<PR.length;k++)if(PR[k].t!=='s'||PR[k].s>.5)on(PR[k].x|0,PR[k].y|0);n0=PR.length};let n0=PR.length;
@@ -137,4 +154,4 @@ function land(RG,sd,set){const L=LAY,{e,t}=S,F=LSET[set]||LSET.open,N=W*H,tk=tie
     for(const s of r()<.5?[-1,1]:[1,-1]){let o=.7;while(o<3.4&&road[at(q%W+.5-dy/l*s*o,(q/W|0)+.5+dx/l*s*o)])o+=.3;fill(r,q%W+.5-dy/l*s*(o+.2),(q/W|0)+.5+dx/l*s*(o+.2));upd(q);if((C[q]||C[P[j1+1]])&&r()<.6)break}run=2}}}
  // ---- a dusting of small stones and shrubs where the ground is rough
  {const r=R_('dust');for(let k=0;k<rw*rh/170;k++){const p=[RG[0]+r()*rw,RG[1]+r()*rh],i=at(...p);if(i<0||bad(i)||t[i]===3||road[i]||used[i]||vn(p[0]*.12,p[1]*.12,sd+789)<.52||!free(p[0],p[1],.4))continue;PR.push({x:p[0],y:p[1],t:r()<.55?'r':'h',s:.3+.25*r(),sd:(r()*1e6)|0,g:1})}}}
-SCF.land=(RG,sd,am,set)=>land(RG,sd,set);
+SCF.land=(RG,sd,am,set)=>{moreWater(RG,sd,LSET[set]||LSET.open);land(RG,sd,set)};

@@ -10,7 +10,7 @@ scene.
 src/page.html        project notes, markup and controls; @@STYLES@@ and @@SCRIPTS@@ mark where CSS and JS go
 src/styles.css       all styles
 src/js/ORDER         the order the script files are joined in
-src/js/NN-name.js    the script, in 37 files that share one global scope (see below)
+src/js/NN-name.js    the script, in 43 files that share one global scope (see below)
 tools/build.mjs      src/ → dist/index.html
 tools/unbuild.mjs    a built (or hand-edited) page → src/
 tests/run.mjs        scene tests; tests/ref holds the reference screenshots
@@ -41,7 +41,7 @@ CHANGELOG.md         what changed in each numbered version
 | 16-tools-ui | tool groups, the context panel, shortcuts |
 | 17-placement … 19-camp-bones | natural placement, woods, camp and bone props |
 | 20-buildings, 21-furniture-roofs | buildings, settlements, furniture, roofs, the building tools |
-| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, 23b the land round a scene (`land`), the scenes (24, 24b, 24c: ford, desert oasis, frozen lake; 24d: castles; 24e: sea fort, plateau fortress; 24g, 24h: the landscape kit, and the pass, ambush, cliff, chasm and cove built with it; 24i, 24j, 24k: the building kit, and the fort, camp, farm, ruins, hill, graveyard, stone circle, quarry and boneyard built with it; 24f: villages, towns, harbours and crossroads), 24n the notes per layout, `runScene` |
+| 22-scene-toolkit … 25-scene-runner | scene steps, water and mud, 23b the land round a scene (`land`), the scenes (24: walls, props and frames they share; 24d: castles; 24e: sea fort, plateau fortress; 24f: villages, towns, harbours, crossroads; 24g, 24h: the landscape kit, and the pass, ambush, cliff, chasm and cove built with it; 24i, 24j, 24k: the building kit, and the fort, camp, farm, ruins, hill, graveyard, stone circle, quarry and boneyard built with it; 24l: ford, forest, swamp, oasis, frozen lake; 24m: gorge, mountain, canyon, cave), 24n the notes for each layout, running a scene |
 | 25b-combine | combined scenes: two or three scenes side by side with blended seams, or one scene's land round another's centrepiece (with an optional third part); Generate and the scene lists |
 | 25c-ui | panel helpers: encounter notes for the scenes on the map (`ONMAP`), Look presets and section summaries, slider readouts, the File menu, the grid button |
 | 26-app | tabs, saved UI state, generator preview, copy/paste, exports, storage, start-up |

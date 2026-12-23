@@ -4,31 +4,30 @@
 //   takes the side the seed picks) and kept to it, then the seam is blended: the sides are levelled to meet, heights are
 //   eased across the line, paths near it are joined across, and every patch of ground is made reachable.
 //  Blended: one recipe. The first scene gives the land (hills, water, ledges, mesas, peaks, and a landform it is built
-//   round: a cove's sea, a pass's valley, a ford's river), its vegetation, cover, features and look; the second gives the
-//   centrepiece (a town, a castle, ruins, a camp). The result keeps the second scene's need for open lanes or not.
-const STEP_LAND=new Set(['hills','lake','rivr','mud','ledge','plat','rav','mount','mterr']),
- STEP_DRESS=new Set(['outposts','woods','prp','scat','ridge']),STEP_TAIL=new Set(['ecology','lanes','thin','feats','converge','land','connect']),
+//   round: a cove's sea, a pass's valley, a ford's river), its vegetation and look; the second gives the
+//   centrepiece (a town, a castle, ruins, a camp). 
+const STEP_LAND=new Set(['hills']),STEP_TAIL=new Set(['land','ecology','connect']),
  // centrepieces that are themselves the lie of the land, kept from the first scene in a blend
- STEP_FORM=new Set(['cove','pass','ambush','ford','causeway','bridge','cliff','seafort','harbour','chasm','frozen','forest','gorge','swamp','mountain','canyon','oasis']);
+ STEP_FORM=new Set(['cove','pass','ambush','ford','cliff','seafort','harbour','chasm','frozen','forest','gorge','swamp','mountain','canyon','oasis']);
 // centrepieces that lay their own ground (24j, 24k) and need more room round their middle than a castle
 const STEP_SITE=new Set(['fort','camp','farm','ruins','hill','grave','circle','quarry','bones','oasis']);
-function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0])),core=n=>!STEP_LAND.has(n)&&!STEP_DRESS.has(n)&&!STEP_TAIL.has(n),place=L=>L.some(s=>core(s[0])&&!STEP_FORM.has(s[0]));
+function blendRecipe(a,b){const A=SC2[a],B=SC2[b],pick=(L,f)=>L.filter(s=>f(s[0])),core=n=>!STEP_LAND.has(n)&&!STEP_TAIL.has(n),place=L=>L.some(s=>core(s[0])&&!STEP_FORM.has(s[0]));
  // a place on land, whichever of the two was named first: a fort and a ford make a fort by a ford, not a ford alone
  if(place(A)&&!place(B)&&!B.some(s=>STEP_FORM.has(s[0])&&['seafort','harbour'].includes(s[0])))return blendRecipe(b,a);
  const
-  fa=A.find(s=>s[0]==='feats'),ld=A.find(s=>s[0]==='land'),ln=B.find(s=>s[0]==='lanes'),set=fa?fa[3]:'open',
+  ld=A.find(s=>s[0]==='land'),
   // the second scene's own landform is dropped when the first brings one (two rivers or two seas would fight over the middle)
-  isLand=n=>STEP_FORM.has(n)&&n!=='causeway'&&n!=='bridge';let formA=pick(A,n=>STEP_FORM.has(n)),landA=formA.some(f=>isLand(f[0]));
+  isLand=n=>STEP_FORM.has(n);let formA=pick(A,n=>STEP_FORM.has(n)),landA=formA.some(f=>isLand(f[0]));
  // ...unless the second scene is nothing but its landform (a frozen lake, a chasm): then its land wins and the first's goes.
  // An oasis is both: land for a camp to stand on, and a place that can lie in somebody else's canyon.
  if(landA&&B.some(s=>isLand(s[0]))&&!B.some(s=>s[0]==='oasis'||core(s[0])&&!STEP_FORM.has(s[0]))){formA=formA.filter(f=>!isLand(f[0]));landA=false}
  const coreB=pick(B,n=>core(n)&&!(landA&&isLand(n)&&n!=='oasis'));
- return [...pick(A,n=>STEP_LAND.has(n)),...formA,...(landA?[['recentre',0,coreB.some(q=>STEP_SITE.has(q[0]))?18:0]]:[]),...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...(landA?[['reland',0,0]]:[]),...pick(A,n=>STEP_DRESS.has(n)),...(ld?LTAIL(ld[3]):TAIL(set,ln?ln[2]:0))]}
+ return [...pick(A,n=>STEP_LAND.has(n)),...formA,...(landA?[['recentre',0,coreB.some(q=>STEP_SITE.has(q[0]))?18:0]]:[]),...coreB.filter(s=>!formA.some(f=>f[0]===s[0])),...(landA?[['reland',0,0]]:[]),...LTAIL(ld?ld[3]:'open')]}
 // Blend step after a landform (a ford's river, a cove's sea, a pass's lake): the centrepiece moves to the nearest place where a
 // square about the size of a castle with its moat is driest, clearest of roads and inside the outline (water near the middle counts double), so a castle or a town is not built across the river or its bridge.
 // Its centre stays far enough in from the edges for a castle and its moat to fit (13 squares: a blend in one part of three
 // has little room), unless the region is too small for that, when the old margin of 8 applies.
-SCF.recentre=(RG,sd,am)=>{const L=LAY;if(!L||L.ev)return;const R=L.rc*1.05+5,R2=L.rc*.886,{t}=S,fits=E=>RG[2]+1-RG[0]>=2*E&&RG[3]+1-RG[1]>=2*E,E=[am||13,15,13].filter(q=>q<=(am||13)).map(q=>Math.max(L.rc,q)).find(fits)||Math.max(L.rc,8),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);
+SCF.recentre=(RG,sd,am)=>{const L=LAY;if(!L)return;const R=L.rc*1.05+5,R2=L.rc*.886,{t}=S,fits=E=>RG[2]+1-RG[0]>=2*E&&RG[3]+1-RG[1]>=2*E,E=[am||13,15,13].filter(q=>q<=(am||13)).map(q=>Math.max(L.rc,q)).find(fits)||Math.max(L.rc,8),x0=Math.ceil(RG[0]+E),x1=Math.floor(RG[2]+1-E),y0=Math.ceil(RG[1]+E),y1=Math.floor(RG[3]+1-E);
  // a summed-area table of how bad each square is (water, rock and squares outside the outline 10, roads 3), so each candidate's
  // square costs four lookups: the castle-sized square, plus a square the size of the castle itself counted again
  const A=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){const i=y*W+x;row+=t[i]===3||t[i]>=4||S.r[i]===6||!inReg(x,y)?10:S.f[i]?30:S.c[i]&48?3:0;A[(y+1)*(W+1)+x+1]=A[y*(W+1)+x+1]+row}}

@@ -6,6 +6,8 @@
 //   headland  the end of a point of land: a ditch cuts the neck, and a beach runs along below the wall
 //   causeway  a raised road out to the gate, a bank of wet sand beside it that can be waded, a walled basin for boats
 //   rocks     two rocks: a gun tower on the near one, the castle on the far one, a bridge to each and skerries between
+// f(i,x,y,d) for every square of the region within R of (cx,cy)
+const sDisk=(cx,cy,R,f)=>{for(let y=Math.floor(cy-R);y<=cy+R;y++)for(let x=Math.floor(cx-R);x<=cx+R;x++){if(x<0||y<0||x>=W||y>=H||!inReg(x,y))continue;const i=y*W+x;if(S.l[i])continue;f(i,x,y,Math.hypot(x+.5-cx,y+.5-cy))}};
 LAYOUTS.seafort=['islet','headland','causeway','rocks'];LAYOUTS.pfort=['switchback','spur','split','edge'];
 SCF.seafort=(RG,sd,am)=>{const L=LAY,{e,t}=S,r=rngOf(sd,'sea'),F=sFrame(RG,rngOf(sd,'side')()<.5?1:-1),{U0,U1,V0,V1,Vn,ix,inR,wOf,vOf,P}=F,K=GEN.keep=GEN.keep||[],put=o=>sPut(r,o);let kind=layOf('seafort');
  const deep=kind==='headland'?9+4*r():5+2.5*r(),ml=u=>Vn-(deep+2.5*vn(u*.07,2,sd+712))+(vn(u*.3,3,sd+713)-.5)*1.2,bw=u=>2+1.5*vn(u*.1,4,sd+714),len=U1-U0+1,mid=F.hz?L.cx:L.cy;let cu=mid+(r()-.5)*Math.max(0,len-46)*.5,wc=0;

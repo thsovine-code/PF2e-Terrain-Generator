@@ -32,7 +32,7 @@ function runScene(nm,o){o=o||{};if(!o.noPush)push();const sd=o.sd!=null?o.sd|0:(
  layInit(RG,sd);if(o.cen){LAY.cx=o.cen[0];LAY.cy=o.cen[1]}LAY.nm=nm;LAY.part=!!(o.cen||o.scn||reg);SCN=true;
  // each step's seed comes from the map seed and the step's name (and which use of that name it is), so adding, removing
  // or skipping a step leaves the others as they were
- const used={};try{list.forEach(([ty,sc,am,opt])=>{const n=used[ty]=(used[ty]||0)+1,s=seedOf(sd,ty+'#'+n);if(LAY.ev&&ZS.has(ty))return;if(SCF[ty])SCF[ty](RG,s,am,opt);else gen(ty,sc||12,am,s,true)});wallFix();
+ const used={};try{list.forEach(([ty,sc,am,opt])=>{const n=used[ty]=(used[ty]||0)+1,s=seedOf(sd,ty+'#'+n);if(SCF[ty])SCF[ty](RG,s,am,opt);else gen(ty,sc||12,am,s,true)});wallFix();
   // props scattered by a later step can land on stairs placed earlier
   {const K=new Set(ST.map(s=>s.y*W+s.x));PR=PR.filter(p=>p.bid||!K.has((p.y|0)*W+(p.x|0)))}}finally{GOT=LAY.got||{};LAY=null;SCN=false}
  if(nm==='swamp')for(let i=0;i<W*H;i++)if(!S.l[i]&&inReg(i%W,i/W|0)){S.b[i]=7;S.g[i]|=1024}keepB.forEach(b=>bBuild(b));

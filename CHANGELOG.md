@@ -15,6 +15,12 @@ v53** for the scenes below; saved maps load as they were.
   **Graveyard**: old yard and new, terraces, roofless chapel, avenue of tombs. **Stone circle**: open ring, henge, on the
   knoll, broken by the stream. **Quarry**: open pit, hillside cut, flooded pit, twin pits. **Boneyard**: where it fell,
   bridge of bones, in the cliff, waterhole.
+- **Wild land.** **River ford**: bridge and ford, braided river, river bend, where two rivers meet. **Forest**: glade,
+  stream hollow, rocky rise, woodcutters' rides. **Swamp**: sunken causeway, islands and boardwalks, drowned wood, levee.
+  **Desert oasis**: pool under the palms, dry river, spring and gardens, caravan halt. **Frozen lake**: open lake,
+  narrows, ice dam, glacier front. **Gorge**: deep gorge, meeting of the gorges, waterfall, rock in the river.
+  **Mountain**: summit, saddle, bowl, cave on the ledge. **Canyon**: mesas and arch, slot canyons, box canyon, gooseneck.
+  **Cavern**: linked chambers, great hall, underground river, the rift.
 - Valleys, rifts and shores bend, and lie differently on the map each time.
 - Roads find their own grade: they are cut into a rise as a ramp a cart could take. Gullies and goat paths are steeper
   and stonier, and cross a stream on gravel instead of on planks.
@@ -25,6 +31,11 @@ v53** for the scenes below; saved maps load as they were.
 - **Blended maps** keep the first scene's land. A fort, farm, graveyard or ruin set on a cove, a chasm or a pass used to
   flatten it; now the cliffs, water and slopes come back round it and its roads cross them. Naming the built place first
   gives the same kind of map.
+- The same now goes for a forest, gorge, swamp, mountain, canyon or oasis: a town blended with a gorge stands beside the
+  gorge instead of filling it in. A fort does not bring a second river with it, and fields stop at a cliff.
+- **Layout: Even**, the **Water** slider and **Low / Set piece** work in every scene. In the scenes rewritten since v52
+  some of them had stopped doing anything. Even fills bare stretches all over the map; Water at 0% drains loose pools and
+  above 100% adds ponds, or bogs on high ground; a Set piece in the wild gets pickets to fall back to.
 - New drawn things: squared quarry blocks, great leg bones and vertebrae.
 - Ground texture is drawn in blocks, which takes up to 60 ms off a full redraw.
 

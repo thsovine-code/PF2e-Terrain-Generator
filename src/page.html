@@ -38,8 +38,10 @@ Code map
   (height, floor 2, wall edges); GEN.wo keeps each piece's outline and 07b draws the smooth wall over the squares. A piece
   whose squares or edges were edited is dropped (woLive) and draws as plain squares. Sea fort and Plateau fortress (24e)
   call castle() with options.
-- land() (23b) lays the country round a scene so that everything has a cause; use it (LTAIL) in place of the evenly
-  spaced feats/outposts/converge steps when a scene is reworked.
+- land() (23b) lays the country round a scene so that everything has a cause; every outdoor recipe ends in it (LTAIL).
+  LSET says what grows and lies there. It is also where Generate's options reach a scene that does not look at them
+  itself: Even (LAY.ev), the Water slider (moreWater), Low and Set piece in wild country (wl). The test scene-options
+  checks that each option changes every scene; keep it passing when a scene is rewritten.
 - Scenes: SC2 lists the steps, SCF holds the scene functions, runScene(name) builds one. Settlements,
   harbours and crossroads are 24f: settle() picks a plan (PLANS) from the reason the place is there. A plan works in its
   own frame (u along the main street, v across), lays streets first, then fronts them with rows and blocks of houses
@@ -57,15 +59,19 @@ Code map
 - Places people built (24j, 24k) use bKit (24i): gKit plus palisades and walls round any patch of squares (ring, gate),
   ditches, towers, streams, ruined rooms, columns, hedges and fields. A road clears the props on its squares, so lay
   roads before you put anything down. High ground only counts as high when its slope steps by 2 or more.
+- Wild land (24l, 24m) uses wKit (bKit plus rises, river courses, gravel bars, stepping stones, a camp, ice) and mKit (wKit
+  plus gorges, wall paths, rock arches, and the rooms, tunnels and shelves of a cave). A flat bridge can only cross where
+  the water fills the gorge from wall to wall: a square has one height, so nobody could pass under it.
 - Blended maps: such a scene lays its own ground, so relandAll() (25b) brings the first scene's land back round it. A new
-  one belongs in STEP_SITE.
+  one belongs in STEP_SITE; a scene that is itself the lie of the land belongs in STEP_FORM. A layout that brings its own
+  river goes in LAYRIV, so a blend passes it over.
 - Files: 01-core (state, noise, themes) 02-ground-cover 03-terrain-lines (trails, roads, ledges) 04-vegetation
   05-props 06-stairs 06b-objects (editable flights, roads, terraces) 07-structures (floors, walls)
   07b-castle-walls 08-terrain-tools 09-ground-cpu 09b-ground-art (the class map both
   ground passes read for borders, and hand-painted ground) 10-cliffs 11-shadows-ink
   12-ground-gpu 13-render 14-input 15-prop-edit 16-tools-ui 17-placement 18-woods 19-camp-bones 20-buildings
-  21-furniture-roofs 22-scene-toolkit 23-obstacles 23b-land 24-scenes 24b-scenes2 24c-scenes3 24d-castles 24e-forts 24f-settlements 24g-country 24h-strips
-  24i-built 24j-holdings 24k-old-places
+  21-furniture-roofs 22-scene-toolkit 23-obstacles 23b-land 24-scenes 24d-castles 24e-forts 24f-settlements 24g-country 24h-strips
+  24i-built 24j-holdings 24k-old-places 24l-wild-land 24m-high-land
   24n-layout-notes 25-scene-runner 25b-combine 25c-ui (notes,
   presets, File menu) 26-app (tabs, storage, exports, init). ONMAP holds the scenes on the map ({s:[names],m}); it is
   part of snap(), saves and tabs, and notesUI() redraws Map ▸ Encounter notes and the Generate line from it.

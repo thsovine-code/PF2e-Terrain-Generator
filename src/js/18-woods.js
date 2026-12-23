@@ -1,63 +1,4 @@
 // ===== Woods: forest with a sense of directed space =====
-// Big connected stands of trees that work as a thick obstacle, round an open clearing at the core and a few glades, cut by a
-// winding trail (opt 'trail') and later by the open lanes. Stands are dense (canopies overlap into one roof), undergrown in
-// their depths, edged with bushes and saplings; a few big old trees stand at the edges and out in the meadows, and the open
-// ground between is lush, with patches of tall grass. Fallen logs lie only inside stands.
-function woods(RG,sd,am,opt){let q=0;const r=()=>hash(sd,q++,611),{e,t}=S,rw=RG[2]-RG[0]+1,rh=RG[3]-RG[1]+1,N=W*H,cn=cliffNear(),DK=dK(),
-  ok=i=>!S.l[i]&&t[i]<3&&!S.f[i],core=LAY&&!LAY.ev;
- // 1. a trail from one side of the map to the other, through the core
- if(opt==='trail'&&LAY){const a1=LAY.a0+Math.PI*(.2+.25*r()),a2=a1+Math.PI*(.75+.5*r()),goal=i=>cdist(i%W+.5,(i/W|0)+.5)<.45;
-  for(const an of [a1,a2]){const p=route(rimCell(RG,an),goal,sd+612+an*7|0);if(p)markRoute(p,16)}}
- // distance from the trail and from water (squares, up to 6)
- const dT=new Uint8Array(N).fill(9),dW=new Uint8Array(N).fill(9),bfs=(dd,seed)=>{const qq=[];for(let i=0;i<N;i++)if(seed(i)){dd[i]=0;qq.push(i)}for(let k=0;k<qq.length;k++){const i=qq[k];if(dd[i]>=6)continue;const x=i%W,y=i/W|0;for(const [dx,dy] of D){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(dd[j]>dd[i]+1){dd[j]=dd[i]+1;qq.push(j)}}}};
- bfs(dT,i=>(S.c[i]&48)>0);bfs(dW,i=>t[i]===3);
- // 2. forest field: big warped blobs, opened at the core, in glades, along the trail and round fallback positions
- const s1=cl(Math.min(rw,rh)/4.2,8,22),GL=[],FF=new Float32Array(N).fill(-9),ng=1+Math.round(rw*rh/2400);
- for(let k=0,tr=0;k<ng&&tr<40;tr++){const x=RG[0]+rw*(.12+.76*r()),y=RG[1]+rh*(.12+.76*r());if(core&&cdist(x,y)<2)continue;GL.push([x,y,2.2+2.5*r()]);k++}
- const OP=PR.filter(p=>p.o);
- for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(!ok(i)||!inReg(x,y))continue;
-  const wx=x+(vn(x/(s1*.9),y/(s1*.9),sd+601)-.5)*s1*.8,wy=y+(vn(x/(s1*.9)+7,y/(s1*.9),sd+602)-.5)*s1*.8;
-  let f=vn(wx/s1,wy/s1,sd+603)*.62+vn(wx/(s1*.42),wy/(s1*.42),sd+604)*.28+vn(x/2.2,y/2.2,sd+605)*.1;
-  if(core)f-=.5*(1-sm(.55,1.25,cdist(x+.5,y+.5)));
-  for(const [gx,gy,gr] of GL)f-=.42*Math.exp(-((x+.5-gx)**2+(y+.5-gy)**2)/(gr*gr));
-  for(const p of OP)if(Math.abs(p.x-x)<4&&Math.abs(p.y-y)<4)f-=.25*(1-sm(1.5,3.5,Math.hypot(p.x-x-.5,p.y-y-.5)));
-  f-=.28*(1-sm(.5,3,dT[i]))+.08*(1-sm(.5,1.5,dW[i]));FF[i]=f}
- const vals=[];for(let i=0;i<N;i++)if(FF[i]>-9)vals.push(FF[i]);if(!vals.length)return;vals.sort((a,b)=>a-b);
- const cov=cl(.3+.035*am,.3,.62),thr=vals[Math.min(vals.length-1,Math.floor((1-cov)*vals.length))],Dp=(x,y)=>{const X=x|0,Y=y|0;if(X<0||Y<0||X>=W||Y>=H)return -1;const f=FF[Y*W+X];return f<=-9?-1:f-thr+(vn(x*1.3,y*1.3,sd+606)-.5)*.04};
- // 3. spacing: buckets of placed props, and room round generated homes, trails and roads (as in groves)
- const B=new Map(),bk=(x,y)=>((y/2)|0)*4096+((x/2)|0),add=p=>{const k=bk(p.x,p.y);let l=B.get(k);if(!l){l=[];B.set(k,l)}l.push(p)},
-  clear=(x,y,R,ty,f)=>{for(let by=((y-R-3)/2|0)-1;by<=((y+R+3)/2|0);by++)for(let bx=((x-R-3)/2|0)-1;bx<=((x+R+3)/2|0);bx++){const l=B.get(by*4096+bx);if(l)for(const o of l){const k=ty==='t'&&o.t==='t'?f:.95;if(Math.hypot(o.x-x,o.y-y)<(R+o.R)*k)return false}}return true};
- for(const p of PR)add({x:p.x,y:p.y,R:propR(p),t:p.t});
- const KM=new Uint8Array(N);for(const i of (GEN.keep||[]))KM[i]=1;for(let i=0;i<N;i++)if(S.c[i]&48)KM[i]|=2;
- const gap=(x,y,m)=>{let d=9;for(let Y=Math.max(0,Math.floor(y-3));Y<=Math.min(H-1,Math.floor(y+3));Y++)for(let X=Math.max(0,Math.floor(x-3));X<=Math.min(W-1,Math.floor(x+3));X++){if(!(KM[Y*W+X]&m))continue;const dx=Math.max(X-x,0,x-X-1),dy=Math.max(Y-y,0,y-Y-1),qd=Math.hypot(dx,dy);if(qd<d)d=qd}return d},
-  roomFor=(x,y,R,ty)=>gap(x,y,1)>=(ty==='t'||ty==='k'?R*.95+.15:R+.1)&&gap(x,y,2)>=(ty==='t'?R*.45:R*.8),
-  put=p=>{p.R=propR(p);add(p);const o={...p};delete o.R;o.sd=(r()*1e6)|0;o.g=1;o.wd=1;PR.push(o)},
-  spot=()=>{const x=RG[0]+r()*rw,y=RG[1]+r()*rh,i=(y|0)*W+(x|0);return ok(i)&&inReg(x|0,y|0)?[x,y,i]:null};
- // 4. big old trees at the edges of stands, round the clearing and out in the meadows
- for(let k=0,n=1+Math.round(rw*rh/700),tr=0;k<n&&tr<n*30;tr++){const s0=spot();if(!s0)continue;const [x,y,i]=s0,d=Dp(x,y);if(cn[i]||d<-.14||d>.05)continue;
-  const s=1.65+.55*r(),R=propR({t:'t',s});if(!roomFor(x,y,R,'t')||!clear(x,y,R,'t',.95))continue;put({x,y,t:'t',s});k++}
- // islands of cover in the clearing (a tree with bushes round it, sometimes a boulder), so its middle is never a bare room
- if(core)for(let k=0,n=2+Math.round(r()*2),tr=0;k<n&&tr<30;tr++){const an=r()*6.283,dd=LAY.rc*(.3+.45*r()),cx=LAY.cx+Math.cos(an)*dd,cy=LAY.cy+Math.sin(an)*dd,i=(cy|0)*W+(cx|0);
-  if(cx<RG[0]+2||cy<RG[1]+2||cx>RG[2]-2||cy>RG[3]-2||!ok(i)||cn[i]||Dp(cx,cy)>-.02)continue;const s=1+.4*r(),R=propR({t:'t',s});if(!roomFor(cx,cy,R,'t')||!clear(cx,cy,R+.8,'t',1))continue;put({x:cx,y:cy,t:'t',s});k++;
-  for(let j=0,m=2+Math.floor(r()*3);j<m;j++){const a2=r()*6.283,rr=R*(.8+.5*r()),bx=cx+Math.cos(a2)*rr,by=cy+Math.sin(a2)*rr,bs=.7+.5*r(),bR=propR({t:'b',s:bs});if(ok((by|0)*W+(bx|0))&&roomFor(bx,by,bR,'b')&&clear(bx,by,bR,'b',1))put({x:bx,y:by,t:'b',s:bs})}
-  if(r()<.45){const a2=r()*6.283,bx=cx+Math.cos(a2)*(R+.7),by=cy+Math.sin(a2)*(R+.7),bs=.7+.5*r();if(ok((by|0)*W+(bx|0))&&clear(bx,by,propR({t:'r',s:bs}),'r',1))put({x:bx,y:by,t:'r',s:bs})}}
- // 5. the stands: dense trees with overlapping canopies, bushes and saplings on the edges, scattered growth in the open
- for(let k=0,n=Math.round(rw*rh*2.4);k<n;k++){const s0=spot();if(!s0)continue;const [x,y,i]=s0,d=Dp(x,y),u=r();let ty=null,s=1,f=.6;
-  if((t[i]===2||S.r[i]===1)&&u<.14){ty='r';s=.55+.8*r()}
-  else if(d>.04&&!cn[i]){ty=u<.05?'b':'t';s=ty==='t'?(d>.12&&r()<.12?1.35+.4*r():.95+.55*r()):.9+.5*r();f=d>.1?.52:.6}
-  else if(d>-.035&&!cn[i]){ty=u<.48?'b':u<.8?'t':null;s=ty==='t'?.55+.35*r():.7+.5*r()}
-  else if(d>-.12){ty=u<.02&&!cn[i]?'t':u<.06?'b':u<.064?'s':u<.067?'h':null;s=ty==='t'?.8+.45*r():.7+.5*r()}
-  else{ty=u<.003&&!cn[i]?'t':u<.01?'b':u<.012?'r':u<.0135?'k':null;s=ty==='t'?1+.45*r():.6+.5*r()}
-  if(!ty)continue;const R=propR({t:ty,s});if(!roomFor(x,y,R,ty)||!clear(x,y,R,ty,f))continue;put({x,y,t:ty,s})}
- // 6. ground: undergrowth deep in the stands, tall grass in the meadows near their edges, leaf litter under the trees
- for(let y=RG[1];y<=RG[3];y++)for(let x=RG[0];x<=RG[2];x++){const i=y*W+x;if(!ok(i)||!inReg(x,y)||KM[i]||S.r[i])continue;const d=FF[i]-thr;
-  if(DK>.1&&d>.08&&vn(x*.25,y*.25,sd+607)>.52-.1*(DK-1))S.r[i]=4;
-  else if(DK>.1&&t[i]===0&&d<-.02&&d>-.3&&vn(x*.3,y*.3,sd+608)+(d>-.1?.1:0)>.6-.08*(DK-1))S.r[i]=2;
-  if(d>0&&!(S.c[i]&3)&&hash(x,y,sd+609)<.55)S.c[i]|=d>.1?2:1}
- // 7. a few fallen logs inside the stands, near their edges
- for(let k=0,n=Math.round(rw*rh/2800*am),tr=0;k<n&&tr<n*20;tr++){const s0=spot();if(!s0)continue;const [x,y]=s0,a=r()*6.283,L=1.5+1.4*r(),x1=x+Math.cos(a)*L,y1=y+Math.sin(a)*L,d=Dp((x+x1)/2,(y+y1)/2);
-  if(d<0||d>.16||Dp(x1,y1)<-.03||!ok((y1|0)*W+(x1|0))||!inReg(x1|0,y1|0)||cn[(y|0)*W+(x|0)]||treesNear((x+x1)/2,(y+y1)/2,4)<4)continue;const mx=(x+x1)/2,my=(y+y1)/2;
-  if(!clear(mx,my,L*.35,'l',.6)||!roomFor(x,y,.75,'l')||!roomFor(mx,my,.75,'l')||!roomFor(x1,y1,.75,'l'))continue;put({x,y,x1,y1,t:'l',s:.85+.35*r()});k++}}
 // Rivers sit in a channel: water two steps below the land, banks one step below, so the banks read as low ledges.
 // The river runs at one level (two steps below the lowest ground it crosses, never above Water max height); through high ground
 // it cuts a gorge with stepped walls: banks one step above the water, then ledges stepping back up to the land.
@@ -95,13 +36,10 @@ function gen(ty,sc,am,sd,quiet){if(!quiet)push();
  if(ty==='mount')mountRamps(sd);if(ty==='ledge'||ty==='plat')despeckle(2);if(ty==='prp')groves(RG,sd,am,sc);
  if(!quiet){render();autosave()}}
 $('#gsd').value=Math.random()*9999|0;
-// Scene recipes: [step, scale, amount, option]. Steps are base and add-on generators (gen) or SCF functions. Layout steps
-// (lanes, thin, outposts, ridge) only run with Centre focus; connect always runs last. Every outdoor scene ends the same way:
-// ecology (mud on banks, scree under cliffs), lanes, thin, feats (obstacles and opportunities by area and Complexity, from
-// the feature set named in the option) and converge (obstacles on the easy ways in, rewards on the hard ones).
-const TAIL=(set,nl)=>[['ecology',0,0],...(nl===0?[]:[['lanes',0,nl||3,set]]),['thin',0,0],['feats',0,0,set],['converge',0,0,set],['connect',0,0]],
- // the ending of scenes whose surroundings are laid by land (23b-land) instead
- LTAIL=set=>[['land',0,3,set],['ecology',0,0],['connect',0,0]];
+// Scene recipes: [step, scale, amount, option]. Steps are the hills generator (gen) or SCF functions. Every outdoor scene ends
+// the same way: land (23b: the country round the scene, of the kind its option names), ecology (mud on banks, scree under
+// cliffs) and connect (every patch of ground can be reached).
+const LTAIL=set=>[['land',0,3,set],['ecology',0,0],['connect',0,0]];
 const SC2={swamp:[['swamp',0,3],...LTAIL('marsh')],
  forest:[['forest',0,4],...LTAIL('wild')],
  gorge:[['gorge',0,3],...LTAIL('wild')],
@@ -174,7 +112,6 @@ const SNOTE={
  frozen:'A lake frozen over, a step below a snowy shore, with holes broken through to black water and a fishing camp out on the ice: a hut, tents, a fire and a sled. Enemies hold the hut and the camp; more come out of the pines on the shore. Ways in: straight over the ice (difficult terrain; a critical failure on a Stride is a fall), along the beaten track (easy going, in the open), or round the shore through drifts and trees (slow, hidden). Rule idea: heavy blows and fire crack the ice; a square next to a hole can give way under a Large creature.',
  chasm:'A chasm of lava splits the map. A railed timber bridge crosses it in the middle, held at one end by a barricade, crates and a tent. Further along a stone bridge has fallen, its stubs reaching out over the drop; at a narrow point a tree trunk lies across. Enemies hold the bridgehead and shoot across. Ways in: over the bridge (a chokepoint under fire), over the trunk (Acrobatics, exposed), or jumping the gap between the fallen stubs (Athletics, a long leap). Rule idea: the bridge burns: fire spreads one square a round once it is lit, and burning squares give way.',
  circle:'A ring of standing stones on a low rise, some fallen and one gone, a flat altar stone in the middle, and barrows round about in long grass. Enemies (cultists, or the dead from the barrows) hold the circle; the stones give cover. Ways in: up the trail through the gap in the ring (open, fast), through the long grass (hidden, slow), or over the barrows (high ground, but what sleeps there may wake). Rule idea: at the ritual\'s height the altar pulses each round: creatures inside the ring take a little void damage, or gain temporary Hit Points if they serve the ritual.'};
-const snoteUI=()=>notesUI();
 // Scene sliders: height variation, water and difficult terrain, 0 to 2 (1 is the scene as designed). They only act while a
 // scene is being generated (SCN), so the manual Build generators keep their own Scale and Amount.
 let SCN=false;const scK=id=>SCN?+$('#'+id).value:1,hK=()=>scK('gsh'),wK=()=>scK('gsw'),dK=()=>scK('gsf');
@@ -229,16 +166,6 @@ function house(x0,y0,x1,y1,o){const sd=o.sd|0,mat=o.mat||1,im=o.imat||mat,w=x1-x
  if(o.brk)for(const E of [...ext.map(c=>c[3]),...inner]){const v=getE(E);if(!v||(v&4)||r()>=o.brk)continue;putE(E,r()<.4?0:((v&3)|64))}
  const rooms=reach(true).comps,out=fd?[fd[0]+DX[fd[2]],fd[1]+DY[fd[2]],fd[2]]:null;return{M,out,rooms}}
 const bld=(x0,y0,x1,y1,door,brk,sd,mat)=>house(x0,y0,x1,y1,{door,brk,sd,mat});
-// A lone stone wall stands on what is left of its building's floor: loose flagstones on both sides, broken away toward the edge of
-// the patch. edges: [['h'|'v',x,y],...] as stored in S.hw / S.vw. Flagstones stay level with the wall's foot.
-function wallFloor(edges,sd){const seen=new Set();
- for(const [k,x,y] of edges){const cs=k==='h'?[[x,y-1],[x,y]]:[[x-1,y],[x,y]],eRef=S.e[cl(cs[1][1],0,H-1)*W+cl(cs[1][0],0,W-1)];
-  for(const [cx,cy] of cs)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=cx+dx,Y=cy+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const i=Y*W+X;if(seen.has(i))continue;seen.add(i);
-   const p=dx===0&&dy===0?.97:Math.abs(dx)+Math.abs(dy)===1?.7:.4;if(S.l[i]||S.t[i]>=3||S.f[i]||Math.abs(S.e[i]-eRef)>1||hash(X,Y,sd)>p)continue;
-   S.f[i]=3;S.r[i]=0;(GEN.keep=GEN.keep||[]).push(i)}}}
-SCF.woods=woods;
-SCF.bridge=(RG,sd)=>{const w=RG[2]-RG[0]+1;for(let n=0;n<2;n++){const xc=RG[0]+Math.floor(w*(.2+.6*hash(n,3,sd)));for(let x=Math.max(RG[0],xc-1);x<=Math.min(RG[2],xc+1);x++){let y=RG[1];while(y<=RG[3]){if(!(S.g[y*W+x]&4)){y++;continue}const ya=y;while(y<=RG[3]&&(S.g[y*W+x]&4))y++;const yb=y-1,e1=ya>0?S.e[(ya-1)*W+x]:0,e2=yb<H-1?S.e[(yb+1)*W+x]:0,len=yb-ya+1;
-  for(let yy=ya;yy<=yb;yy++){const i=yy*W+x;if(S.l[i]||!inReg(x,yy))continue;S.e[i]=Math.round(e1+(e2-e1)*(yy-ya+1)/(len+1));S.t[i]=0;S.g[i]&=~4}}}}};
 // A worn footpath (trail squares) from a house door to the nearest road, wandering a little; it never crosses a floor.
 function footpath(sx,sy,RG,sd){if(sx<RG[0]||sy<RG[1]||sx>RG[2]||sy>RG[3])return;const N=W*H,D_=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),done=new Uint8Array(N),s0=sy*W+sx;
  if(S.f[s0]||S.c[s0]&32)return;D_[s0]=0;const open=[s0];let goal=-1;

@@ -300,6 +300,29 @@ if (!ONLY || ONLY.has('castle-walls')) { errs.length = 0; const r = {scene: 'Cas
   if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
 
+// The Options of Generate reach every scene: Even spreads features over bare ground, the Water slider drains pools or adds
+// ponds and bogs, Difficult terrain and Height variation scale what is there, Low and Set piece differ. (A cave has no
+// land round it to spread things over; an open sea or a cliff road's mist leaves no room for ponds, and a sea fort hardly any for rough ground.)
+if (!ONLY || ONLY.has('scene-options')) { errs.length = 0; const r = {scene: 'Generate options in every scene', seed: 2, problems: [], ms: 0};
+  const o = await page.evaluate(() => { W = 80; H = 60; const def = {glay: 'c', gsw: '1', gsf: '1', gsh: '1', gtier: '2'}, out = [];
+    const run = (nm, o) => { S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null; for (const k in def) $('#' + k).value = o[k] ?? def[k]; $('#gsd').value = 2; runScene(nm);
+      let w = 0, f = 0, lo = 99, hi = -99; for (let i = 0; i < W * H; i++) { if (S.t[i] === 3) w++; if (S.r[i]) f++; lo = Math.min(lo, S.e[i]); hi = Math.max(hi, S.e[i]); } return {w, f, h: hi - lo, p: PR.length, k: S.t.map((t, i) => t * 4000 + S.r[i] * 100 + S.e[i] + 20)}; };
+    const dif = (a, b) => { let n = Math.abs(a.p - b.p); for (let i = 0; i < W * H; i++) if (a.k[i] !== b.k[i]) n++; return n; };
+    for (const nm of Object.keys(SC2)) { const b = run(nm, {}), ev = run(nm, {glay: 'e'}), w0 = run(nm, {gsw: '0'}), w2 = run(nm, {gsw: '2'}), f0 = run(nm, {gsf: '0'}), f2 = run(nm, {gsf: '2'}), h0 = run(nm, {gsh: '0'}), h2 = run(nm, {gsh: '2'}), t1 = run(nm, {gtier: '1'}), t3 = run(nm, {gtier: '3'});
+      out.push({nm, even: dif(b, ev), less: b.w - w0.w, more: w2.w - b.w, wet: dif(b, w2), f: [f0.f, b.f, f2.f], h: [h0.h, b.h, h2.h], tier: dif(t1, t3)}); }
+    for (const k in def) $('#' + k).value = def[k]; return out; });
+  const dry = new Set(['cove', 'seafort', 'harbour', 'cliff', 'pass', 'htown']);
+  for (const s of o) { const bad = [];
+    if (s.even < 20 && s.nm !== 'cave') bad.push(`Even changes only ${s.even} squares`);
+    if (s.less < 0 || s.more < 0) bad.push(`Water runs the wrong way (${-s.less} at 0%, ${s.more} at 200%)`);
+    if (s.wet < 20 && !dry.has(s.nm)) bad.push(`Water at 200% changes only ${s.wet} squares`);
+    if (!(s.f[0] * (s.nm === 'seafort' ? 1 : 1.1) < s.f[2])) bad.push('Difficult terrain ' + s.f.join('/'));
+    if (!(s.h[2] > s.h[0] || s.h[2] === s.h[0] && (s.nm === 'swamp' || s.nm === 'seafort'))) bad.push('Height variation ' + s.h.join('/'));
+    if (s.tier < 40) bad.push(`Low and Set piece differ by only ${s.tier}`);
+    if (bad.length) r.problems.push(s.nm + ': ' + bad.join('; ')); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
 // The building Edit panel, driven by the mouse and its dropdowns: clicking a village house selects it, each dropdown
 // changes the house (and rebuilds it where that shows on the map) as one undo step, and undo takes every change back.
 if (!ONLY || ONLY.has('building-edit')) { errs.length = 0; const r = {scene: 'Building Edit panel (mouse)', seed: 3, problems: [], ms: 0};
