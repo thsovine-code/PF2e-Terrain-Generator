@@ -14,17 +14,17 @@ function nwAt(i){const {e,t,b}=S;if(t[i]>2)return 0;const x=i%W,y=i/W|0;for(let 
 // ===== Natural shorelines: one smooth noisy water field shared by ground colours, foam lines and ripples =====
 function cfAt(i){const {t,e}=S;if(t[i]>2)return 0;const x=i%W,y=i/W|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(t[j]<=2&&Math.abs(e[j]-e[i])>=CLF)return 1}return 0}
 function wwAt(i){const t=S.t;if(t[i]>3)return 0;const w0=t[i]===3,x=i%W,y=i/W|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const tj=t[Y*W+X];if(tj<=3&&(tj===3)!==w0)return 1}return 0}
+const WF9=new Float64Array(9);
 function waterF(u,v){// above .5 = water. A square's centre keeps its own type except, rarely, where the slow bend and the noise both peak.
- const x=cl(Math.floor(u),0,W-1),y=cl(Math.floor(v),0,H-1),i=y*W+x,to=S.t[i],own=to===3?1:0,ei=S.e[i],
-  I=(X,Y)=>{X=cl(X,0,W-1);Y=cl(Y,0,H-1);const j=Y*W+X,tj=S.t[j];if(to>3||tj>3||Math.abs(S.e[j]-ei)>=CLF)return own;return tj===3?1:0};
+ const T=S.t,E=S.e,x=cl(Math.floor(u),0,W-1),y=cl(Math.floor(v),0,H-1),i=y*W+x,to=T[i],own=to===3?1:0,ei=E[i];let f=own;
  // a slow warp bends the shore away from the squares; squares that touch only at a corner join through a neck of water
- const gx=u+(vn(u*.55,v*.55,425)-.5)*.3+vs(u*.22,v*.22,427)*.42-.5,gy=v+(vn(u*.55,v*.55,426)-.5)*.3+vs(u*.22,v*.22,428)*.42-.5,cx=Math.floor(gx),cy=Math.floor(gy),rx=gx-cx,ry=gy-cy,tx=rx*rx*(3-2*rx),ty=ry*ry*(3-2*ry),
-  A=I(cx,cy),B=I(cx+1,cy),C=I(cx,cy+1),D_=I(cx+1,cy+1);let f=(A*(1-tx)+B*tx)*(1-ty)+(C*(1-tx)+D_*tx)*ty;
- // a slanting shore is a staircase of squares: mostly a rounder vote of the 3x3 squares around the point, which runs straight
- // through the steps, and a third of the four-square blend above, which keeps a lone square (a stepping stone) its own type
- {const nx=rx<.5?cx:cx+1,ny=ry<.5?cy:cy+1,qx=gx-nx,qy=gy-ny,wx0=.5*(.5-qx)*(.5-qx),wx1=.75-qx*qx,wx2=.5*(.5+qx)*(.5+qx),wy0=.5*(.5-qy)*(.5-qy),wy1=.75-qy*qy,wy2=.5*(.5+qy)*(.5+qy);
-  f=f*.35+.65*((I(nx-1,ny-1)*wx0+I(nx,ny-1)*wx1+I(nx+1,ny-1)*wx2)*wy0+(I(nx-1,ny)*wx0+I(nx,ny)*wx1+I(nx+1,ny)*wx2)*wy1+(I(nx-1,ny+1)*wx0+I(nx,ny+1)*wx1+I(nx+1,ny+1)*wx2)*wy2)}
- if(A===D_&&B===C&&A!==B){const q=(rx-.5)*(rx-.5)+(ry-.5)*(ry-.5);if(q<.2)f+=.45*(1-q/.2)}
+ if(to<4){const gx=u+(vn(u*.55,v*.55,425)-.5)*.3+vs(u*.22,v*.22,427)*.42-.5,gy=v+(vn(u*.55,v*.55,426)-.5)*.3+vs(u*.22,v*.22,428)*.42-.5,cx=Math.floor(gx),cy=Math.floor(gy),rx=gx-cx,ry=gy-cy,nx=rx<.5?cx:cx+1,ny=ry<.5?cy:cy+1;let k=0,n=0;
+  for(let Y=ny-1;Y<=ny+1;Y++){const r=(Y<0?0:Y>=H?H-1:Y)*W;for(let X=nx-1;X<=nx+1;X++){const j=r+(X<0?0:X>=W?W-1:X),tj=T[j],d=E[j]-ei;n+=WF9[k++]=tj>3||d>=CLF||d<=-CLF?own:tj===3?1:0}}
+  if(n===0||n===9)f=n/9;else{const o=(cy-ny+1)*3+cx-nx+1,A=WF9[o],B=WF9[o+1],C=WF9[o+3],D_=WF9[o+4],tx=rx*rx*(3-2*rx),ty=ry*ry*(3-2*ry),qx=gx-nx,qy=gy-ny,w0=.5*(.5-qx)*(.5-qx),w1=.75-qx*qx,w2=.5*(.5+qx)*(.5+qx);
+   // a slanting shore is a staircase of squares: mostly a rounder vote of the 3x3 squares around the point, which runs straight
+   // through the steps, and a third of a plain four-square blend, which keeps a lone square (a stepping stone) its own type
+   f=((A*(1-tx)+B*tx)*(1-ty)+(C*(1-tx)+D_*tx)*ty)*.35+.65*((WF9[0]*w0+WF9[1]*w1+WF9[2]*w2)*.5*(.5-qy)*(.5-qy)+(WF9[3]*w0+WF9[4]*w1+WF9[5]*w2)*(.75-qy*qy)+(WF9[6]*w0+WF9[7]*w1+WF9[8]*w2)*.5*(.5+qy)*(.5+qy));
+   if(A===D_&&B===C&&A!==B){const q=(rx-.5)*(rx-.5)+(ry-.5)*(ry-.5);if(q<.2)f+=.45*(1-q/.2)}}}
  return f+(vn(u*1.2,v*1.2,421)-.5)*.3+(vn(u*3.1,v*3.1,422)-.5)*.14}
 // Where two ground types meet: a smooth, warped field over the four nearest squares picks the type (rounded, curving edges
 // instead of a warped grid). In a checkerboard the rougher type (dirt over grass, stone over dirt) joins across the corner.

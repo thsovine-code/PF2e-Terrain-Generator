@@ -72,67 +72,16 @@ function furnProps(c,z,ox,oy,list,lx,ly,lk,zq){if(!list.length)return;list.sort(
   const o=propSprite(p,key,()=>{const cv2=document.createElement('canvas');cv2.width=cv2.height=Math.max(1,n);const g=SCTX(cv2);g.scale(n/(2*E),n/(2*E));furnArt(g,p,z,E-p.x*z,E-p.y*z,lx,ly,lk);wcSprite(g,n,lx,ly,th,'ink');return{cs:cv2,Em:E/z}});
   drawSpr(c,o.cs,ox+p.x*z,oy+p.y*z,o.Em*z,0)}}
 
-// ----- Roofs: per footprint rectangle, a gable (or hipped) roof lit from the sun, with thatch, shingle, slate or tile texture -----
-const RFC={t:'#c4a25e',s:'#8a6a50',l:'#68717d',c:'#b3613f'},RRC=new Map();
+// ----- Which buildings have their roof on, and their footprints as rectangles (the roofs are drawn in 21b-roof-art) -----
+const RRC=new Map();
 const roofOn=b=>{const m=$('#rfm').value;return m==='a'||(m==='p'&&!!b.roof)},bRoofed=id=>{const b=bById(id);return !!b&&roofOn(b)},
- roofHash=()=>{let h=7;for(const b of BL)if(roofOn(b))h=(h*31+b.x0*7+b.y0*13+b.x1*3+b.y1*5+(b.mk?b.mk.length:0))|0;return h};
+ roofHash=()=>{let h=$('#rfm').value==='a'?11:7;for(const b of BL)if(roofOn(b))h=(h*31+b.x0*7+b.y0*13+b.x1*3+b.y1*5+(b.mk?b.mk.length:0))|0;return h};
 // the footprint as rectangles, biggest first (an L gives two, a T three)
 function bRects(b){const w=b.x1-b.x0+1,h=b.y1-b.y0+1,m=b.mk&&b.mk.length===w*h?b.mk:'1'.repeat(w*h),key=b.x0+','+b.y0+','+w+','+m;let o=RRC.get(key);if(o)return o;
  const av=Uint8Array.from(m,ch=>ch==='1'?1:0);o=[];
  for(let it=0;it<8;it++){let best=null,ba=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!av[y*w+x])continue;let mw=w-x;for(let yy=y;yy<h;yy++){let ww=0;while(ww<mw&&av[yy*w+x+ww])ww++;if(!ww)break;mw=ww;const A=ww*(yy-y+1);if(A>ba){ba=A;best=[x,y,x+ww-1,yy]}}}
   if(!best)break;for(let y=best[1];y<=best[3];y++)for(let x=best[0];x<=best[2];x++)av[y*w+x]=0;o.push([best[0]+b.x0,best[1]+b.y0,best[2]+b.x0,best[3]+b.y0])}
  if(RRC.size>2000)RRC.clear();RRC.set(key,o);return o}
-function roofRect(c,X0,Y0,X1,Y1,hz,hip,base,rt,lx,ly,lk,z,sd,win){const ink=th.ink,iz=1/z;c.save();
- if(!hz){c.transform(0,1,1,0,0,0);[X0,Y0,X1,Y1]=[Y0,X0,Y1,X1];[lx,ly]=[ly,lx]}// draw with the ridge along x, mirrored across the diagonal for an upright roof
- const ym=(Y0+Y1)/2,hd=hip?Math.min((Y1-Y0)/2,(X1-X0)/2):0,
-  P=[{pts:[[X0,Y0],[X1,Y0],[X1-hd,ym],[X0+hd,ym]],f:[0,-1],e0:[X0,Y0],e:[1,0],d:[0,1],dp:ym-Y0},{pts:[[X0,Y1],[X1,Y1],[X1-hd,ym],[X0+hd,ym]],f:[0,1],e0:[X0,Y1],e:[1,0],d:[0,-1],dp:Y1-ym}];
- if(hd>.01)P.push({pts:[[X0,Y0],[X0+hd,ym],[X0,Y1]],f:[-1,0],e0:[X0,Y0],e:[0,1],d:[1,0],dp:hd},{pts:[[X1,Y0],[X1-hd,ym],[X1,Y1]],f:[1,0],e0:[X1,Y0],e:[0,1],d:[-1,0],dp:hd});
- const sp={t:.2,s:.2,l:.16,c:.19}[rt]||.2,tw={s:.3,l:.24,c:.17}[rt]||.28,big=Math.max(X1-X0,Y1-Y0)+1;
- for(const pl of P){const path=new Path2D();pl.pts.forEach(([x,y],k)=>k?path.lineTo(x,y):path.moveTo(x,y));path.closePath();
-  // a roof plane pitched about 40° toward pl.f, lit like any other surface
-   const fl=Math.hypot(pl.f[0],pl.f[1]),rs_=fl>.01?sunShade(pl.f[0]/fl*.64,pl.f[1]/fl*.64,.77):0,col=sunTone(base,rs_,1.3,3);c.fillStyle=col;c.fill(path);c.save();c.clip(path);
-  const lc=mixX(col,'#000000',win?.15:.4),hc=mixX(col,'#ffffff',.25),[ex,ey]=pl.e,[dx,dy]=pl.d,[e0x,e0y]=pl.e0,rows=Math.ceil(pl.dp/sp);c.lineCap='butt';
-  if(rt==='t'){// thatch: short strokes down the slope, banded
-   const n=Math.round(big*pl.dp*26);c.lineWidth=.025;for(let k=0;k<n;k++){const u=hash(sd,k,4811)*big*1.2-.1*big,v=hash(sd,k,4812)*pl.dp,j=(hash(sd,k,4813)-.5)*.06,x=e0x+ex*u+dx*v,y=e0y+ey*u+dy*v;
-    c.strokeStyle=hash(sd,k,4814)<.5?lc:hc;c.globalAlpha=win?.2:.45;c.beginPath();c.moveTo(x,y);c.lineTo(x+dx*.17+ex*j,y+dy*.17+ey*j);c.stroke()}
-   c.globalAlpha=win?.25:.5;c.strokeStyle=lc;c.lineWidth=.04;for(let k=1;k<rows;k+=3){const x=e0x+dx*k*sp,y=e0y+dy*k*sp;c.beginPath();c.moveTo(x-ex*big,y-ey*big);c.lineTo(x+ex*big,y+ey*big);c.stroke()}}
-  else{// courses parallel to the eave, joints staggered course to course
-   c.strokeStyle=lc;c.globalAlpha=win?.25:.55;c.lineWidth=rt==='l'?.018:.024;c.beginPath();
-   for(let k=1;k<=rows;k++){const x=e0x+dx*k*sp,y=e0y+dy*k*sp;c.moveTo(x-ex*big,y-ey*big);c.lineTo(x+ex*big,y+ey*big)}
-   for(let k=0;k<rows;k++){const o=(k%2)*tw/2;for(let u=-big+o;u<big;u+=tw){const jj=(hash(sd+k,Math.round(u*50),4815)-.5)*tw*.3,x=e0x+ex*(u+jj)+dx*k*sp,y=e0y+ey*(u+jj)+dy*k*sp;c.moveTo(x,y);c.lineTo(x+dx*sp,y+dy*sp)}}c.stroke();
-   if(rt==='c'){c.strokeStyle=hc;c.globalAlpha=.35;c.lineWidth=.03;c.beginPath();for(let k=0;k<rows;k++)for(let u=-big+(k%2)*tw/2;u<big;u+=tw){const x=e0x+ex*(u+tw*.35)+dx*(k+.15)*sp,y=e0y+ey*(u+tw*.35)+dy*(k+.15)*sp;c.moveTo(x,y);c.lineTo(x+dx*sp*.7,y+dy*sp*.7)}c.stroke()}}
-  {const g=c.createLinearGradient(e0x,e0y,e0x+dx*pl.dp,e0y+dy*pl.dp);g.addColorStop(0,'rgba(24,16,8,.26)');g.addColorStop(.4,'rgba(24,16,8,0)');g.addColorStop(.8,'rgba(255,250,235,0)');g.addColorStop(1,'rgba(255,250,235,.16)');
-   c.globalAlpha=1;c.fillStyle=g;c.fillRect(X0-1,Y0-1,X1-X0+2,Y1-Y0+2)}
-  // moss and patches on old roofs
-  c.globalAlpha=1;c.restore();c.lineWidth=LWm(z)*.55*iz;c.strokeStyle=ink;c.globalAlpha=.75;c.stroke(path);c.globalAlpha=1}
- // ridge and hips, then the eaves
- c.strokeStyle=ink;c.lineWidth=LWm(z)*.9*iz;c.beginPath();c.moveTo(X0+hd,ym);c.lineTo(X1-hd,ym);if(hd>.01){c.moveTo(X0,Y0);c.lineTo(X0+hd,ym);c.lineTo(X0,Y1);c.moveTo(X1,Y0);c.lineTo(X1-hd,ym);c.lineTo(X1,Y1)}c.stroke();
- if(rt==='t'||rt==='l'){c.strokeStyle=mixX(base,rt==='t'?'#3d2e14':'#d8dde2',.45);c.lineWidth=rt==='t'?.2:.09;c.globalAlpha=.8;c.beginPath();c.moveTo(X0+hd+.05,ym);c.lineTo(X1-hd-.05,ym);c.stroke();c.globalAlpha=1}
- c.strokeStyle=ink;c.lineWidth=LWm(z)*1.1*iz;c.strokeRect(X0,Y0,X1-X0,Y1-Y0);c.restore()}
-function drawRoofs(c,z,ox,oy,x0,y0,x1,y1,G){const list=BL.filter(b=>roofOn(b)&&b.x1>=x0-1&&b.x0<=x1&&b.y1>=y0-1&&b.y0<=y1);if(!list.length)return;
- const LA=+$('#la').value*Math.PI/180,lx=Math.cos(LA),ly=Math.sin(LA),lk=+$('#lk').value,ink=th.ink,iz=1/z,win=seasonOf(th)==='w',clip=new Path2D();
- c.save();c.translate(ox,oy);c.scale(z,z);c.lineJoin='round';c.lineCap='round';
- // a crisp drop shadow under every roof, laid before any roof so none falls across a neighbour; the soft cast shadow carries it further
- {const sp=new Path2D(),o=.5;for(const b of list)for(const [a0,b0,a1,b1] of bRects(b))sp.rect(a0-.14-lx*o,b0-.14-ly*o,a1-a0+1.28,b1-b0+1.28);
-  if(z>=8)c.filter=`blur(${Math.max(1,z*.07)}px)`;c.fillStyle=`rgba(${th.sh},.45)`;c.fill(sp);c.filter='none'}
- for(const b of list){const Dk=BKD[b.k]||BKD.house,rt=b.rt||Dk.rf,b0c=mixX(RFC[rt]||RFC.s,'#000000',(hash(b.sd,1,4801)-.4)*.2),base=win?mixX(b0c,'#eef2f5',.72):b.ruin?mixX(b0c,'#5d5a52',.25):b0c,
-   w=b.x1-b.x0+1,m=b.mk,M=(x,y)=>x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1&&(!m||m[(y-b.y0)*w+x-b.x0]==='1'),ov=.18,
-   rs=bRects(b).slice().sort((A,B)=>(A[2]-A[0]+1)*(A[3]-A[1]+1)-(B[2]-B[0]+1)*(B[3]-B[1]+1));
-  // wooden steps outside the outer doors, so the ways in still read with the roof on
-  c.lineWidth=LWm(z)*.6*iz;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++){if(!M(x,y))continue;for(let s=0;s<4;s++){if(M(x+BDX[s],y+BDY[s])||!(eGet(eRef(x,y,s))&4))continue;
-   const cx=x+.5+BDX[s]*.78,cy=y+.5+BDY[s]*.78,hw_=s%2?.13:.36,hh_=s%2?.36:.13;c.fillStyle=mixX('#8a6748',th.t[1],.12);c.fillRect(cx-hw_,cy-hh_,hw_*2,hh_*2);c.strokeStyle=ink;c.strokeRect(cx-hw_,cy-hh_,hw_*2,hh_*2)}}
-  for(const [a0,b0,a1,b1] of rs){const side=s=>{let n=0,t2=0;if(s%2===0){const yy=s===0?b0-1:b1+1;for(let x=a0;x<=a1;x++){t2++;if(M(x,yy))n++}}else{const xx=s===3?a0-1:a1+1;for(let y=b0;y<=b1;y++){t2++;if(M(xx,y))n++}}return n*2<t2?ov:-.02};
-   const X0=a0-side(3),X1=a1+1+side(1),Y0=b0-side(0),Y1=b1+1+side(2);clip.rect(ox+X0*z,oy+Y0*z,(X1-X0)*z,(Y1-Y0)*z);
-   roofRect(c,X0,Y0,X1,Y1,(a1-a0)>=(b1-b0),!!Dk.hip,base,rt,lx,ly,lk,z,b.sd+a0*7+b0*13,win)}
-  if(b.ch){const [hx,hy,s]=b.ch,cx=hx-BDX[s]*.3,cy=hy-BDY[s]*.3,R=.22,P=new Path2D();P.rect(cx-R,cy-R,2*R,2*R);
-   c.save();c.translate(-lx*.35,-ly*.35);c.fillStyle=`rgba(${th.sh},.35)`;c.fill(P);c.restore();const sc=mixX('#8f8a82',th.t[2],.3);c.fillStyle=litC(sc,.2,lk);c.fill(P);
-   c.fillStyle='#2b2522';c.fillRect(cx-R*.5,cy-R*.5,R,R);c.strokeStyle=ink;c.lineWidth=LWm(z)*.7*iz;c.stroke(P)}}
- c.restore();
- // the grid stays readable across roofs
- if(G&&G.on&&G.ly!=='t'){c.save();c.clip(clip);drawGrid(c,z,ox,oy,x0,y0,x1,y1,G);c.restore()}}
-// roofs cast shadow: the footprint raised to the eaves, rising to the ridge
-function roofOcc(G,GW,GH,hs,e){for(const b of BL){if(!roofOn(b))continue;for(const [a0,b0,a1,b1] of bRects(b)){const hz=(a1-a0)>=(b1-b0),hf=(hz?b1-b0+1:a1-a0+1)/2,mid=hz?(b0+b1+1)/2:(a0+a1+1)/2;
-  for(let gy=Math.max(0,b0*G);gy<Math.min(GH,(b1+1)*G);gy++)for(let gx=Math.max(0,a0*G);gx<Math.min(GW,(a1+1)*G);gx++){const u=(gx+.5)/G,v=(gy+.5)/G,dd=Math.abs((hz?v:u)-mid),k=gy*GW+gx,i=(gy/G|0)*W+(gx/G|0);hs[k]=Math.max(hs[k],e[i]+5+4*Math.max(0,1-dd/hf))}}}}
 
 // ----- Buildings tool: Draw, Edit and Street -----
 const BT=new Set(['bdraw','bedit','bstreet']),bScr=(x,y)=>[view.x+x*view.z,view.y+y*view.z];

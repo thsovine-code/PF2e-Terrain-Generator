@@ -213,9 +213,11 @@ function groundFill(o,x0,y0,x1,y1){const {P,SH,AO,L,L2,WD,FB,nw,ww,cf,WK,SW}=o,r
      // light wavering on the bottom of the shallows
      if(!murk&&t1<1){const k=(1-sm(0,.16,bil4(DT.e,i00,i10,i01,i11,ax,ay)))*(1-t1)*sm(.3,1,dp)*(big?.3:.16)*fineA;r+=(255-r)*k;g+=(255-g)*k;c+=(255-c)*k}
      // swell on open water: long broken lines, along the shore near land and across the wind further out, each with a shade behind it
-     if(big&&dp>.9){const F3=j=>{const a=SW[k00*4+j],b=SW[k10*4+j],a2=SW[k01*4+j],b2=SW[k11*4+j];return(a+(a2-a)*fy)*(1-fx)+(b+(b2-b)*fy)*fx},gt=F3(2);
-      if(gt>0){let pa=F3(0),pb=F3(1);pa-=Math.floor(pa);pb-=Math.floor(pb);const A1=sm(.9,1.7,dp)*(1-sm(4.5,7,dp)),B1=sm(4.5,7.5,dp),k=Math.max((sm(.3,.52,pa)-sm(.52,.6,pa))*A1,(sm(.36,.5,pb)-sm(.5,.56,pb))*B1)*gt*.22,dk=1-.1*gt*Math.max((sm(.52,.6,pa)-sm(.6,.86,pa))*A1,(sm(.5,.56,pb)-sm(.56,.76,pb))*B1);
-       r=(r+(232-r)*k)*dk;g=(g+(246-g)*k)*dk;c=(c+(248-c)*k)*dk}}
+     if(big&&dp>.9){const p0=k00*4,p1=k10*4,p2=k01*4,p3=k11*4,m0=(1-fx)*(1-fy),m1=fx*(1-fy),m2=(1-fx)*fy,m3=fx*fy,gt=SW[p0+2]*m0+SW[p1+2]*m1+SW[p2+2]*m2+SW[p3+2]*m3;
+      if(gt>.01){let k=0,dk=0;
+       if(dp<7){let q=SW[p0]*m0+SW[p1]*m1+SW[p2]*m2+SW[p3]*m3;q-=Math.floor(q);if(q>.3&&q<.86){const A1=(dp<1.7?sm(.9,1.7,dp):1)*(1-sm(4.5,7,dp)),m=sm(.52,.6,q);k=(sm(.3,.52,q)-m)*A1;dk=(m-sm(.6,.86,q))*A1}}
+       if(dp>4.5){let q=SW[p0+1]*m0+SW[p1+1]*m1+SW[p2+1]*m2+SW[p3+1]*m3;q-=Math.floor(q);if(q>.36&&q<.76){const B1=sm(4.5,7.5,dp),m=sm(.5,.56,q);k=Math.max(k,(sm(.36,.5,q)-m)*B1);dk=Math.max(dk,(m-sm(.56,.76,q))*B1)}}
+       k*=gt*.22;dk=1-.1*gt*dk;r=(r+(232-r)*k)*dk;g=(g+(246-g)*k)*dk;c=(c+(248-c)*k)*dk}}
      if(WW){const s2=(1-sm(.5,.72,wvv))*(murk?.55:.42),q3=bb*3,bk=murk?.7:1;r+=(BKC[q3]*bk-r)*s2;g+=(BKC[q3+1]*bk-g)*s2;c+=(BKC[q3+2]*bk-c)*s2}}
     if(wsh>0&&a<=3){const k=1-.26*wsh;r*=k;g*=k;c*=k}
     // chasm rim: lit rock just inside the edge, fading into the dark over about half a square

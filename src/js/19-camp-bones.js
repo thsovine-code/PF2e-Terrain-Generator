@@ -20,7 +20,13 @@ function campArt(c,p,z,ox,oy,lx,ly,lk){const a=p.a||0,ca=Math.cos(a),sa=Math.sin
   // fill a shape, then a copy nudged toward the sun clipped to it: a lit face with a shaded rim on the far side
   shapeLit=(P,c0,c1,o)=>{c.fillStyle=c0;c.fill(P);c.save();c.clip(P);c.translate(Lx*o,Ly*o);c.fillStyle=c1;c.fill(P);c.restore()};
  c.save();c.translate(ox+p.x*z,oy+p.y*z);c.rotate(a);c.scale(z*s,z*s);c.lineJoin='round';c.lineCap='round';
- if(t==='T'){// canvas tent: ridge along y, door at +y
+ if(t==='T'&&s<.6){// a market stall: a striped awning over a trestle, goods laid out along one side
+  const g=rg(1)<.5?-1:1,col=CLOTH[Math.floor(rg(2)*CLOTH.length)],T_=new Path2D();c.fillStyle=`rgba(${th.sh},.35)`;T_.rect(g*.55-Lx*.12,-1.15-Ly*.12,g*.62,2.3);c.fill(T_);
+  c.fillStyle=litC(wd,.1,lk);c.beginPath();c.rect(g*.5,-1.15,g*.64,2.3);c.fill();c.strokeStyle=ink;c.lineWidth=ow;c.stroke();
+  const GD=['#b4432f','#d9a441','#7f9c3f','#8f5b3c','#e3d3ae','#6d7fa0'];for(let k=0;k<11;k++){const kind=GD[Math.floor(rg(40+(k/3|0))*GD.length)];c.fillStyle=kind;c.beginPath();c.arc(g*(.98+.05*(rg(k+60)-.5)),-1.02+k*.204,.075+.03*rg(k+50),0,7);c.fill();c.lineWidth=ow*.6;c.stroke()}
+  for(const h of [-1,1]){c.save();c.rotate(-h*Math.PI/2);awning(c,2.7,0,.78,col,ow,win);c.fillStyle=h*Lx>0?'rgba(255,250,235,.12)':'rgba(30,20,12,.22)';c.fillRect(-1.35,0,2.7,.78);c.restore()}
+  c.strokeStyle=ink;c.lineWidth=ow*2.6;ln(0,-1.42,0,1.42);c.strokeStyle=litC(wd,.4,lk);c.lineWidth=ow*1.2;ln(0,-1.42,0,1.42)}
+ else if(t==='T'){// canvas tent: ridge along y, door at +y
   const w=1,l=1.45,cv=win?'#e8e6de':'#e6d9bb',dk=mixX(cv,'#6b5a40',.4),pegs=[[-1,-1],[1,-1],[-1,1],[1,1],[-1,0],[1,0]];
   c.strokeStyle=mixH(ink,'#8a7a62',.45);c.lineWidth=ow*.6;for(const [sx,sy] of pegs)ln(sx*w*.95,sy*l*.9,sx*(w+.3),sy*(l*.9+.16));
   c.fillStyle=ink;for(const [sx,sy] of pegs){c.beginPath();c.arc(sx*(w+.3),sy*(l*.9+.16),.035,0,7);c.fill()}

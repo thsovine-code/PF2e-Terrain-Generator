@@ -6,20 +6,20 @@
 // (lightList), so moving a house or a bridge moves its lights: lamps on tables and behind the windows of houses that have
 // someone at home, a lantern by the doors of an inn, a shop or a guardhouse, torches at gates and at the ends of bridges.
 // Each light is {x, y in squares, r reach, k strength, c colour, h under a roof, w what is drawn: 'f' fire and 'c' candle
-// (props), 't' torch, 'l' lantern, 'w' window}.
+// (props), 't' torch, 'l' lantern, 'w' window, 'd' dormer}.
 const LSG=4,LCOL={fire:[1,.6,.25],lamp:[1,.7,.34]},
  // how likely each kind of building is to have someone at home, and those with a lantern by the front door
  LHOME={tavern:1,guard:.95,manor:.9,town:.85,cottage:.8,house:.8,farm:.75,chapel:.7,smithy:.65,shop:.6,store:.12,barn:.08,ruin:0},LDOOR={tavern:1,guard:1,manor:1,shop:.8,smithy:.7,chapel:.8,town:.4,house:.25,store:.3};
 const bLit=b=>!b.ruin&&hash(b.sd,b.x0*3+b.y0,4951)<(LHOME[b.k]??.7);
-function lightList(){const L=[],{e,t,f,hw,vw}=S,add=(x,y,r,k,c,w,o)=>{if(w!=='t'||!L.some(l=>l.w==='t'&&Math.abs(l.x-x)+Math.abs(l.y-y)<1.3))L.push({x,y,r,k,c,w,h:!!(o&&o.b&&bRoofed(o.b)),...o})},inB=new Uint8Array(W*H),wo=new Uint8Array(W*H);
+function lightList(){const L=[],{e,t,f,hw,vw}=S,add=(x,y,r,k,c,w,o)=>{if(w!=='t'||!L.some(l=>l.w==='t'&&Math.abs(l.x-x)+Math.abs(l.y-y)<1.3))L.push({x,y,r,k,c,w,h:!!(o&&o.b&&bRoofed(o.b))||TR.some(q=>inPg(q.P,x,y)),...o})},TR=towerRoofs(),inB=new Uint8Array(W*H),wo=new Uint8Array(W*H);
  for(const b of BL)for(let y=Math.max(0,b.y0);y<=Math.min(H-1,b.y1);y++)inB.fill(1,y*W+Math.max(0,b.x0),y*W+Math.min(W-1,b.x1)+1);
  for(const p of GEN.wo||[])if(p.k==='w'||p.k==='t')for(const i of p.c)if(i<W*H&&f[i]===2)wo[i]=1;
  for(const p of PR){const s=p.s||1,h=hash(p.sd|0,7,4952);
   if(p.t==='F')add(p.x,p.y,4+3.6*s,1.15,LCOL.fire,'f',{s});else if(p.t==='N')add(p.x,p.y,3.6,.8,LCOL.lamp,'f',{s:s*.5});
   else if(p.t==='Fh')add(p.x,p.y,5.4,1.05,LCOL.fire,'f',{s:.7,b:p.bid});else if(p.t==='Fg')add(p.x,p.y,5.2,1.05,LCOL.fire,'f',{s:.8,b:p.bid});
   else if(p.t==='Fa'||(p.t==='Ft'||p.t==='Fd'||p.t==='Fk')&&h<.6){const b=p.bid&&bById(p.bid);if(!b||bLit(b))add(p.x,p.y,p.t==='Fa'?3.8:3.2,.62,LCOL.lamp,'c',{b:p.bid})}}
- // the windows and the front door of each house with someone at home
- for(const b of BL){if(!bLit(b))continue;const w=b.x1-b.x0+1,M=(x,y)=>x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1&&(!b.mk||b.mk[(y-b.y0)*w+x-b.x0]==='1');let dn=0;
+ // the windows (with the roof on, those of its dormers) and the front door of each house with someone at home
+ for(const b of BL){if(!bLit(b))continue;if(roofOn(b))for(const it of roofPlan(b))for(const q of it.dm)add(q.x+q.dx*.3,q.y+q.dy*.3,.01,0,LCOL.lamp,'d',{dx:q.dx,dy:q.dy});const w=b.x1-b.x0+1,M=(x,y)=>x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1&&(!b.mk||b.mk[(y-b.y0)*w+x-b.x0]==='1');let dn=0;
   for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)if(M(x,y))for(let s=0;s<4;s++){const dx=BDX[s],dy=BDY[s];if(M(x+dx,y+dy))continue;const v=eGet(eRef(x,y,s)),X=x+.5+dx*.5,Y=y+.5+dy*.5;
     if(v&32&&hash(x*4+s,y,4953)<.82)add(X-dx*.5,Y-dy*.5,4,.85,LCOL.lamp,'w',{b:b.id,gx:X,gy:Y,dx,dy});
     // a lantern on a bracket beside the door, on the side where there is wall
@@ -59,7 +59,10 @@ function lightMap(lava){const F=lightMap,key=lightKey()+'|'+W+'x'+H+lava;if(F.k=
   for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){const dx=(gx+.5)/G-l.x,dy=(gy+.5)/G-l.y,d2=dx*dx+dy*dy;if(d2>=R*R)continue;const d=Math.sqrt(d2);let a=Math.atan2(dy,dx)*A-.5;if(a<0)a+=LNA;const k=a|0,w=a-k,q0=cl((D_[k]+.16-d)*4+.5,0,1),q1=cl((D_[k+1>LNA-1?0:k+1]+.16-d)*4+.5,0,1),vis=q0+(q1-q0)*w;if(vis<=0)continue;
    const u=d/R,q=1-u*u,i=l.k*vis*q*q*(.4+.6/(1+9*u*u)),o=(gy*GW+gx)*3;V[o]+=i*cr;V[o+1]+=i*cg;V[o+2]+=i*cb}}
  // lamplight fills the rooms of a house with someone at home; a roof keeps all of it in
- if(L.length||BL.length)for(const b of BL){const rf=roofOn(b),lt=bLit(b)&&lava!=='d';if(!rf&&!lt)continue;const w=b.x1-b.x0+1;bEach(b,(x,y,i,k)=>{if(x<0||y<0||x>=W||y>=H||b.mk&&b.mk[k]!=='1')return;for(let j=y*G;j<(y+1)*G;j++)for(let o=(j*GW+x*G)*3,m=o+3*G;o<m;o+=3)if(rf)V[o]=V[o+1]=V[o+2]=0;else{V[o]+=.3;V[o+1]+=.2;V[o+2]+=.09}})}
+ if(L.length||BL.length)for(const b of BL){const rf=roofOn(b),lt=bLit(b)&&lava!=='d';if(!rf&&!lt)continue;
+  if(rf){for(const [a0,b0,a1,b1] of bRects(b))for(let j=Math.max(0,b0*G-1);j<Math.min(GH,(b1+1)*G+1);j++)V.fill(0,(j*GW+Math.max(0,a0*G-1))*3,(j*GW+Math.min(GW,(a1+1)*G+1))*3);continue}
+  bEach(b,(x,y,i,k)=>{if(x<0||y<0||x>=W||y>=H||b.mk&&b.mk[k]!=='1')return;for(let j=y*G;j<(y+1)*G;j++)for(let o=(j*GW+x*G)*3,m=o+3*G;o<m;o+=3){V[o]+=.3;V[o+1]+=.2;V[o+2]+=.09}})}
+ for(const q of towerRoofs())for(let j=Math.max(0,Math.floor((q.y-q.R-1)*G));j<Math.min(GH,(q.y+q.R+1)*G);j++)for(let i=Math.max(0,Math.floor((q.x-q.R-1)*G));i<Math.min(GW,(q.x+q.R+1)*G);i++)if(inPg(q.P,(i+.5)/G,(j+.5)/G)){const o=(j*GW+i)*3;V[o]=V[o+1]=V[o+2]=0}
  // lava shines by itself and lights the walls above it
  if(lava){const E=new Float32Array(N),r=G+2;let any=false;for(let i=0;i<W*H;i++)if(S.t[i]===5&&!S.f[i]){any=true;const x=i%W*G,y=(i/W|0)*G;for(let j=0;j<G;j++)E.fill(1,(y+j)*GW+x,(y+j)*GW+x+G)}
   if(any){const B=E.slice(),T=new Float32Array(N),q=1/(2*r+1);for(let it=0;it<2;it++){for(let y=0;y<GH;y++){let a=0;const o=y*GW;for(let x=-r;x<=r;x++)a+=B[o+cl(x,0,GW-1)];for(let x=0;x<GW;x++){T[o+x]=a*q;a+=B[o+Math.min(GW-1,x+r+1)]-B[o+Math.max(0,x-r)]}}
@@ -81,7 +84,7 @@ const lightPrep=()=>{if(lightOn())lightMap($('#tod').value==='d'?'d':lightLava()
 function lightLay(c,z,ox,oy,x0,y0,x1,y1,im,op){c.save();c.globalCompositeOperation=op;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,x0*LSG,y0*LSG,(x1-x0)*LSG,(y1-y0)*LSG,ox+x0*z,oy+y0*z,(x1-x0)*z,(y1-y0)*z);c.restore()}
 const lightSee=(x0,y0,x1,y1)=>(lightMap.L||[]).filter(l=>l.x>x0-6&&l.x<x1+6&&l.y>y0-6&&l.y<y1+6);
 // torches and lanterns themselves, seen from above (before the light is laid over them)
-function drawTorches(c,z,ox,oy,x0,y0,x1,y1){if($('#tod').value==='d')return;const L=lightSee(x0,y0,x1,y1).filter(l=>l.w==='t'||l.w==='l');if(!L.length)return;const ow=LWn(z)*1.2/z;c.save();c.translate(ox,oy);c.scale(z,z);c.strokeStyle=th.ink;c.lineWidth=ow;
+function drawTorches(c,z,ox,oy,x0,y0,x1,y1){if($('#tod').value==='d')return;const L=lightSee(x0,y0,x1,y1).filter(l=>!l.h&&(l.w==='t'||l.w==='l'));if(!L.length)return;const ow=LWn(z)*1.2/z;c.save();c.translate(ox,oy);c.scale(z,z);c.strokeStyle=th.ink;c.lineWidth=ow;
  const cup=new Path2D(),lan=new Path2D(),arm=new Path2D();for(const l of L){if(l.w==='t'){cup.moveTo(l.x+.09,l.y);cup.arc(l.x,l.y,.09,0,7)}else{lan.rect(l.x-.085,l.y-.085,.17,.17);arm.moveTo(l.x-l.dx*.3,l.y-l.dy*.3);arm.lineTo(l.x,l.y)}}
  c.lineWidth=.05;c.stroke(arm);c.lineWidth=ow;c.fillStyle='#4b3a2c';c.fill(cup);c.stroke(cup);c.fillStyle='#3a3430';c.fill(lan);c.stroke(lan);c.restore()}
 // Flames, lit panes and a soft halo round each light, drawn over the finished picture so they stay bright.
@@ -90,10 +93,10 @@ function drawGlow(c,z,ox,oy,x0,y0,x1,y1){const t=$('#tod').value;if(t==='d')retu
  // windows: the pane itself, and with the roof on only a glow under the eaves
  {const pane=new Path2D();let any=false;for(const l of L){if(l.w!=='w'||l.h)continue;any=true;const h=l.dy!==0,X=ox+l.gx*z,Y=oy+l.gy*z,a=(WIN1-WIN0)/2*z,b=.035*z;pane.rect(X-(h?a:b),Y-(h?b:a),2*(h?a:b),2*(h?b:a))}if(any){c.globalAlpha=.9*k;c.fillStyle='#ffdf94';c.fill(pane);c.globalAlpha=1}}
  c.globalCompositeOperation='screen';
- for(const l of L){const X=ox+l.x*z,Y=oy+l.y*z;if(l.w==='w'){const o=l.h?.26:.06;orb(ox+(l.gx+l.dx*o)*z,oy+(l.gy+l.dy*o)*z,z*.75,[[0,`rgba(255,196,104,${.42*k})`],[1,'rgba(255,150,60,0)']]);continue}if(l.h)continue;
+ for(const l of L){const X=ox+l.x*z,Y=oy+l.y*z;if(l.w==='d'){orb(X,Y,z*.55,[[0,`rgba(255,205,120,${.75*k})`],[.35,`rgba(255,170,80,${.3*k})`],[1,'rgba(255,150,60,0)']]);continue}if(l.w==='w'){const o=l.h?.26:.06;orb(ox+(l.gx+l.dx*o)*z,oy+(l.gy+l.dy*o)*z,z*.75,[[0,`rgba(255,196,104,${.42*k})`],[1,'rgba(255,150,60,0)']]);continue}if(l.h)continue;
   const f=l.w==='f'?.6+.9*l.s:l.w==='c'?.45:.95;orb(X,Y,z*1.5*f,[[0,`rgba(255,190,110,${.42*k})`],[.3,`rgba(255,150,70,${.17*k})`],[1,'rgba(255,120,40,0)']])}
  c.globalCompositeOperation='lighter';
- for(const l of L){if(l.w==='w'||l.h)continue;const X=ox+l.x*z,Y=oy+l.y*z;if(l.w==='f')orb(X,Y,z*.45*l.s,[[0,`rgba(255,170,70,${.7*k})`],[1,'rgba(255,90,20,0)']]);
+ for(const l of L){if(l.w==='w'||l.w==='d'||l.h)continue;const X=ox+l.x*z,Y=oy+l.y*z;if(l.w==='f')orb(X,Y,z*.45*l.s,[[0,`rgba(255,170,70,${.7*k})`],[1,'rgba(255,90,20,0)']]);
   else orb(X,Y,z*(l.w==='c'?.13:.2),[[0,'rgba(255,240,190,.95)'],[.4,`rgba(255,180,80,${.8*k})`],[1,'rgba(255,100,20,0)']])}
  c.restore()}
 // the tree canopy exported on its own layer takes the same light as the ground under it
