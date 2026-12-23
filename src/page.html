@@ -32,21 +32,31 @@ Code map
   with sunShade(normal) / faceLight(nx,ny) / slopeLight(gx,gy) and sunTone, never with its own formula.
 - Generated roads and trails (markRoute in a scene, bSettle's roads and lanes, the Street tool) are recorded as
   road objects with obTrack/obAttr and frozen (o.fz) when the scene ends; editing one in the Shapes tool thaws it.
+- Layouts: a scene in LAYOUTS has several, picked by seed with layOf(name) and dealt so consecutive seeds differ. It
+  calls layNote(name, layout, {facts}); LNOTE (24n) has the note for each layout, with {fact|text} parts. LAYF forces one.
+- Castles (24d) come from a plan: an outline whose walls run straight or at 45 degrees. The squares are the rules
+  (height, floor 2, wall edges); GEN.wo keeps each piece's outline and 07b draws the smooth wall over the squares. A piece
+  whose squares or edges were edited is dropped (woLive) and draws as plain squares. Sea fort and Plateau fortress (24e)
+  call castle() with options.
+- land() (23b) lays the country round a scene so that everything has a cause; use it (LTAIL) in place of the evenly
+  spaced feats/outposts/converge steps when a scene is reworked.
 - Scenes: SC2 lists the steps, SCF holds the scene functions, runScene(name) builds one. Towns and villages
   are bSettle (bTerrace, bStairs, bMasonry, bLots, bTrees).
 - Random numbers: each scene step gets seedOf(seed, stepName#n), so its place in the list doesn't matter. Inside a
   generator, give each independent part its own stream with rngOf(sd,'label') or seedOf(sd,'label') rather than
   drawing from one shared stream, so changing one part leaves the rest of the map alone.
 - Files: 01-core (state, noise, themes) 02-ground-cover 03-terrain-lines (trails, roads, ledges) 04-vegetation
-  05-props 06-stairs 06b-objects (editable flights, roads, terraces) 07-structures (floors, walls) 08-terrain-tools 09-ground-cpu 09b-ground-art (the class map both
+  05-props 06-stairs 06b-objects (editable flights, roads, terraces) 07-structures (floors, walls)
+  07b-castle-walls 08-terrain-tools 09-ground-cpu 09b-ground-art (the class map both
   ground passes read for borders, and hand-painted ground) 10-cliffs 11-shadows-ink
   12-ground-gpu 13-render 14-input 15-prop-edit 16-tools-ui 17-placement 18-woods 19-camp-bones 20-buildings
-  21-furniture-roofs 22-scene-toolkit 23-obstacles 24-scenes 24b-scenes2 24c-scenes3 25-scene-runner 25b-combine 25c-ui (notes,
+  21-furniture-roofs 22-scene-toolkit 23-obstacles 23b-land 24-scenes 24b-scenes2 24c-scenes3 24d-castles 24e-forts
+  24n-layout-notes 25-scene-runner 25b-combine 25c-ui (notes,
   presets, File menu) 26-app (tabs, storage, exports, init). ONMAP holds the scenes on the map ({s:[names],m}); it is
   part of snap(), saves and tabs, and notesUI() redraws Map ▸ Encounter notes and the Generate line from it.
 - Testing: in the repo, npm test renders every scene, checks for errors and rule breaks and compares screenshots
   with tests/ref (see README). By hand: runScene(name), then inval=2;paint() (errors only show when painted). The
-  seed field is #gsd. Set #tod to Day before judging colours. dump() and undump() are async. bDel() deletes the
+  seed field is #gsd. npm run test:tactics scores how the maps play (tests/tactics.mjs). Set #tod to Day before judging colours. dump() and undump() are async. bDel() deletes the
   selected building (BSEL), not an argument.
 
 Storage: autosave uses this browser's IndexedDB (localStorage as fallback), so maps stay in the browser that

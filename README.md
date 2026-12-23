@@ -10,10 +10,11 @@ scene.
 src/page.html        project notes, markup and controls; @@STYLES@@ and @@SCRIPTS@@ mark where CSS and JS go
 src/styles.css       all styles
 src/js/ORDER         the order the script files are joined in
-src/js/NN-name.js    the script, in 29 files that share one global scope (see below)
+src/js/NN-name.js    the script, in 37 files that share one global scope (see below)
 tools/build.mjs      src/ → dist/index.html
 tools/unbuild.mjs    a built (or hand-edited) page → src/
 tests/run.mjs        scene tests; tests/ref holds the reference screenshots
+tests/tactics.mjs    measures how each scene plays over several seeds; tests/tactics-base.json holds v51's scores
 CHANGELOG.md         what changed in each numbered version
 ```
 
@@ -27,6 +28,7 @@ CHANGELOG.md         what changed in each numbered version
 | 06-stairs | stair flights: drawing, planning (`stPlan`), laying (`stApply`), the Flight tool |
 | 06b-objects | editable shapes (flights, roads, terraces): laying them from their points, the Shapes tool and panel |
 | 07-structures | floors, raised-floor faces, walls, doors, windows, fences |
+| 07b-castle-walls | smooth art for walls at any angle: `GEN.wo` keeps their outlines, the squares stay the rules |
 | 08-terrain-tools | caves, ramps, contours, rivers, region masks |
 | 09-ground-cpu | the ground pass on the processor: shorelines, organic terrain borders (`terrPick`) |
 | 09b-ground-art | the class map (8 points a square) that both ground passes read for borders, and ground painted by hand (Paint > Shape) |
@@ -39,7 +41,7 @@ CHANGELOG.md         what changed in each numbered version
 | 16-tools-ui | tool groups, the context panel, shortcuts |
 | 17-placement … 19-camp-bones | natural placement, woods, camp and bone props |
 | 20-buildings, 21-furniture-roofs | buildings, settlements, furniture, roofs, the building tools |
-| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, the scenes (24b: cliff road, sea fort, plateau fortress, harbour; 24c: desert oasis, frozen lake, chasm bridge, stone circle), `runScene` |
+| 22-scene-toolkit … 25-scene-runner | scene steps, obstacles, 23b the land round a scene (`land`), the scenes (24b: cliff road, harbour; 24c: desert oasis, frozen lake, chasm bridge, stone circle; 24d: castles; 24e: sea fort, plateau fortress), 24n the notes per layout, `runScene` |
 | 25b-combine | combined scenes: two or three scenes side by side with blended seams, or one scene's land round another's centrepiece (with an optional third part); Generate and the scene lists |
 | 25c-ui | panel helpers: encounter notes for the scenes on the map (`ONMAP`), Look presets and section summaries, slider readouts, the File menu, the grid button |
 | 26-app | tabs, saved UI state, generator preview, copy/paste, exports, storage, start-up |
@@ -105,6 +107,9 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
 - **Phone bottom sheet.** On a phone-sized screen the panel starts closed with the map fitted above it; a tab opens it
   to half, dragging the grip settles it on the nearest height, a tap closes it, and generating closes it so the
   preview bar shows above it.
+- **Castle walls.** For every layout of the castle, sea fort and plateau fortress: all walls draw from their outlines,
+  every wall-walk and tower can be reached on foot, and the notes name the layout. Saving, undo and resizing keep the
+  walls, a hand edit drops only the piece it touched, and a fort is built in small parts of combined maps.
 - **Winter undergrowth.** A forest in winter paints without errors and matches `tests/ref/winter-forest.png`.
 - **The building Edit panel.** A click selects a village house; each dropdown changes it as one undo step, and undo
   brings it back exactly.
@@ -118,6 +123,15 @@ the rest, and the screenshot tests only fail for the scenes you meant to change.
   and inverting twice gives the same heights back.
 - **One sun.** Flat ground is the reference, sunny faces are lighter than shaded ones, a lower sun widens the gap, and
   an overcast day has no sunny sides and no cast shadows.
+
+## How the maps play
+
+`npm run test:tactics` (`tests/tactics.mjs`) walks each scene on six seeds and scores it: separate ways to the main feature and
+what each costs, a way round every chokepoint, high ground that can be reached more than one way, cover along the
+approaches, long sightlines, places to fall back to, walls drawn where they stand, and how alike the seeds are. Scenes
+reworked with layouts must pass the limits at the top of the file; the others must do no worse than they did in v51
+(`tests/tactics-base.json`). Scenes a rule doesn't suit are exempt, with the reason beside it. It takes `--only` and
+`--seeds` too. These are checks on the generator; the app has no cover or movement calculator.
 
 Options: `--only castle,htown` runs just those scenes, and `--seeds 3,7,11` changes the seeds.
 

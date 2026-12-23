@@ -2,6 +2,34 @@
 
 Versions match the numbered copies on the PC (`PF2e_-_Tactical_Map_Painter_vNN.html`).
 
+## v52 — different places from different seeds
+The same scene now has several layouts, picked by the seed, and consecutive seeds are dealt like cards so each layout
+comes up before one repeats. **The same seed number gives a different map than in v51**; saved maps load as they were.
+Scenes with layouts so far: Castle, Sea fort, Plateau fortress.
+- **Castles.**
+  - Six layouts: cut corners, on a ridge, two wards, keep in the wall, keep on a mound, eight-sided.
+  - Walls run at 45° as well as straight, with round, D-shaped, pointed and square towers. Gates are off-centre and
+    gatehouses project from the wall.
+  - Every castle has a small back door with its own way across the moat or down the cliff. At Standard and up a stretch
+    of wall has come down.
+  - Angled walls keep their squares: each square is wall-walk, ground or blocked, and the smooth face, parapet and
+    battlements are drawn over them from an outline the map keeps. Edit a wall square by hand and that stretch goes
+    back to plain squares; the rest stays smooth.
+  - The wall-walk runs unbroken through every tower, with stairs up from the yard to each stretch of it.
+  - A Set piece castle grows to about 40 by 32 squares.
+- **Sea fort.** Four layouts: islet and bridge, headland, tidal causeway, two rocks.
+- **Plateau fortress.** Four layouts: mesa and switchback, spur, split rock, cliff edge.
+- **The land round a castle has causes.** A stream feeds the moat and is forded on gravel, reeds grow on the far bank,
+  fields and a croft lie by the road, siege works face the broken wall, stumps lie at the edge of the woods. Cover is
+  no longer scattered at even spacing.
+- **Encounter notes describe the layout you got** (and only mention the back door or the broken wall when they are
+  there), on the Map tab and on the PDF page.
+- In combined maps a castle's gate faces open ground, not the edge of the map, and a fort looks for room instead of
+  being left out when its part is small.
+- Tests: `tests/tactics.mjs` measures how a map plays (ways in, chokepoints, high ground, cover, fallback positions,
+  how alike two seeds are, whether walls are drawn where they stand). `tests/run.mjs` has a new check for castle walls
+  (save, undo, resize, hand edits, every wall-walk reachable, notes).
+
 ## v51 — phone bottom sheet, four new scenes
 - **Phone layout:** the panel is now a bottom sheet over the map. It has three heights: closed (just the tabs), half
   the screen, and nearly all of it.

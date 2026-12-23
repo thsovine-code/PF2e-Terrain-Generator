@@ -275,6 +275,30 @@ if (!ONLY || ONLY.has('winter-forest')) { errs.length = 0; const r = {scene: 'wi
   if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
   results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.diff !== undefined ? ` (${(r.diff * 100).toFixed(2)}% px, avg ${r.mean.toFixed(2)})` : r.ref ? ` (ref ${r.ref})` : ''}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
 
+// Castle walls (v52): the outline kept for angled and round walls survives saving, undo and resizing; a hand edit drops just
+// the piece it touched back to plain squares; every wall-walk and tower can be reached on foot; the notes name the layout.
+if (!ONLY || ONLY.has('castle-walls')) { errs.length = 0; const r = {scene: 'Castle walls: save, undo, resize, edits, reach, notes', seed: 1, problems: [], ms: 0};
+  try {
+    r.problems.push(...await page.evaluate(async () => { const P = [], shot = () => { const c = document.createElement('canvas'); c.width = W * 8; c.height = H * 8; const x = c.getContext('2d', {willReadFrequently: true}); draw(x, 8, 0, 0, 0, 0, W, H, {...gridOpts(), gp: 8}); return x.getImageData(0, 0, c.width, c.height).data; },
+      far = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 12) n++; return a.length !== b.length || n > a.length / 4e4; },
+      live = () => (woLive() || {Q: []}).Q.length, all = () => (GEN.wo || []).length,
+      cut = () => { const N = W * H, see = new Uint8Array(N), stm = new Uint8Array(N), q = [], ok = i => S.t[i] < 3 || S.f[i]; for (const s of ST) stm[s.y * W + s.x] = 1; for (let i = 0; i < N; i++) { const x = i % W, y = i / W | 0; if ((!x || !y || x === W - 1 || y === H - 1) && ok(i)) { see[i] = 1; q.push(i); } }
+        for (let k = 0; k < q.length; k++) { const i = q[k], x = i % W, y = i / W | 0; for (const [dx, dy] of D) { const X = x + dx, Y = y + dy, j = Y * W + X; if (X < 0 || Y < 0 || X >= W || Y >= H || see[j] || !ok(j) || wallBetween(i, j) || Math.abs(S.e[i] - S.e[j]) >= CLF && !stm[i] && !stm[j]) continue; see[j] = 1; q.push(j); } }
+        let n = 0; for (const p of GEN.wo || []) if (p.k !== 'p') for (const i of p.c) if (!see[i]) n++; return n; };
+      W = 80; H = 60; S = mk(W, H); PR = []; ST = []; BL = []; OB = []; GEN = genCopy(null); reg = null; rmask = null;
+      for (const nm of ['castle', 'seafort', 'pfort']) for (const lay of LAYOUTS[nm]) { LAYF = lay; $('#gsd').value = 1; runScene(nm); const id = nm + '/' + lay;
+        if (!all() || live() !== all()) P.push(`${id}: ${live()} of ${all()} wall pieces drawn from the outline`); if (cut()) P.push(`${id}: ${cut()} wall-walk squares cannot be reached`);
+        const want = LNOTE[nm][lay][0]; if (ONMAP.l[0].split('.')[0] !== lay || !$('#snote').textContent.includes(want)) P.push(`${id}: the notes do not name the layout`); if (/[{}|]/.test($('#snote').textContent)) P.push(`${id}: marks left in the notes`); }
+      LAYF = 'cut'; runScene('castle'); const a = shot(), n = all(), note = $('#snote').textContent, j = await dump(); runScene('forest'); await undump(j); render();
+      if (far(a, shot()) || live() !== n) P.push('a saved castle does not load as it was'); if ($('#snote').textContent !== note) P.push('the notes change after loading');
+      $('#gw').value = 100; $('#gh').value = 70; $('#rsz').click(); if (W !== 100 || live() !== n) P.push('the walls do not survive resizing the map'); $('#un').click(); if (W !== 80 || far(a, shot())) P.push('undoing the resize does not bring the castle back');
+      const w = GEN.wo.find(q => q.k === 'w'), i = w.c[w.c.length >> 1]; push(); S.e[i] -= 2; if (live() !== n - 1) P.push(`after a hand edit ${n - live()} pieces are dropped, want 1`); $('#un').click(); if (far(a, shot()) || live() !== n) P.push('undoing a wall edit does not bring the wall back');
+      LAYF = null; for (const c of [['ford', 'castle', 's'], ['cove', 'town', 's', 'seafort'], ['village', 'ford', 's', 'pfort']]) for (const sd of [2, 5, 11]) { $('#gsd').value = sd; runCombo(c[0], c[1], c[2], {}, c[3]); if (!all() || live() !== all()) P.push(`combined ${c.join('+')} seed ${sd}: ${all() ? 'walls drawn as squares' : 'no castle'}`); }
+      return P; }));
+  } catch (e) { r.problems.push('threw: ' + (e.message || e)); }
+  if (errs.length) r.problems.push('page errors: ' + [...new Set(errs)].join(' | '));
+  results.push(r); console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.scene}${r.problems.length ? '\n     ' + r.problems.join('\n     ') : ''}`); }
+
 // The building Edit panel, driven by the mouse and its dropdowns: clicking a village house selects it, each dropdown
 // changes the house (and rebuilds it where that shows on the map) as one undo step, and undo takes every change back.
 if (!ONLY || ONLY.has('building-edit')) { errs.length = 0; const r = {scene: 'Building Edit panel (mouse)', seed: 3, problems: [], ms: 0};
