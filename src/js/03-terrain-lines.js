@@ -86,7 +86,7 @@ function cliffJoints() {
         if (Math.abs(d) >= CLF) {
           const hi = d > 0 ? i : j,
             lo = d > 0 ? j : i;
-          if (!((t[hi] === 3 && e[hi] > 0) || (t[lo] === 3 && e[lo] < 0))) {
+          if (!((t[hi] === WATER && e[hi] > 0) || (t[lo] === WATER && e[lo] < 0))) {
             add(K(x + 1, y), [x + 1, y + 1], Math.sign(d));
             add(K(x + 1, y + 1), [x + 1, y], Math.sign(d));
           }
@@ -98,7 +98,7 @@ function cliffJoints() {
         if (Math.abs(d) >= CLF) {
           const hi = d > 0 ? i : j,
             lo = d > 0 ? j : i;
-          if (!((t[hi] === 3 && e[hi] > 0) || (t[lo] === 3 && e[lo] < 0))) {
+          if (!((t[hi] === WATER && e[hi] > 0) || (t[lo] === WATER && e[lo] < 0))) {
             add(K(x, y + 1), [x + 1, y + 1], Math.sign(d));
             add(K(x + 1, y + 1), [x, y + 1], Math.sign(d));
           }
@@ -140,12 +140,12 @@ function trailGeo() {
   const F = trailGeo,
     C = S.c;
   let h = 0;
-  for (let i = 0; i < C.length; i++) if (C[i] & 16) h = (h * 31 + i + 7) | 0;
+  for (let i = 0; i < C.length; i++) if (C[i] & C_TRAIL) h = (h * 31 + i + 7) | 0;
   const key = h + ':' + W + 'x' + H;
   if (F.k === key) return F.v;
   // Trail squares are linked into chains (diagonal steps only where no straight neighbour links them), smoothed into curves, and their
   // free ends reach into a neighbouring road or up to a door so footpaths join what they serve.
-  const tr = (x, y) => x >= 0 && y >= 0 && x < W && y < H && C[y * W + x] & 16,
+  const tr = (x, y) => x >= 0 && y >= 0 && x < W && y < H && C[y * W + x] & C_TRAIL,
     pt = (x, y) => [x + 0.5 + (hash(x, y, 2100) - 0.5) * 0.3, y + 0.5 + (hash(x, y, 2101) - 0.5) * 0.3],
     P = new Path2D(),
     dots = new Path2D(),
@@ -234,7 +234,7 @@ function trailGeo() {
         Y = y + dy;
       if (X < 0 || Y < 0 || X >= W || Y >= H || !S.f[Y * W + X]) continue;
       const v = dx ? S.vw[y * (W + 1) + (dx > 0 ? x + 1 : x)] : S.hw[(dy > 0 ? y + 1 : y) * W + x];
-      if (v & 4) return [x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5];
+      if (v & W_DOOR) return [x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5];
     }
     for (const [dx, dy] of [
       [1, 0],
@@ -248,7 +248,7 @@ function trailGeo() {
     ]) {
       const X = x + dx,
         Y = y + dy;
-      if (X < 0 || Y < 0 || X >= W || Y >= H || tr(X, Y) || !(C[Y * W + X] & 32)) continue;
+      if (X < 0 || Y < 0 || X >= W || Y >= H || tr(X, Y) || !(C[Y * W + X] & C_ROAD)) continue;
       if (from && from[0] === X && from[1] === Y) continue;
       return [x + 0.5 + dx * 0.7, y + 0.5 + dy * 0.7];
     }
@@ -384,11 +384,11 @@ function roadGeo() {
     C = S.c,
     {t, b} = S;
   let h = 0;
-  for (let i = 0; i < C.length; i++) if (C[i] & 32) h = (h * 31 + i * 3 + t[i] + b[i] * 5 + 7) | 0;
+  for (let i = 0; i < C.length; i++) if (C[i] & C_ROAD) h = (h * 31 + i * 3 + t[i] + b[i] * 5 + 7) | 0;
   const key = h + ':' + W + 'x' + H + ':' + th.k;
   if (F.k === key) return F.v;
   if (paced(F, 300)) return F.v;
-  const isR = i => C[i] & 32 && (t[i] === 1 || t[i] === 2),
+  const isR = i => C[i] & C_ROAD && (t[i] === DIRT || t[i] === STONE),
     M = new Uint8Array(W * H);
   let any = false;
   for (let i = 0; i < W * H; i++)
@@ -648,7 +648,7 @@ function roadGeo() {
         if (M[oc]) continue;
         const To = TB(b[oc]),
           outer = t[oc];
-        if (outer === 0 && !To.snow && To.kind !== 'd' && hk(11 + sd) < 0.75) {
+        if (outer === GRASS && !To.snow && To.kind !== 'd' && hk(11 + sd) < 0.75) {
           const ln = 0.07 + 0.09 * hk(13 + sd),
             ang = (hk(15 + sd) - 0.5) * 0.9,
             cs = Math.cos(ang),
@@ -837,7 +837,7 @@ function natSlopeLines() {
   const F = natSlopeLines,
     {e, t} = S;
   let h = 0;
-  for (let i = 0; i < e.length; i++) h = (h * 31 + e[i] * 3 + (t[i] < 3 ? 0 : 2) + 9) | 0;
+  for (let i = 0; i < e.length; i++) h = (h * 31 + e[i] * 3 + (t[i] < WATER ? 0 : 2) + 9) | 0;
   const key = h + ':' + W + 'x' + H;
   if (F.k === key) return F.v;
   if (paced(F, 300)) return F.v;
@@ -907,7 +907,7 @@ function natSlopeLines() {
         const nx = x + dx,
           ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        if (Math.abs(e[ny * W + nx] - e[i]) >= CLF && t[i] < 3 && t[ny * W + nx] < 3) {
+        if (Math.abs(e[ny * W + nx] - e[i]) >= CLF && t[i] < WATER && t[ny * W + nx] < WATER) {
           CD[i] = 0;
           cq.push(i);
           break;
@@ -935,13 +935,13 @@ function natSlopeLines() {
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      if (t[i] >= 3) continue;
+      if (t[i] >= WATER) continue;
       for (const [dx, dy] of D) {
         const nx = x + dx,
           ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const j = ny * W + nx;
-        if (t[j] >= 3 || e[j] - e[i] !== 1 - CLF) continue;
+        if (t[j] >= WATER || e[j] - e[i] !== 1 - CLF) continue;
         const L = (e[i] + e[j]) / 2;
         let m = masks.get(L);
         if (!m) {
@@ -985,7 +985,7 @@ function natSlopeLines() {
     for (let y = ay; y <= by; y++)
       for (let x = ax; x <= bx; x++) {
         const i = y * W + x;
-        sig = (Math.imul(sig, 31) + e[i] * 3 + (t[i] < 3 ? 0 : t[i] === 4 ? 1 : 2) + 9) | 0;
+        sig = (Math.imul(sig, 31) + e[i] * 3 + (t[i] < WATER ? 0 : t[i] === ROCK ? 1 : 2) + 9) | 0;
       }
     for (let y = ay; y <= by + 1; y++)
       for (let x = ax; x <= bx + 1; x++) sig = (Math.imul(sig, 31) + Math.round(MZT[y * CW_ + x] * 1000)) | 0;
@@ -1019,7 +1019,7 @@ function natSlopeLines() {
               ny = y + dy;
             if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
             const j = ny * W + nx;
-            if (t[j] < 3 && Math.abs(e[j] - L) <= 2 && (m0[j] || CD[j] > 0)) m[j] = 1;
+            if (t[j] < WATER && Math.abs(e[j] - L) <= 2 && (m0[j] || CD[j] > 0)) m[j] = 1;
           }
       } // never past a square touching a cliff, so ledges still end at cliff junctions
     let sb = Float32Array.from(m0);
@@ -1161,8 +1161,8 @@ function natSlopeLines() {
 }
 function setRough(i, v) {
   const o = S.r[i];
-  if (v === 3 && o !== 3 && S.t[i] < 3) S.e[i] = cl(S.e[i] - 1, -8, 24);
-  else if (o === 3 && v !== 3) S.e[i] = cl(S.e[i] + 1, -8, 24);
+  if (v === R_MUD && o !== R_MUD && S.t[i] < WATER) S.e[i] = cl(S.e[i] - 1, -8, 24);
+  else if (o === R_MUD && v !== R_MUD) S.e[i] = cl(S.e[i] + 1, -8, 24);
   S.r[i] = v;
 }
 

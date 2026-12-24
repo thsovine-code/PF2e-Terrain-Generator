@@ -9,11 +9,11 @@ function specks(c, z, ox, oy, x0, y0, x1, y1) {
     for (let x = x0; x < x1; x++) {
       const i = y * W + x,
         tt = t[i];
-      if (tt > 1 || S.f[i]) continue;
+      if (tt > DIRT || S.f[i]) continue;
       const T = TB(b[i]),
         X = ox + x * z,
         Y = oy + y * z;
-      if (tt === 0 && 'mowv'.includes(T.kind) && !T.snow) {
+      if (tt === GRASS && 'mowv'.includes(T.kind) && !T.snow) {
         const fv = vn(x * 0.5, y * 0.5, 555),
           ft = 0.8 - 0.3 * DTL;
         if (fv > ft) {
@@ -33,7 +33,7 @@ function specks(c, z, ox, oy, x0, y0, x1, y1) {
       for (const [dx, dy] of D) {
         const nx = x + dx,
           ny = y + dy;
-        if (nx >= 0 && ny >= 0 && nx < W && ny < H && t[ny * W + nx] === 2) {
+        if (nx >= 0 && ny >= 0 && nx < W && ny < H && t[ny * W + nx] === STONE) {
           st = true;
           break;
         }
@@ -88,7 +88,7 @@ function cliffSegs(x0, y0, x1, y1) {
         if (d > -CLF) continue;
         const BN = cl(Math.floor((e[i] / mxE) * 4), 0, 3),
           T = d <= -6 ? 2 : d <= -4 ? 1 : 0,
-          F = t[i] === 3 && e[i] > 0 ? 1 : t[j] === 3 && e[j] < 0 ? 2 : 0;
+          F = t[i] === WATER && e[i] > 0 ? 1 : t[j] === WATER && e[j] < 0 ? 2 : 0;
         sg.push(
           dx
             ? [x + (dx > 0), y, x + (dx > 0), y + 1, dx, 0, T, F, 0, BN, -d]
@@ -622,7 +622,7 @@ function drawWeather(c, z, ox, oy, x0, y0, x1, y1) {
 // GM overlay: difficult terrain hatching, heights or contours, and cliff height tags.
 function drawDifficult(c, z, ox, oy, x0, y0, x1, y1) {
   const r = S.r,
-    df = (x, y) => x >= 0 && y >= 0 && x < W && y < H && r[y * W + x] >= 1 && r[y * W + x] <= 11,
+    df = (x, y) => x >= 0 && y >= 0 && x < W && y < H && r[y * W + x] >= R_ROCKS && r[y * W + x] <= R_CROP,
     hp = new Path2D(),
     bp = new Path2D();
   let any = false;
@@ -720,11 +720,11 @@ function drawMap(c, z, ox, oy, x0, y0, x1, y1, G) {
   for (let y = y0; y < y1; y++)
     for (let x = x0; x < x1; x++) {
       const tt = t[y * W + x];
-      if (tt < 4) continue;
+      if (tt < ROCK) continue;
       const px = ox + x * z,
         py = oy + y * z;
       // rock wall hatching, kept inside the wall's curved outline; the outline itself and the darkening at its foot are painted in the ground pass (wallF)
-      if (tt === 4) {
+      if (tt === ROCK) {
         const In = (a, b) => wallPx(x + a, y + b);
         c.strokeStyle = 'rgba(255,255,255,.1)';
         c.lineWidth = Math.max(1, z * 0.035);
@@ -754,7 +754,7 @@ function drawMap(c, z, ox, oy, x0, y0, x1, y1, G) {
         c.stroke();
         continue;
       }
-      if (tt === 5) continue; // chasm edges (lit rim and ink) follow their curved outline in the ground pass
+      if (tt === CHASM) continue; // chasm edges (lit rim and ink) follow their curved outline in the ground pass
       for (const [dx, dy] of D) {
         const nx = x + dx,
           ny = y + dy;
@@ -790,7 +790,7 @@ function drawMap(c, z, ox, oy, x0, y0, x1, y1, G) {
   c.lineCap = 'round';
   for (let y = y0; y < y1; y++)
     for (let x = x0; x < x1; x++) {
-      if (t[y * W + x] !== 3) continue;
+      if (t[y * W + x] !== WATER) continue;
       const px = ox + x * z,
         py = oy + y * z,
         T = TB(S.b[y * W + x]);

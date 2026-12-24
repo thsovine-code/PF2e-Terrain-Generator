@@ -270,7 +270,7 @@ function coverGeo(LX, LY) {
     TH_ = Math.ceil(H / TS);
   for (let i = 0; i < W * H; i++) {
     const v = r[i];
-    if (v < 1 || v > 11 || v === 4) continue;
+    if (v < R_ROCKS || v > R_CROP || v === R_BUSH) continue;
     const T = TB(b[i]),
       k = v + '|' + T.k;
     let g = groups.get(k);
@@ -297,7 +297,7 @@ function coverGeo(LX, LY) {
     g.tiles = new Map();
     // outline: contour of a smoothed, slightly noisy mask, so patches follow the squares but have natural edges
     // planted fields (crops) keep nearly straight edges along their plots
-    const wf = g.v === 11 ? 0.12 : 1,
+    const wf = g.v === R_CROP ? 0.12 : 1,
       f = new Float32Array(GW * GH),
       mk = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? m[y * W + x] : 0);
     let bx0 = 1e9,
@@ -348,7 +348,7 @@ function coverGeo(LX, LY) {
     }
     g.out = out;
     g.bb = [bx0 - 1, by0 - 1, bx1 + 1, by1 + 1];
-    if (g.v === 3) mudPools(g, m, mk, bx0, by0, bx1, by1);
+    if (g.v === R_MUD) mudPools(g, m, mk, bx0, by0, bx1, by1);
     // detail per square; tufts, stones and stems may spill past their square but only inside the curved outline, thinning
     // toward it, so a patch's detail follows its organic edge rather than the grid
     const fAt = (X, Y) => f[cl(Math.round(Y * SB), 0, GH - 1) * GW + cl(Math.round(X * SB), 0, GW - 1)],
@@ -358,7 +358,7 @@ function coverGeo(LX, LY) {
         y = (i / W) | 0,
         o = tileOf(g, x, y),
         hs = k => hash(x, y, k);
-      if (g.v === 1) {
+      if (g.v === R_ROCKS) {
         // loose rocks, drawn like the cliff rocks: contact shadow, stone, ink outline, light-side highlight
         const n = 4 + Math.floor(hs(1500) * 3);
         for (let k = 0; k < n; k++) {
@@ -389,7 +389,7 @@ function coverGeo(LX, LY) {
           P_(o, 'gv').moveTo(X + R, Y);
           P_(o, 'gv').arc(X, Y, R, 0, 7);
         }
-      } else if (g.v === 2) {
+      } else if (g.v === R_GRASS) {
         // tall grass: tufts whose blades fan out from a dark heart, a little bent the same way like wind
         const n = 5 + Math.floor(hs(1600) * 3),
           wa = -0.6;
@@ -415,7 +415,7 @@ function coverGeo(LX, LY) {
             pth.quadraticCurveTo(mx, my, ex, ey);
           }
         }
-      } else if (g.v === 3) {
+      } else if (g.v === R_MUD) {
         // mud: a few dimples (the puddles are built for the whole patch by mudPools)
         for (let k = 0; k < 3; k++) {
           const X = x + 0.1 + 0.8 * hs(1760 + k),
@@ -424,7 +424,7 @@ function coverGeo(LX, LY) {
           P_(o, 'dm').moveTo(X + R, Y);
           P_(o, 'dm').ellipse(X, Y, R, R * 0.6, hs(1790 + k) * 3, 0, 7);
         }
-      } else if (g.v === 5) {
+      } else if (g.v === R_THORN) {
         // brambles: looping thorny stems, a few leaves and berries
         for (let k = 0; k < 3; k++) {
           let X = x + hs(1800 + k),
@@ -478,7 +478,7 @@ function coverGeo(LX, LY) {
               P_(o, 'bb').arc(bx, by, 0.022, 0, 7);
             }
           }
-      } else if (g.v === 6) {
+      } else if (g.v === R_ICE) {
         // ice: forking cracks and glints
         for (let k = 0; k < 2; k++) {
           let X = x + hs(1900 + k),
@@ -507,7 +507,7 @@ function coverGeo(LX, LY) {
             P_(o, 'ig').moveTo(X - L, Y + L * 0.35);
             P_(o, 'ig').lineTo(X + L, Y - L * 0.35);
           }
-      } else if (g.v === 7) {
+      } else if (g.v === R_REEDS) {
         // reeds: clumps of straight blades fanning from a dark heart, some tipped with brown cattail heads
         const n = 4 + Math.floor(hs(2500) * 3);
         for (let k = 0; k < n; k++) {
@@ -535,7 +535,7 @@ function coverGeo(LX, LY) {
             }
           }
         }
-      } else if (g.v === 8) {
+      } else if (g.v === R_RUBBLE) {
         // rubble: broken masonry blocks (some chipped, the big ones with a mortar joint) and stone chips, lit like the loose rocks
         const n = 3 + Math.floor(hs(2600) * 3);
         for (let k = 0; k < n; k++) {
@@ -617,7 +617,7 @@ function coverGeo(LX, LY) {
           P_(o, 'uc').moveTo(X + R, Y);
           P_(o, 'uc').arc(X, Y, R, 0, 7);
         }
-      } else if (g.v === 9) {
+      } else if (g.v === R_SNOW) {
         // snowdrifts: soft mounds lying across the wind, a bright crest toward the sun and blue shade behind
         const n = 2 + Math.floor(hs(2750) * 2);
         for (let k = 0; k < n; k++) {
@@ -643,7 +643,7 @@ function coverGeo(LX, LY) {
             P_(o, 'dg').moveTo(X + R, Y);
             P_(o, 'dg').arc(X, Y, R, 0, 7);
           }
-      } else if (g.v === 11) {
+      } else if (g.v === R_CROP) {
         // crops: four rows of grain per square along the field's longer side, a furrow between rows, heads along each row
         const run = (dx, dy) => {
             let n = 0,
@@ -684,7 +684,7 @@ function coverGeo(LX, LY) {
             hp.lineTo(X + ca * L * 0.6, Y + sa * L * 0.6);
           }
         }
-      } else if (g.v === 10) {
+      } else if (g.v === R_SAND) {
         // loose sand: soft wind ripples at one angle, lit on the sunward side, and a few pebbles
         const wa = 0.5,
           ca = Math.cos(wa),
@@ -769,7 +769,7 @@ function drawCover(c, z, ox, oy, x0, y0, x1, y1) {
           c.lineWidth = LWn(z) * w * iz;
           c.stroke(g.out);
         };
-      if (v === 3) {
+      if (v === R_MUD) {
         c.fillStyle = K.mud[1];
         c.globalAlpha = 0.85;
         c.lineWidth = 0.12;
@@ -839,7 +839,7 @@ function drawCover(c, z, ox, oy, x0, y0, x1, y1) {
           c.lineWidth = LWn(z) * 1.2 * iz;
           c.stroke(g.pw);
         }
-      } else if (v === 11) {
+      } else if (v === R_CROP) {
         // crops: green and growing in summer, ripe gold in autumn, pale stubble in winter
         const sn = seasonOf(T),
           fld = sn === 'w' ? '#bcae86' : sn === 'f' ? '#c9a046' : '#9ea544',
@@ -873,7 +873,7 @@ function drawCover(c, z, ox, oy, x0, y0, x1, y1) {
         c.restore();
         c.globalAlpha = 0.35 + 0.3 * ink;
         rim(1);
-      } else if (v === 6) {
+      } else if (v === R_ICE) {
         c.globalAlpha = 0.75;
         c.fillStyle = K.ice[0];
         c.fill(g.out, 'evenodd');
@@ -889,7 +889,7 @@ function drawCover(c, z, ox, oy, x0, y0, x1, y1) {
         c.strokeStyle = '#ffffff';
         c.lineWidth = LWn(z) * 1.6 * iz;
         each(A, 'ig', P => c.stroke(P));
-      } else if (v === 1) {
+      } else if (v === R_ROCKS) {
         c.globalAlpha = 0.16;
         c.fillStyle = mixH((PC[T.kind] || PC.m).rk[0], '#000000', 0.1);
         c.fill(g.out, 'evenodd');
@@ -916,7 +916,7 @@ function drawCover(c, z, ox, oy, x0, y0, x1, y1) {
           c.fillStyle = '#f4f8fb';
           each(A, 'rh', P => c.fill(P));
         }
-      } else if (v === 2) {
+      } else if (v === R_GRASS) {
         c.globalAlpha = T.snow ? 0.22 : 0.38;
         c.fillStyle = T.snow ? K.g[1] : K.g[0];
         c.fill(g.out, 'evenodd');
@@ -937,7 +937,7 @@ function drawCover(c, z, ox, oy, x0, y0, x1, y1) {
         c.strokeStyle = K.g[2];
         c.lineWidth = Math.max(1, z * 0.03) * iz;
         each(A, 'gl', P => c.stroke(P));
-      } else if (v === 5) {
+      } else if (v === R_THORN) {
         c.globalAlpha = T.snow ? 0.1 : 0.3;
         c.fillStyle = mixH(K.lf, '#2a2010', 0.4);
         c.fill(g.out, 'evenodd');
@@ -965,7 +965,7 @@ function drawCover(c, z, ox, oy, x0, y0, x1, y1) {
           c.fillStyle = 'rgba(255,255,255,.9)';
           each(A, 'bl', P => c.fill(P));
         }
-      } else if (v === 7) {
+      } else if (v === R_REEDS) {
         // reeds: olive blades, darker toward the heart, brown cattail heads; frosted straw in winter
         const rd = T.snow ? '#9c8f6a' : mixX(K.g[0], '#2c4a1e', 0.35),
           rl = T.snow ? '#d8ceb0' : mixX(K.g[1], '#86a64a', 0.45);
@@ -991,7 +991,7 @@ function drawCover(c, z, ox, oy, x0, y0, x1, y1) {
         c.strokeStyle = th.ink;
         c.lineWidth = LWn(z) * 0.6 * iz;
         each(A, 'rh', P => c.stroke(P));
-      } else if (v === 8) {
+      } else if (v === R_RUBBLE) {
         // rubble: squared stone blocks with contact shadows, inked, a lit edge, mortar joints and chips
         const st = mixX(T.t[2], '#b8b2a4', 0.25),
           dk = mixX(st, '#000000', 0.22);
@@ -1028,7 +1028,7 @@ function drawCover(c, z, ox, oy, x0, y0, x1, y1) {
             c.stroke(P);
           });
         }
-      } else if (v === 9) {
+      } else if (v === R_SNOW) {
         // snowdrifts: white ground, blue shade behind each mound, a bright crest, glints
         c.globalAlpha = 0.82;
         c.fillStyle = '#eef4f9';
@@ -1059,7 +1059,7 @@ function drawCover(c, z, ox, oy, x0, y0, x1, y1) {
         c.fillStyle = '#ffffff';
         each(A, 'dg', P => c.fill(P));
         c.restore();
-      } else if (v === 10) {
+      } else if (v === R_SAND) {
         // loose sand: pale sand, ripples shaded on the lee and lit on the sunward side, pebbles
         const sd0 = T.kind === 'd' ? T.t[0] : mixX('#dcc392', T.t[1], 0.25),
           sdk = mixX(sd0, '#5a4028', 0.35);

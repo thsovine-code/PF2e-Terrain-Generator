@@ -17,14 +17,14 @@ SCF.pass = (RG, sd, am) => {
     K = Z.K,
     snow = (i, lv) => {
       if (lv >= 2) {
-        S.b[i] = 5;
-        S.g[i] |= 1024;
+        S.b[i] = B_SNOW;
+        S.g[i] |= G_BIOME;
       }
     },
     ice = (i, h) => {
       e[i] = h;
-      t[i] = 0;
-      S.r[i] = 6;
+      t[i] = GRASS;
+      S.r[i] = R_ICE;
       K.push(i);
     };
   const u0 = (r() - 0.5) * U * 0.36,
@@ -62,7 +62,7 @@ SCF.pass = (RG, sd, am) => {
       e[i] = cl(b + lv * fs, -8, 24);
       S.r[i] = 0;
       const p = Z.pn(x, y, 0.13, 7);
-      t[i] = lv >= 3 ? (p > 0.42 ? 2 : p < 0.14 ? 1 : 0) : p > 0.84 ? 1 : p < 0.16 && lv ? 2 : 0;
+      t[i] = lv >= 3 ? (p > 0.42 ? STONE : p < 0.14 ? DIRT : GRASS) : p > 0.84 ? DIRT : p < 0.16 && lv ? STONE : GRASS;
       snow(i, lv);
     });
     return F;
@@ -158,9 +158,9 @@ SCF.pass = (RG, sd, am) => {
         14,
         i => {
           if (lake[i]) {
-            t[i] = 3;
+            t[i] = WATER;
             S.r[i] = 0;
-            S.g[i] |= 32;
+            S.g[i] |= G_LAKE;
           }
         },
         0.4
@@ -185,8 +185,8 @@ SCF.pass = (RG, sd, am) => {
           u = p[0] + Math.cos(a) * o + (lk() - 0.5) * 0.8,
           v = p[1] + Math.sin(a) * o + (lk() - 0.5) * 0.8,
           i = Z.iu(u, v);
-        if (i < 0 || !lake[i] || t[i] === 3) continue;
-        S.r[i] = 9;
+        if (i < 0 || !lake[i] || t[i] === WATER) continue;
+        S.r[i] = R_SNOW;
         if (q % 2 === 0) Z.put(lk, u, v, {t: 'r', s: 1.05 + 0.5 * lk()});
       }
     }
@@ -286,13 +286,13 @@ SCF.pass = (RG, sd, am) => {
       const p = l.pt(s0 + a * (R1 - 2.2), a * sg * 2.6);
       Z.rocks(cr, p[0], p[1], 3 + ((cr() * 2) | 0), 2.4, 1.25);
       Z.blob(p[0] + a * 1.6, p[1], 3.4 * k + 0.6, 1.5, cr() * 3, 15, i => {
-        if (t[i] < 3 && !(S.c[i] & 48) && !S.f[i]) S.r[i] = 9;
+        if (t[i] < WATER && !(S.c[i] & C_PATH) && !S.f[i]) S.r[i] = R_SNOW;
       });
     }
     {
       const p = l.pt(s0 + (cr() < 0.5 ? -1 : 1) * (R1 + 3.4 * k), sg * 3.6);
       Z.blob(p[0], p[1], 3.2 * k + 0.8, 2.1 * k + 0.6, cr() * 3, 16, (i, d) => {
-        if (!(S.c[i] & 48) && !S.f[i]) ice(i, e[i]);
+        if (!(S.c[i] & C_PATH) && !S.f[i]) ice(i, e[i]);
       });
     }
     // the lee side: one shoulder of the slope lies under deep snow, off the road
@@ -307,7 +307,7 @@ SCF.pass = (RG, sd, am) => {
         cr() * 0.8 - 0.4,
         17,
         i => {
-          if (t[i] < 3 && !(S.c[i] & 48) && !S.f[i] && S.r[i] !== 6) S.r[i] = 9;
+          if (t[i] < WATER && !(S.c[i] & C_PATH) && !S.f[i] && S.r[i] !== R_ICE) S.r[i] = R_SNOW;
         },
         0.4
       );
@@ -342,17 +342,17 @@ SCF.pass = (RG, sd, am) => {
       if (Math.abs(ds) < w) {
         if (vn(u * 0.16, 5, sd + 24) > 0.42) ice(i, -4);
         else {
-          t[i] = 3;
+          t[i] = WATER;
           e[i] = -4;
-          S.g[i] |= 32;
+          S.g[i] |= G_LAKE;
         }
       } else if (Math.abs(ds) < w + 1.5 + 1.4 * vn(x * 0.2, y * 0.2, sd + 25)) {
         e[i] = -3;
-        t[i] = p > 0.5 ? 1 : 2;
-        S.r[i] = p > 0.62 ? 1 : 0;
+        t[i] = p > 0.5 ? DIRT : STONE;
+        S.r[i] = p > 0.62 ? R_ROCKS : 0;
       } else {
         e[i] = cl(b + H_(lv), -8, 24);
-        t[i] = lv > n ? (p > 0.45 ? 2 : 0) : lv >= 2 ? (p > 0.6 ? 2 : 0) : p > 0.84 ? 1 : 0;
+        t[i] = lv > n ? (p > 0.45 ? STONE : GRASS) : lv >= 2 ? (p > 0.6 ? STONE : GRASS) : p > 0.84 ? DIRT : GRASS;
         snow(i, lv);
       }
     });
@@ -483,8 +483,8 @@ SCF.pass = (RG, sd, am) => {
         if (h === 1) {
           e[i] = 1;
           S.b[i] = 0;
-          S.g[i] &= ~1024;
-          if (t[i] === 2) t[i] = 0;
+          S.g[i] &= ~G_BIOME;
+          if (t[i] === STONE) t[i] = GRASS;
         } else if (e[i] < fs) e[i] = cl(1 + fs, -8, 24);
       }
     });
@@ -521,7 +521,7 @@ SCF.pass = (RG, sd, am) => {
         r() * 0.6 - 0.3,
         18,
         i => {
-          if (t[i] < 3 && !(S.c[i] & 48) && !S.f[i] && Math.abs(e[i] - 1) < 3) S.r[i] = 9;
+          if (t[i] < WATER && !(S.c[i] & C_PATH) && !S.f[i] && Math.abs(e[i] - 1) < 3) S.r[i] = R_SNOW;
         },
         0.4
       );
@@ -580,7 +580,7 @@ SCF.ambush = (RG, sd, am) => {
     for (let j = 0; j < 3 + am; j++) {
       const q = at((b() - 0.5) * 6, (b() < 0.5 ? -1 : 1) * (1.6 + b() * 1.2)),
         i = Z.iu(...q);
-      if (i < 0 || t[i] >= 3 || S.f[i] || !sFree(...Z.P(...q), 0.45)) continue;
+      if (i < 0 || t[i] >= WATER || S.f[i] || !sFree(...Z.P(...q), 0.45)) continue;
       Z.put(b, q[0], q[1], {t: b() < 0.55 ? 'X' : 'B', s: 0.8 + 0.2 * b(), a: b() * 6.283});
     }
   };
@@ -628,7 +628,7 @@ SCF.ambush = (RG, sd, am) => {
       let h = base(x, y);
       if (dv > 0) h += g === hi ? (dv > lip2(s) ? 2 : 1) * fs : Math.round(Math.max(3, Math.min(fs, 8)) * lw(s));
       e[i] = cl(h, -8, 24);
-      t[i] = 0;
+      t[i] = GRASS;
       S.r[i] = 0;
     });
     const pts = [];
@@ -708,7 +708,7 @@ SCF.ambush = (RG, sd, am) => {
         if (q2 < 1 && nt > 1) h += 2 * fs;
         else if (q < 1) h += fs;
       }
-      t[i] = 0;
+      t[i] = GRASS;
       S.r[i] = 0;
       // a second rise on the far side of the road before the turn: the other jaw of the trap
       const o = -F.d[i],
@@ -722,7 +722,7 @@ SCF.ambush = (RG, sd, am) => {
         h += Math.min(fs, 8);
       const wd_ = 0.8 + 0.7 * vn(G.s[i] * 0.1, 2, sd + 12);
       if (ds < wd_) {
-        t[i] = 3;
+        t[i] = WATER;
         h = -1;
       } else if (ds < wd_ + 3) h = Math.min(h, Math.round(ds - wd_));
       e[i] = cl(h, -8, 24);
@@ -812,13 +812,13 @@ SCF.ambush = (RG, sd, am) => {
         d = Math.abs(F.d[i]),
         w = wf(s),
         lo = Math.max(sm(6, 3, Math.abs(s - fs1)), sm(0.56, 0.7, vn(s * 0.055, 8, sd + 15)));
-      t[i] = 0;
+      t[i] = GRASS;
       S.r[i] = 0;
       let h = base(x, y, 1.4) + 2;
       if (d < w) {
-        t[i] = 3;
+        t[i] = WATER;
         h = 2 - dp - (d < w - 1 ? 1 : 0);
-        S.g[i] |= 4;
+        S.g[i] |= G_RAVINE;
       } else {
         const bk = w + 0.9 + 1.3 * vn(s * 0.15, F.d[i] < 0 ? 1 : 2, sd + 16);
         h =
@@ -838,7 +838,7 @@ SCF.ambush = (RG, sd, am) => {
       r() * 1.2 - 0.6,
       17,
       (i, d) => {
-        if (t[i] < 3 && Math.abs(l.q(...Z.loc((i % W) + 0.5, ((i / W) | 0) + 0.5))[1]) > 2.6)
+        if (t[i] < WATER && Math.abs(l.q(...Z.loc((i % W) + 0.5, ((i / W) | 0) + 0.5))[1]) > 2.6)
           e[i] = cl(2 + fs + (d < 0.5 && nt > 1 ? Math.min(fs, 4) : 0), -8, 24);
       },
       0.45
@@ -951,7 +951,7 @@ SCF.ambush = (RG, sd, am) => {
       const s = F.s[i],
         d = F.d[i] + 0.5 * n2(x, y, 0.3, 20);
       let h = base(x, y, 1.6);
-      t[i] = 0;
+      t[i] = GRASS;
       S.r[i] = 0;
       if (d > up(s)) h += rl + fs * (nt > 1 && d > up(s) + w2 + 1.6 * n2(x, y, 0.1, 21) ? 2 : 1);
       else if (d > -dn(s)) h = rl + Math.round(0.6 * n2(x, y, 0.1, 22) * 0);
@@ -959,7 +959,7 @@ SCF.ambush = (RG, sd, am) => {
       const ds = Math.abs(G.d[i]),
         ww = 1 + 0.6 * vn(G.s[i] * 0.1, 1, sd + 23);
       if (ds < ww) {
-        t[i] = 3;
+        t[i] = WATER;
         h = -1;
       } else if (ds < ww + 2.6) h = Math.min(h, Math.round(ds - ww));
       e[i] = cl(h, -8, 24);
@@ -1027,8 +1027,8 @@ SCF.cliff = (RG, sd, am) => {
     b = Z.R_('road'),
     B0 = kind === 'washed' ? Math.min(4, fs) : 2,
     rock = i => {
-      S.b[i] = 3;
-      S.g[i] |= 1024;
+      S.b[i] = B_MOUNTAIN;
+      S.g[i] |= G_BIOME;
     },
     u0 = (r() - 0.5) * U * 0.34,
     v0 = -V * (0.24 + 0.2 * r());
@@ -1039,32 +1039,32 @@ SCF.cliff = (RG, sd, am) => {
         d = F.d[i] + 0.55 * n2(x, y, 0.28, 5);
       S.r[i] = 0;
       if (d < 0) {
-        t[i] = 5;
+        t[i] = CHASM;
         e[i] = -6;
         return;
       }
       const q = d < lw(s) ? 0 : up(s, d, x, y);
       const h = floor ? floor(s) : B0;
       e[i] = cl(h + q * fs + (q ? Math.round(fbm(x / 12, y / 12, sd + 7) * 1.4 - 0.3) : 0), -8, 24);
-      t[i] = q && Z.pn(x, y, 0.16, 8) > 0.56 ? 2 : 0;
+      t[i] = q && Z.pn(x, y, 0.16, 8) > 0.56 ? STONE : GRASS;
       rock(i);
     });
   // a rail of posts along the drop, gone in places; a broken post at the first gap
   const rail = (ok, gaps) => {
       Z.each((i, u, v, x, y) => {
-        if (t[i] === 5 || S.f[i] || (Math.abs(e[i] - ok.h) > 1 && !(ok.f && ok.f(u, v)))) return;
+        if (t[i] === CHASM || S.f[i] || (Math.abs(e[i] - ok.h) > 1 && !(ok.f && ok.f(u, v)))) return;
         if (ok.f && !ok.f(u, v)) return;
         for (const [dx, dy] of D) {
           const j = Z.at(x + dx, y + dy);
-          if (j < 0 || t[j] !== 5 || S.f[j]) continue;
+          if (j < 0 || t[j] !== CHASM || S.f[j]) continue;
           if (gaps.some(g => Math.hypot(g[0] - u, g[1] - v) < g[2]) || hash(x * 3 + dx, y * 3 + dy, sd + 9) < 0.05)
             continue;
-          sEdge(x, y, dx, dy, 2 | 128);
+          sEdge(x, y, dx, dy, M_WOOD | W_FENCE);
         }
       });
       for (const g of gaps) {
         const p = Z.iu(g[0], g[1]);
-        if (p >= 0 && t[p] < 3) Z.put(b, g[0], g[1], {t: 'l', du: (b() - 0.5) * 1.2, dv: -0.8, s: 0.4});
+        if (p >= 0 && t[p] < WATER) Z.put(b, g[0], g[1], {t: 'l', du: (b() - 0.5) * 1.2, dv: -0.8, s: 0.4});
       }
     },
     gapsOf = (l, n, at, s1) =>
@@ -1087,11 +1087,11 @@ SCF.cliff = (RG, sd, am) => {
         const i = Z.iu(u + 0.5, v + 0.5);
         const fr = ax ? (sg > 0 ? v < bx[1] : v > bx[3]) : sg > 0 ? u < bx[0] : u > bx[2],
           ins = u >= bx[0] && u <= bx[2] && v >= bx[1] && v <= bx[3];
-        if (i >= 0 && t[i] < 3 && (ins || fr)) {
+        if (i >= 0 && t[i] < WATER && (ins || fr)) {
           e[i] = h;
-          t[i] = 1;
-          S.b[i] = 3;
-          S.g[i] |= 1024;
+          t[i] = DIRT;
+          S.b[i] = B_MOUNTAIN;
+          S.g[i] |= G_BIOME;
         }
       }
     const g = ax ? [0, -sg] : [-sg, 0],
@@ -1197,8 +1197,8 @@ SCF.cliff = (RG, sd, am) => {
         s > 6 * k &&
         d >= 0 &&
         d < lw(F.s[i]) - 1 &&
-        t[i] < 3 &&
-        !(S.c[i] & 32) &&
+        t[i] < WATER &&
+        !(S.c[i] & C_ROAD) &&
         d > 2.1 + 1.6 * vn(x * 0.2, y * 0.2, sd + 15)
       ) {
         e[i] = B0 + fs;
@@ -1274,7 +1274,7 @@ SCF.cliff = (RG, sd, am) => {
     // the stream comes down off the high ground in two falls and drops over the edge through the notch it has cut
     const hOf = s => (s < sl + 0.5 ? B0 - fs + 1 : s < s2 ? B0 + fs - 2 : B0 + Math.min(2, top) * fs - 2);
     Z.each((i, u, v, x, y) => {
-      if (t[i] === 5 && F.d[i] < -1) return;
+      if (t[i] === CHASM && F.d[i] < -1) return;
       const d = Math.abs(G.d[i]),
         s = G.s[i];
       if (s < 5.2 && F.d[i] < 0) return;
@@ -1283,29 +1283,29 @@ SCF.cliff = (RG, sd, am) => {
       if (s < sl) {
         if (d < w) {
           if (F.d[i] < 1.4) {
-            t[i] = 5;
+            t[i] = CHASM;
             e[i] = -6;
             return;
           }
           e[i] = Math.max(-5, B0 - fs);
           if (d < 0.8) {
-            t[i] = 3;
+            t[i] = WATER;
             S.r[i] = 0;
           } else {
-            t[i] = 2;
-            S.r[i] = 1;
+            t[i] = STONE;
+            S.r[i] = R_ROCKS;
           }
           rock(i);
         }
       } else if (d < w) {
-        t[i] = 3;
+        t[i] = WATER;
         e[i] = wl;
         S.r[i] = 0;
-        S.g[i] |= 4;
+        S.g[i] |= G_RAVINE;
       } else if (d < w + 1.4) {
         e[i] = Math.min(e[i], wl + 1);
-        t[i] = vn(x * 0.4, y * 0.4, sd + 18) > 0.5 ? 2 : 0;
-        S.r[i] = hash(i, 3, sd + 19) < 0.3 ? 1 : 0;
+        t[i] = vn(x * 0.4, y * 0.4, sd + 18) > 0.5 ? STONE : GRASS;
+        S.r[i] = hash(i, 3, sd + 19) < 0.3 ? R_ROCKS : 0;
       } else if (d < w + 4) e[i] = Math.min(e[i], wl + 1 + Math.round((d - w - 1.4) * 2));
     });
     // the road stops at the break on either hand: a few planks still reach out over it
@@ -1416,7 +1416,7 @@ SCF.cliff = (RG, sd, am) => {
     // inland the high ground slopes away behind the bluff, so it can be walked up from there
 
     Z.each((i, u, v) => {
-      if (e[i] <= B0 + 1 || t[i] === 5) return;
+      if (e[i] <= B0 + 1 || t[i] === CHASM) return;
       const d = F.d[i] - lw(F.s[i]) - w2 - 13 * k;
       if (d > 0) e[i] = Math.max(B0, Math.round(e[i] - Math.min(d * 0.7, e[i] - B0)));
     });
@@ -1517,21 +1517,21 @@ SCF.chasm = (RG, sd, am) => {
         d = F.d[i] + 0.8 * n2(x, y, 0.22, 3),
         q = Math.abs(d) - hw(s);
       if (q < 0) {
-        t[i] = 5;
+        t[i] = CHASM;
         e[i] = -6;
         S.r[i] = 0;
         return;
       }
-      if (t[i] === 5) return;
+      if (t[i] === CHASM) return;
       e[i] = Math.round(1 + (e[i] - 1) * sm(1, 7, q));
-      if (t[i] >= 3) t[i] = 0;
+      if (t[i] >= WATER) t[i] = GRASS;
       if (high) {
         const h = high(s, d < 0 ? -1 : 1, q, x, y);
         if (h > 0) e[i] = cl(e[i] + Math.round(h * fs), -8, 24);
       }
       if (q < 1.7 + n2(x, y, 0.3, 4)) {
-        if (hash(i, 3, sd + 5) < 0.6) t[i] = 2;
-        if (hash(i, 4, sd + 5) < 0.22) S.r[i] = 8;
+        if (hash(i, 3, sd + 5) < 0.6) t[i] = STONE;
+        if (hash(i, 4, sd + 5) < 0.22) S.r[i] = R_RUBBLE;
       }
     });
     return F;
@@ -1580,7 +1580,7 @@ SCF.chasm = (RG, sd, am) => {
         for (let b = -R; b <= R; b++) {
           if (a * a + b * b > R * R) continue;
           const i = Z.iu(u + a, v + b);
-          if (i < 0 || S.c[i] & 48 || S.f[i] || t[i] >= 3) n++;
+          if (i < 0 || S.c[i] & C_PATH || S.f[i] || t[i] >= WATER) n++;
         }
       return n;
     },
@@ -1606,7 +1606,7 @@ SCF.chasm = (RG, sd, am) => {
         a + (r() - 0.5) * 0.6,
         20,
         i => {
-          if (t[i] < 3 && !(S.c[i] & 48) && !S.f[i]) e[i] = cl(e[i] + fs, -8, 24);
+          if (t[i] < WATER && !(S.c[i] & C_PATH) && !S.f[i]) e[i] = cl(e[i] + fs, -8, 24);
         },
         0.4
       );
@@ -1687,7 +1687,7 @@ SCF.chasm = (RG, sd, am) => {
       0.7,
       21,
       i => {
-        if (t[i] < 3 && !(S.c[i] & 48) && !S.f[i]) e[i] = cl(e[i] + fs, -8, 24);
+        if (t[i] < WATER && !(S.c[i] & C_PATH) && !S.f[i]) e[i] = cl(e[i] + fs, -8, 24);
       },
       0.45
     );
@@ -1844,7 +1844,7 @@ SCF.chasm = (RG, sd, am) => {
       0.3,
       21,
       i => {
-        if (t[i] < 3 && !(S.c[i] & 48) && !S.f[i]) e[i] = cl(e[i] + fs, -8, 24);
+        if (t[i] < WATER && !(S.c[i] & C_PATH) && !S.f[i]) e[i] = cl(e[i] + fs, -8, 24);
       },
       0.45
     );
@@ -1899,8 +1899,8 @@ SCF.chasm = (RG, sd, am) => {
         r() * 3,
         22 + w,
         (i, q) => {
-          if (t[i] !== 5) return;
-          t[i] = q > 0.6 ? 2 : 0;
+          if (t[i] !== CHASM) return;
+          t[i] = q > 0.6 ? STONE : GRASS;
           e[i] = 1;
           S.r[i] = 0;
           K.push(i);
@@ -1918,7 +1918,7 @@ SCF.chasm = (RG, sd, am) => {
         let bx = c;
         for (let j = 0; j < 9; j++) {
           const i = Z.iu(...bx);
-          if (i >= 0 && t[i] === 5 && !S.f[i]) break;
+          if (i >= 0 && t[i] === CHASM && !S.f[i]) break;
           bx = [p[0] + f[0] * o * (m - 2 + j * 0.7), p[1] + f[1] * o * (m - 2 + j * 0.7)];
         }
         const B = Z.bridge(
@@ -1943,8 +1943,8 @@ SCF.chasm = (RG, sd, am) => {
           [1, 0]
         ].slice(0, 1 + (r() < 0.5 ? 1 : 0))) {
           const i = Z.iu(p[0] + x, p[1] + y);
-          if (i >= 0 && t[i] === 5 && !S.f[i]) {
-            t[i] = 2;
+          if (i >= 0 && t[i] === CHASM && !S.f[i]) {
+            t[i] = STONE;
             e[i] = -1;
             K.push(i);
           }
@@ -2022,8 +2022,8 @@ SCF.cove = (RG, sd, am) => {
     cu = (r() - 0.5) * U * 0.5,
     two = fs * 2 + 2 <= 22,
     sand = i => {
-      S.b[i] = 6;
-      S.g[i] |= 1024;
+      S.b[i] = B_DESERT;
+      S.g[i] |= G_BIOME;
       K.push(i);
     };
   // the sea, the beach (bw(s) wide), the cliffs behind it (up(s,d), 0 for the low ground, in steps), all from the line of the shore
@@ -2034,12 +2034,12 @@ SCF.cove = (RG, sd, am) => {
         w = bw(s);
       S.r[i] = 0;
       if (d < 0) {
-        t[i] = 3;
+        t[i] = WATER;
         e[i] = d > -2.5 ? -1 : d > -6 ? -2 : -3;
         return;
       }
       if (d < w) {
-        t[i] = 0;
+        t[i] = GRASS;
         e[i] = d < 1.4 ? 0 : 1;
         sand(i);
         return;
@@ -2047,7 +2047,7 @@ SCF.cove = (RG, sd, am) => {
       const q = up(s, d - w, x, y),
         n = Z.pn(x, y, 0.24, 4);
       e[i] = cl(Math.round(q * fs) + 1 + Math.round(fbm(x / 14, y / 14, sd + 5) * (q ? 1.6 : 1)), -8, 24);
-      t[i] = q && (n > 0.9 || (d < w + 1.2 && n > 0.6)) ? 2 : 0;
+      t[i] = q && (n > 0.9 || (d < w + 1.2 && n > 0.6)) ? STONE : GRASS;
     });
   // a cave in the foot of the cliff at s, w squares wide and n deep, with cargo in it. dv: which way it runs back
   const cave = (l, s, d, w, n, cargo) => {
@@ -2061,12 +2061,12 @@ SCF.cove = (RG, sd, am) => {
         for (let a = 0; a < wj; a++) {
           const o = a - (wj - 1) / 2,
             i = Z.iu(p[0] + f[0] * j + f[1] * o, p[1] + f[1] * j + f[0] * o);
-          if (i < 0 || t[i] === 3 || S.f[i]) continue;
+          if (i < 0 || t[i] === WATER || S.f[i]) continue;
           e[i] = 1;
-          t[i] = 2;
+          t[i] = STONE;
           S.r[i] = 0;
           S.b[i] = 0;
-          S.g[i] &= ~1024;
+          S.g[i] &= ~G_BIOME;
           K.push(i);
           if (j > 0) c.push([p[0] + f[0] * j + f[1] * o, p[1] + f[1] * j + f[0] * o]);
         }
@@ -2085,7 +2085,7 @@ SCF.cove = (RG, sd, am) => {
         const x = p[0] + (b() - 0.5) * 7,
           y = p[1] + (b() - 0.5) * 6,
           i = Z.iu(x, y);
-        if (i >= 0 && t[i] < 3 && !S.f[i] && sFree(...Z.P(x, y), 0.5)) {
+        if (i >= 0 && t[i] < WATER && !S.f[i] && sFree(...Z.P(x, y), 0.5)) {
           if (b() < 0.5) Z.put(b, x, y, {t: 'X', s: 0.75, a: b() * 6});
           else Z.put(b, x, y, {t: 'l', du: (b() - 0.5) * 3, dv: (b() - 0.5) * 3, s: 0.6});
         }
@@ -2117,15 +2117,16 @@ SCF.cove = (RG, sd, am) => {
       for (let j = 0; j < n; j++) {
         const p = l.pt(s + (b() + b() - 1) * sp, -0.6 - 4.5 * b() * b()),
           i = Z.iu(...p);
-        if (i >= 0 && t[i] === 3 && !S.f[i] && sFree(...Z.P(...p), 0.5)) Z.put(b, ...p, {t: 'r', s: 0.7 + 0.75 * b()});
+        if (i >= 0 && t[i] === WATER && !S.f[i] && sFree(...Z.P(...p), 0.5))
+          Z.put(b, ...p, {t: 'r', s: 0.7 + 0.75 * b()});
       }
     },
     pools = (l, s, n, sp) => {
       for (let j = 0; j < n; j++) {
         const p = l.pt(s + (b() - 0.5) * sp, 1.4 + 1.8 * b()),
           i = Z.iu(...p);
-        if (i >= 0 && t[i] === 0 && S.b[i] === 6) {
-          t[i] = 3;
+        if (i >= 0 && t[i] === GRASS && S.b[i] === B_DESERT) {
+          t[i] = WATER;
           e[i] = -1;
           for (const g of [
             [1.1, 0.3],
@@ -2251,18 +2252,18 @@ SCF.cove = (RG, sd, am) => {
     for (let o = -14; o <= 14; o++)
       for (const z of [0, 1]) {
         const i = Z.iu(cu + o + 0.5, va + z);
-        if (i < 0 || t[i] === 3 || S.f[i] || F.d[i] > w * 0.95) continue;
+        if (i < 0 || t[i] === WATER || S.f[i] || F.d[i] > w * 0.95) continue;
         if (Math.abs(o) < 2) {
-          t[i] = 2;
+          t[i] = STONE;
           K.push(i);
           arch = 1;
           continue;
         }
-        t[i] = 3;
+        t[i] = WATER;
         e[i] = -1;
         S.r[i] = 0;
         S.b[i] = 0;
-        S.g[i] &= ~1024;
+        S.g[i] &= ~G_BIOME;
       }
     // camp and cave in one cove, the wreck in the other; a path up from each and one over the headland between them
     const s1 = g > 0 ? sa : sc,
@@ -2334,22 +2335,22 @@ SCF.cove = (RG, sd, am) => {
     // the cliffs open where the stream has cut its little valley down to the sea
     lay(F, bw, (s, d, x, y) => (two && d > w2 + 3 * n2(s, 2, 0.08, 8) ? 2 : 1));
     Z.each((i, u, v, x, y) => {
-      if (t[i] === 3) return;
+      if (t[i] === WATER) return;
       const s = G.s[i],
         q = Math.abs(G.d[i]),
         w = 0.9 + 0.5 * vn(s * 0.13, 2, sd + 10),
         lv = vw(s);
       if (q < w && s > 1) {
-        t[i] = 3;
+        t[i] = WATER;
         e[i] = -1;
         S.r[i] = 0;
         S.b[i] = 0;
-        S.g[i] &= ~1024;
+        S.g[i] &= ~G_BIOME;
       } else if (q < lv + w) {
         const h = q < w + 1.6 ? 1 : 2;
         if (F.d[i] > bw(F.s[i])) {
           e[i] = Math.min(e[i], h);
-          t[i] = 0;
+          t[i] = GRASS;
         }
       } else if (two && q < lv + w + 3.4 + 2 * n2(x, y, 0.15, 11)) e[i] = Math.min(e[i], fs + 1);
     });
@@ -2358,7 +2359,7 @@ SCF.cove = (RG, sd, am) => {
       br = [(9.5 + 3 * r()) * k, (2.6 + 0.7 * r()) * k + 0.5],
       an = (r() - 0.5) * 0.35;
     Z.blob(bc[0], bc[1], br[0] * 1.35, br[1] * 1.9, an, 12, i => {
-      if (t[i] === 3) e[i] = -1;
+      if (t[i] === WATER) e[i] = -1;
     });
     Z.blob(
       bc[0],
@@ -2368,7 +2369,7 @@ SCF.cove = (RG, sd, am) => {
       an,
       12,
       (i, q) => {
-        t[i] = 0;
+        t[i] = GRASS;
         e[i] = q < 0.5 ? 1 : 0;
         S.r[i] = 0;
         sand(i);
@@ -2381,12 +2382,12 @@ SCF.cove = (RG, sd, am) => {
         c = l.pt(s, 1.5),
         q = Z.line([a, [(a[0] + c[0]) / 2 + g * 2, (a[1] + c[1]) / 2], c], 6);
       Z.each((i, u, v, x, y) => {
-        if (t[i] !== 3) return;
+        if (t[i] !== WATER) return;
         const [z, d] = q.q(u, v);
         if (z > 0.2 && z < q.len - 0.2 && Math.abs(d) < 1.1 + 0.9 * vn(z * 0.3, 3, sd + 13)) {
-          t[i] = 0;
+          t[i] = GRASS;
           e[i] = -1;
-          S.r[i] = 10;
+          S.r[i] = R_SAND;
           sand(i);
         }
       });
@@ -2397,14 +2398,14 @@ SCF.cove = (RG, sd, am) => {
       for (let d = -1.4; d > -(8 * k + 1); d -= 2) {
         const p = l.pt(s + (b() - 0.5) * 1.2, d),
           i = Z.iu(...p);
-        if (i >= 0 && t[i] === 3) {
-          t[i] = 2;
+        if (i >= 0 && t[i] === WATER) {
+          t[i] = STONE;
           e[i] = 0;
           K.push(i);
           if (b() < 0.5) {
             const h = Z.iu(p[0] + 1, p[1]);
-            if (h >= 0 && t[h] === 3) {
-              t[h] = 2;
+            if (h >= 0 && t[h] === WATER) {
+              t[h] = STONE;
               e[h] = 0;
               K.push(h);
             }
@@ -2494,13 +2495,13 @@ SCF.cove = (RG, sd, am) => {
       for (let j = -1; j < 11 * k + 2; j++)
         for (const o of [0, 1]) {
           const i = Z.iu(p[0] + f[0] * j + Math.abs(f[1]) * o, p[1] + f[1] * j + Math.abs(f[0]) * o);
-          if (i >= 0 && (t[i] === 3 || j < 1) && !S.f[i] && e[i] < 2) {
+          if (i >= 0 && (t[i] === WATER || j < 1) && !S.f[i] && e[i] < 2) {
             e[i] = 1;
-            t[i] = 1;
-            S.f[i] = 1;
+            t[i] = DIRT;
+            S.f[i] = F_WOOD;
             S.r[i] = 0;
             S.b[i] = 0;
-            S.g[i] &= ~1024;
+            S.g[i] &= ~G_BIOME;
             K.push(i);
             on.push([p[0] + f[0] * j, p[1] + f[1] * j]);
           }

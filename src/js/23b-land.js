@@ -49,7 +49,16 @@ function covMask() {
     const x = i % W,
       y = (i / W) | 0,
       c = r[i];
-    if (c === 2 || c === 4 || c === 7 || c === 11 || t[i] === 4 || S.hw[i] || S.vw[y * (W + 1) + x]) s[i] = 1;
+    if (
+      c === R_GRASS ||
+      c === R_BUSH ||
+      c === R_REEDS ||
+      c === R_CROP ||
+      t[i] === ROCK ||
+      S.hw[i] ||
+      S.vw[y * (W + 1) + x]
+    )
+      s[i] = 1;
     else
       for (const [dx, dy] of D) {
         const X = x + dx,
@@ -120,10 +129,10 @@ function moreWater(RG, sd, F, o) {
     lip = new Uint8Array(N);
   for (let i = 0; i < N; i++) {
     const x = i % W;
-    if (S.c[i] & 48 || S.f[i]) road[i] = 1;
-    if (t[i] === 3) wet[i] = 1;
+    if (S.c[i] & C_PATH || S.f[i]) road[i] = 1;
+    if (t[i] === WATER) wet[i] = 1;
     if (
-      t[i] >= 4 ||
+      t[i] >= ROCK ||
       S.hw[i] ||
       S.vw[i + ((i / W) | 0)] ||
       (x < W - 1 && Math.abs(e[i + 1] - e[i]) >= CLF) ||
@@ -135,7 +144,7 @@ function moreWater(RG, sd, F, o) {
     const lim = (1 - w) * 90,
       seen = new Uint8Array(N);
     for (let i = 0; i < N; i++) {
-      if (seen[i] || t[i] !== 3) continue;
+      if (seen[i] || t[i] !== WATER) continue;
       const q = [i];
       seen[i] = 1;
       let keep = false,
@@ -159,19 +168,19 @@ function moreWater(RG, sd, F, o) {
             Y = y + dy,
             m = Y * W + X;
           if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-          if (t[m] === 3) {
+          if (t[m] === WATER) {
             if (!seen[m]) {
               seen[m] = 1;
               q.push(m);
             }
-          } else if (t[m] < 3) lo = Math.min(lo, e[m]);
+          } else if (t[m] < WATER) lo = Math.min(lo, e[m]);
         }
       }
       if (keep || q.length > lim || lo > 90) continue;
       for (const j of q) {
-        t[j] = 1;
+        t[j] = DIRT;
         e[j] = lo;
-        S.r[j] = vn((j % W) * 0.3, ((j / W) | 0) * 0.3, sd + 797) > 0.45 ? 3 : 0;
+        S.r[j] = vn((j % W) * 0.3, ((j / W) | 0) * 0.3, sd + 797) > 0.45 ? R_MUD : 0;
       }
       PR = PR.filter(p => !(p.t === 'A' && q.includes((p.y | 0) * W + (p.x | 0))));
     }
@@ -197,7 +206,7 @@ function moreWater(RG, sd, F, o) {
         i = (y | 0) * W + (x | 0);
       if (
         !inReg(x | 0, y | 0) ||
-        t[i] >= 3 ||
+        t[i] >= WATER ||
         km[i] ||
         S.l[i] ||
         (L.no && L.no[i]) ||
@@ -223,7 +232,7 @@ function moreWater(RG, sd, F, o) {
           X = x + 0.5 - cx,
           Y = y + 0.5 - cy,
           d = Math.hypot((X * ca + Y * sa) / R, (-X * sa + Y * ca) / rv) + (vn(x * 0.3, y * 0.3, sd + 798) - 0.5) * 0.6;
-        if (d < 1.55 && t[i] < 3 && !S.f[i] && !S.l[i] && !km[i]) {
+        if (d < 1.55 && t[i] < WATER && !S.f[i] && !S.l[i] && !km[i]) {
           C.push([i, d]);
           if (d < 1) lo = Math.min(lo, e[i]);
         }
@@ -235,25 +244,25 @@ function moreWater(RG, sd, F, o) {
     PR = PR.filter(p => !p.g || p.bid || !own.has((p.y | 0) * W + (p.x | 0)));
     for (const [i, d] of C) {
       if (d < 1) {
-        S.c[i] &= ~16;
+        S.c[i] &= ~C_TRAIL;
         if (ice && !dry) {
-          t[i] = 0;
+          t[i] = GRASS;
           e[i] = lv;
-          S.r[i] = 6;
+          S.r[i] = R_ICE;
         } else if (dry) {
-          t[i] = 1;
+          t[i] = DIRT;
           e[i] = lo;
-          S.r[i] = 3;
+          S.r[i] = R_MUD;
         } else {
-          t[i] = 3;
+          t[i] = WATER;
           e[i] = lv;
           S.r[i] = 0;
         }
       } else {
         e[i] = Math.min(e[i], lo + Math.round((d - 1) * 3.4));
-        if (!ice && S.r[i] !== 4) {
+        if (!ice && S.r[i] !== R_BUSH) {
           const v = vn((i % W) * 0.25, ((i / W) | 0) * 0.25, sd + 799);
-          S.r[i] = v > 0.58 ? 7 : v > 0.4 ? 3 : S.r[i];
+          S.r[i] = v > 0.58 ? R_REEDS : v > 0.4 ? R_MUD : S.r[i];
         }
       }
     }
@@ -282,7 +291,7 @@ function land(RG, sd, set) {
     road = new Uint8Array(N),
     wet = new Uint8Array(N),
     used = new Uint8Array(N),
-    bad = i => S.l[i] || S.f[i] || t[i] >= 4 || km[i] || !inReg(i % W, (i / W) | 0),
+    bad = i => S.l[i] || S.f[i] || t[i] >= ROCK || km[i] || !inReg(i % W, (i / W) | 0),
     at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? (y | 0) * W + (x | 0) : -1),
     put = (r, o) => {
       o.sd = (r() * 1e6) | 0;
@@ -296,8 +305,8 @@ function land(RG, sd, set) {
         p => Math.abs(p.x - x) < 4 && Math.abs(p.y - y) < 4 && Math.hypot(p.x - x, p.y - y) < R + propR(p) * 0.8
       );
   for (let i = 0; i < N; i++) {
-    if (S.c[i] & 48) road[i] = 1;
-    if (t[i] === 3 || (F.k === 'snow' && S.r[i] === 6)) wet[i] = 1;
+    if (S.c[i] & C_PATH) road[i] = 1;
+    if (t[i] === WATER || (F.k === 'snow' && S.r[i] === R_ICE)) wet[i] = 1;
   }
   if (F.nl) L.logs = 99; // (nothing grows here that would leave a log)
   // what the main feature covers; with nothing kept, its middle
@@ -363,11 +372,11 @@ function land(RG, sd, set) {
           x += Math.cos(an) * 0.4;
           y += Math.sin(an) * 0.4;
         }
-        for (let q = 0; q < 40 && at(x, y) >= 0 && t[at(x, y)] !== 3 && !cs.solid[at(x, y)]; q++) {
+        for (let q = 0; q < 40 && at(x, y) >= 0 && t[at(x, y)] !== WATER && !cs.solid[at(x, y)]; q++) {
           x -= Math.cos(an) * 0.4;
           y -= Math.sin(an) * 0.4;
         }
-        if (t[at(x, y)] !== 3) continue;
+        if (t[at(x, y)] !== WATER) continue;
         for (let j = 0; j < 400; j++) {
           const i = at(x, y);
           if (i < 0 || !inReg(x | 0, y | 0)) break;
@@ -394,22 +403,22 @@ function land(RG, sd, set) {
                 Y = (py | 0) + dy,
                 i = at(X, Y),
                 d = Math.hypot(X + 0.5 - px, Y + 0.5 - py);
-              if (i < 0 || S.l[i] || S.f[i] || !inReg(X, Y) || t[i] === 3 || cs.solid[i]) continue;
+              if (i < 0 || S.l[i] || S.f[i] || !inReg(X, Y) || t[i] === WATER || cs.solid[i]) continue;
               if (d < w) {
                 const rd = road[i];
                 if (rd) {
-                  S.f[i] = 1;
-                  t[i] = 1;
+                  S.f[i] = F_WOOD;
+                  t[i] = DIRT;
                   S.r[i] = 0;
                   continue;
                 }
                 if (Math.abs(j - fd) < 3) {
-                  t[i] = 1;
-                  S.r[i] = 1;
+                  t[i] = DIRT;
+                  S.r[i] = R_ROCKS;
                   e[i] = Math.min(e[i], lv + 1);
-                  S.c[i] |= 16;
+                  S.c[i] |= C_TRAIL;
                 } else {
-                  t[i] = 3;
+                  t[i] = WATER;
                   S.r[i] = 0;
                   e[i] = Math.min(lv, e[i] - 1);
                   wet[i] = 1;
@@ -431,9 +440,9 @@ function land(RG, sd, set) {
               x = px - ((qy - py) / l) * s * d,
               y = py + ((qx - px) / l) * s * d,
               i = at(x, y);
-            if (i < 0 || bad(i) || t[i] === 3 || road[i] || r() < 0.45) continue;
+            if (i < 0 || bad(i) || t[i] === WATER || road[i] || r() < 0.45) continue;
             if (r() < 0.4) {
-              if (!S.r[i]) S.r[i] = 7;
+              if (!S.r[i]) S.r[i] = R_REEDS;
             } else if (dH[i] > 3.5 && free(x, y, 0.75)) put(r, {x, y, t: r() < 0.4 ? 't' : 'b', s: 0.7 + 0.4 * r(), a});
           }
         }
@@ -447,7 +456,7 @@ function land(RG, sd, set) {
       const x = i % W,
         y = (i / W) | 0;
       if (
-        t[i] >= 3 ||
+        t[i] >= WATER ||
         S.f[i] ||
         S.l[i] ||
         S.r[i] ||
@@ -455,12 +464,12 @@ function land(RG, sd, set) {
         !D.some(([a, b]) => {
           const X = x + a,
             Y = y + b;
-          return X >= 0 && Y >= 0 && X < W && Y < H && t[Y * W + X] === 3;
+          return X >= 0 && Y >= 0 && X < W && Y < H && t[Y * W + X] === WATER;
         })
       )
         continue;
       const v = vn(x * 0.17, y * 0.17, sd + 774);
-      if (v > 0.5) S.r[i] = 7;
+      if (v > 0.5) S.r[i] = R_REEDS;
       else if (v < 0.4 && r() < 0.12 && free(x + 0.5, y + 0.5, 0.6))
         put(r, {x: x + 0.5, y: y + 0.5, t: r() < 0.35 ? 't' : 'b', s: 0.8 + 0.3 * r()});
     }
@@ -507,7 +516,7 @@ function land(RG, sd, set) {
       for (let y = Math.floor(cy - ext); y <= cy + ext; y++)
         for (let x = Math.floor(cx - ext); x <= cx + ext; x++) {
           const i = at(x, y);
-          if (i < 0 || bad(i) || t[i] === 3) continue;
+          if (i < 0 || bad(i) || t[i] === WATER) continue;
           const X = x + 0.5 - cx,
             Y = y + 0.5 - cy,
             u = X * ux + Y * uy,
@@ -525,9 +534,9 @@ function land(RG, sd, set) {
         S.r[i] = 0;
         used[i] = 1;
         c.c.push(i);
-        if (rise >= h - 1 && hash(i, 4, sd + 776) < 0.35 && u > fw - 1.4) t[i] = 2;
+        if (rise >= h - 1 && hash(i, 4, sd + 776) < 0.35 && u > fw - 1.4) t[i] = STONE;
         const b = S.b[i];
-        if (!b && rise >= h - 1 && hash(i, 5, sd + 777) < 0.0) S.b[i] = 3;
+        if (!b && rise >= h - 1 && hash(i, 5, sd + 777) < 0.0) S.b[i] = B_MOUNTAIN;
       }
       // fallen stone at the foot of the face, thickest below its middle; a few blocks and a wind-bent tree on top
       for (let j = 0; j < 4 + Math.floor(hl); j++) {
@@ -536,13 +545,13 @@ function land(RG, sd, set) {
           x = cx + ux * u - uy * v,
           y = cy + uy * u + ux * v,
           i = at(x, y);
-        if (i < 0 || bad(i) || t[i] === 3 || road[i]) continue;
+        if (i < 0 || bad(i) || t[i] === WATER || road[i]) continue;
         if (r() < 0.62) {
           if (free(x, y, 0.35)) put(r, {x, y, t: 'r', s: 0.5 + 0.75 * r()});
         }
         for (const [dx, dy] of [[0, 0], ...D]) {
           const j2 = at(x + dx, y + dy);
-          if (j2 >= 0 && !bad(j2) && t[j2] < 3 && !road[j2] && r() < 0.55) S.r[j2] = 1;
+          if (j2 >= 0 && !bad(j2) && t[j2] < WATER && !road[j2] && r() < 0.55) S.r[j2] = R_ROCKS;
         }
       }
       for (let j = 0; j < 2 + Math.floor(r() * 2); j++) {
@@ -573,7 +582,7 @@ function land(RG, sd, set) {
               X >= RG[2] ||
               Y >= RG[3] ||
               bad(i) ||
-              t[i] === 3 ||
+              t[i] === WATER ||
               road[i] ||
               used[i]
             )
@@ -627,11 +636,11 @@ function land(RG, sd, set) {
             GEN.keep = GEN.keep || [];
             GEN.keep.push(i);
           } else {
-            if (ty === 'crop') S.r[i] = 11;
+            if (ty === 'crop') S.r[i] = R_CROP;
             else if (ty === 'grass') {
-              if (vn(X * 0.3, Y * 0.3, sd + 778) > 0.3) S.r[i] = 2;
+              if (vn(X * 0.3, Y * 0.3, sd + 778) > 0.3) S.r[i] = R_GRASS;
             } else {
-              t[i] = 1;
+              t[i] = DIRT;
             }
           }
         }
@@ -670,7 +679,7 @@ function land(RG, sd, set) {
               px = x + w / 2 + Math.cos(a) * (d + w * 0.35),
               py = y + h / 2 + Math.sin(a) * (d + h * 0.35),
               i = at(px, py);
-            if (i < 0 || bad(i) || road[i] || t[i] === 3 || S.c[i] & 16 || !free(px, py, 0.7)) continue;
+            if (i < 0 || bad(i) || road[i] || t[i] === WATER || S.c[i] & C_TRAIL || !free(px, py, 0.7)) continue;
             used[i] = 1;
             if (ty2 === 'l') put(r, {x: px - 1, y: py, x1: px + 1, y1: py, t: 'l', s: 0.75});
             else
@@ -724,7 +733,7 @@ function land(RG, sd, set) {
           x = b.x + b.nx * d - b.ny * o,
           y = b.y + b.ny * d + b.nx * o,
           i = at(x, y);
-        if (i >= 0 && !S.l[i] && !S.f[i] && t[i] < 3 && !road[i] && !cs.solid[i] && free(x, y, 0.5))
+        if (i >= 0 && !S.l[i] && !S.f[i] && t[i] < WATER && !road[i] && !cs.solid[i] && free(x, y, 0.5))
           put(r, {x, y, t: 'r', s: 0.55 + 0.35 * r()});
       }
       let best = null;
@@ -736,7 +745,7 @@ function land(RG, sd, set) {
           for (let v = -5; v <= 5 && ok; v++)
             for (let u = -1; u < 3; u++) {
               const i = at(x + b.nx * u - b.ny * v, y + b.ny * u + b.nx * v);
-              if (i < 0 || bad(i) || t[i] === 3 || road[i] || used[i]) ok = 0;
+              if (i < 0 || bad(i) || t[i] === WATER || road[i] || used[i]) ok = 0;
             }
           if (ok) {
             best = [x, y];
@@ -751,7 +760,7 @@ function land(RG, sd, set) {
               i = at(x + b.nx * (u - bow) - b.ny * v, y + b.ny * (u - bow) + b.nx * v);
             if (i >= 0 && !used[i] && Math.abs(v) > 0.8 * (v < 0 ? 0 : 1)) {
               e[i] = cl(e[i] + 2, -8, 24);
-              t[i] = 1;
+              t[i] = DIRT;
               S.r[i] = 0;
               used[i] = 1;
             }
@@ -774,7 +783,7 @@ function land(RG, sd, set) {
           const px = x + b.nx * u - b.ny * v,
             py = y + b.ny * u + b.nx * v,
             i = at(px, py);
-          if (i >= 0 && !bad(i) && t[i] < 3 && !road[i] && r() < 0.85 && free(px, py, 0.6))
+          if (i >= 0 && !bad(i) && t[i] < WATER && !road[i] && r() < 0.85 && free(px, py, 0.6))
             put(r, {x: px, y: py, t: ty, s, a: a + (r() - 0.5)});
         }
         sDiskU(x + b.nx * 3, y + b.ny * 3, 3.5, i => (used[i] = 1));
@@ -792,7 +801,7 @@ function land(RG, sd, set) {
   const woods = [],
     tree = (r, x, y, R, s) => {
       const i = at(x, y);
-      if (i < 0 || bad(i) || t[i] === 3 || road[i] || dR[i] < 1.3 || used[i] || !free(x, y, R)) return false;
+      if (i < 0 || bad(i) || t[i] === WATER || road[i] || dR[i] < 1.3 || used[i] || !free(x, y, R)) return false;
       put(r, {x, y, t: F.tree, s});
       return true;
     };
@@ -837,9 +846,9 @@ function land(RG, sd, set) {
       for (let y = Math.floor(cy - Rx - 1); y <= cy + Rx + 1; y++)
         for (let x = Math.floor(cx - Rx - 1); x <= cx + Rx + 1; x++) {
           const i = at(x, y);
-          if (i < 0 || bad(i) || t[i] === 3 || road[i] || used[i] || S.r[i] || dH[i] < F.clear - 1) continue;
+          if (i < 0 || bad(i) || t[i] === WATER || road[i] || used[i] || S.r[i] || dH[i] < F.clear - 1) continue;
           const v = q(x + 0.5, y + 0.5);
-          if (v < 0.95 && vn(x * 0.33, y * 0.33, sd + 785) * dK() > 0.5) S.r[i] = 4;
+          if (v < 0.95 && vn(x * 0.33, y * 0.33, sd + 785) * dK() > 0.5) S.r[i] = R_BUSH;
         }
       // the edge: bushes, and on the side toward the main feature stumps and a trunk or two waiting to be hauled
       for (let j = 0; j < Rx * 2.4; j++) {
@@ -847,7 +856,7 @@ function land(RG, sd, set) {
           x = cx + Math.cos(a) * Rx * 1.05 * ca - Math.sin(a) * Ry * 1.05 * sa,
           y = cy + Math.cos(a) * Rx * 1.05 * sa + Math.sin(a) * Ry * 1.05 * ca,
           i = at(x, y);
-        if (i < 0 || bad(i) || t[i] === 3 || road[i] || used[i] || dH[i] < 3) continue;
+        if (i < 0 || bad(i) || t[i] === WATER || road[i] || used[i] || dH[i] < 3) continue;
         const f = ((x - cx) * tox + (y - cy) * toy) / tl > Rx * 0.35 && k % 2 === 0;
         if (!free(x, y, 0.6)) continue;
         put(r, {x, y, t: f ? 's' : r() < 0.8 ? 'b' : 'h', s: f ? 0.6 + 0.25 * r() : 0.8 + 0.4 * r()});
@@ -861,7 +870,7 @@ function land(RG, sd, set) {
             i = at(x, y),
             a = r() * 3.14,
             l = 1 + 0.6 * r();
-          if (i < 0 || bad(i) || t[i] === 3 || road[i] || used[i] || dH[i] < 3 || !free(x, y, 1.1)) continue;
+          if (i < 0 || bad(i) || t[i] === WATER || road[i] || used[i] || dH[i] < 3 || !free(x, y, 1.1)) continue;
           put(r, {
             x: x - Math.cos(a) * l,
             y: y - Math.sin(a) * l,
@@ -877,7 +886,7 @@ function land(RG, sd, set) {
   {
     const r = R_('road');
     for (let k = 0, j = 0; k < 40 && j < 1 + Math.round(tk); k++) {
-      const p = spot(r, (x, y, i) => dR[i] > 1.3 && dR[i] < 2.6 && dH[i] > 5 && !used[i] && t[i] < 3);
+      const p = spot(r, (x, y, i) => dR[i] > 1.3 && dR[i] < 2.6 && dH[i] > 5 && !used[i] && t[i] < WATER);
       if (!p) break;
       const [x, y] = p;
       if (!free(x, y, 1.1)) continue;
@@ -901,7 +910,7 @@ function land(RG, sd, set) {
     const hv = (x, y) => vn(x * 0.085, y * 0.085, sd + 795) > 0.52 && dH[at(x, y)] > 5;
     PR = PR.filter(p => !p.g || p.bid || (p.x1 == null && !'rbshk'.includes(p.t)) || at(p.x, p.y) < 0 || !hv(p.x, p.y));
     for (let i = 0; i < N; i++)
-      if ([1, 4, 5, 8, 9, 10].includes(S.r[i]) && !S.l[i] && hv(i % W, (i / W) | 0) && S.b[i] !== 6) S.r[i] = 0;
+      if ([1, 4, 5, 8, 9, 10].includes(S.r[i]) && !S.l[i] && hv(i % W, (i / W) | 0) && S.b[i] !== B_DESERT) S.r[i] = 0;
   }
   // ---- Set piece, in the wild: pickets where those who hold the place would fall back to, a barrier, their fire, a few goods
   if (F.wl && tk > 1) {
@@ -913,7 +922,7 @@ function land(RG, sd, set) {
         (x, y, i) =>
           dR[i] > 2 &&
           dR[i] < 6 &&
-          t[i] < 3 &&
+          t[i] < WATER &&
           !used[i] &&
           !(lips && lips[i] < 2) &&
           zd(x, y) > 0.5 &&
@@ -938,7 +947,7 @@ function land(RG, sd, set) {
         const X = x + c * u - z * v,
           Y = y + z * u + c * v,
           i = at(X, Y);
-        if (i < 0 || bad(i) || t[i] === 3 || road[i] || !free(X, Y, 0.4)) continue;
+        if (i < 0 || bad(i) || t[i] === WATER || road[i] || !free(X, Y, 0.4)) continue;
         put(r, {x: X, y: Y, t: ty, s: q, a: ty === 'V' ? a + Math.PI / 2 + (r() - 0.5) * 0.2 : r() * 6.283});
       }
     }
@@ -946,9 +955,9 @@ function land(RG, sd, set) {
   // ---- walk the ways in; where one crosses a long bare stretch, grow or leave there what suits the spot
   // (in a settlement that is everything but its houses, yards, streets and works)
   const no = L.no
-      ? i => L.no[i] || S.l[i] || S.f[i] || t[i] >= 4 || !inReg(i % W, (i / W) | 0)
+      ? i => L.no[i] || S.l[i] || S.f[i] || t[i] >= ROCK || !inReg(i % W, (i / W) | 0)
       : L.steep
-        ? i => bad(i) && (S.b[i] !== 6 || S.l[i] || S.f[i] || t[i] >= 4 || !inReg(i % W, (i / W) | 0))
+        ? i => bad(i) && (S.b[i] !== B_DESERT || S.l[i] || S.f[i] || t[i] >= ROCK || !inReg(i % W, (i / W) | 0))
         : bad,
     fill = (r, x, y) => {
       const i = at(x, y);
@@ -960,7 +969,7 @@ function land(RG, sd, set) {
           if (
             j < 0 ||
             no(j) ||
-            t[j] === 3 ||
+            t[j] === WATER ||
             road[j] ||
             used[j] ||
             !free(o.x, o.y, R) ||
@@ -973,7 +982,7 @@ function land(RG, sd, set) {
         for (let Y = Math.floor(y - R - 1); Y <= y + R + 1; Y++)
           for (let X = Math.floor(x - R * 1.5 - 1); X <= x + R * 1.5 + 1; X++) {
             const j = at(X, Y);
-            if (j < 0 || no(j) || t[j] === 3 || road[j] || used[j] || S.r[j]) continue;
+            if (j < 0 || no(j) || t[j] === WATER || road[j] || used[j] || S.r[j]) continue;
             if (
               Math.hypot((X + 0.5 - x) / 1.4, Y + 0.5 - y) < R * (0.65 + 0.7 * vn(X * 0.4, Y * 0.4, sd + 787)) &&
               r() < p
@@ -982,7 +991,7 @@ function land(RG, sd, set) {
           }
       };
       // on a beach: rock come down from the cliff, or what the sea has thrown up
-      if (S.b[i] === 6 && L.steep) {
+      if (S.b[i] === B_DESERT && L.steep) {
         const ty = r();
         if (ty < 0.62)
           for (let k = 0; k < 4; k++)
@@ -1173,10 +1182,10 @@ function land(RG, sd, set) {
         for (let Y = Math.floor(y - A); Y <= y + A; Y++)
           for (let X = Math.floor(x - A); X <= x + A; X++) {
             const j = at(X, Y);
-            if (j < 0 || no(j) || t[j] === 3 || road[j] || used[j] || S.r[j]) continue;
+            if (j < 0 || no(j) || t[j] === WATER || road[j] || used[j] || S.r[j]) continue;
             const u = (X + 0.5 - x) * ca + (Y + 0.5 - y) * sa,
               v = -(X + 0.5 - x) * sa + (Y + 0.5 - y) * ca + (vn(u * 0.25, 3, sd + 788) - 0.5) * 3;
-            if (Math.hypot(u / A, v / B) < 0.75 + 0.5 * vn(X * 0.4, Y * 0.4, sd + 787)) S.r[j] = 2;
+            if (Math.hypot(u / A, v / B) < 0.75 + 0.5 * vn(X * 0.4, Y * 0.4, sd + 787)) S.r[j] = R_GRASS;
           }
         return;
       }
@@ -1214,7 +1223,7 @@ function land(RG, sd, set) {
         const px = x + (r() - 0.5) * st * 0.7,
           py = y + (r() - 0.5) * st * 0.7,
           i = at(px, py);
-        if (i >= 0 && C[i] > 2.2 && !no(i) && t[i] !== 3 && !road[i]) fill(r, px, py);
+        if (i >= 0 && C[i] > 2.2 && !no(i) && t[i] !== WATER && !road[i]) fill(r, px, py);
       }
   }
   {
@@ -1233,7 +1242,7 @@ function land(RG, sd, set) {
         };
       for (let y = Math.max(0, y0 - 5); y <= Math.min(H - 1, y0 + 5); y++)
         for (let x = Math.max(0, x0 - 6); x <= Math.min(W - 1, x0 + 6); x++)
-          if (S.r[y * W + x] === 2 || S.r[y * W + x] === 7) on(x, y);
+          if (S.r[y * W + x] === R_GRASS || S.r[y * W + x] === R_REEDS) on(x, y);
       for (let k = n0; k < PR.length; k++) if (PR[k].t !== 's' || PR[k].s > 0.5) on(PR[k].x | 0, PR[k].y | 0);
       n0 = PR.length;
     };
@@ -1262,7 +1271,7 @@ function land(RG, sd, set) {
         for (let x = -6; x < 7; x++) {
           const i = at(g.x + x, g.y + y),
             d = Math.hypot(x, y);
-          if (i >= 0 && t[i] < 3 && (L.no ? L.no[i] < 2 : !S.f[i]) && d < b) {
+          if (i >= 0 && t[i] < WATER && (L.no ? L.no[i] < 2 : !S.f[i]) && d < b) {
             b = d;
             c = i;
           }
@@ -1339,7 +1348,7 @@ function land(RG, sd, set) {
       if (
         i < 0 ||
         bad(i) ||
-        t[i] === 3 ||
+        t[i] === WATER ||
         road[i] ||
         used[i] ||
         vn(p[0] * 0.12, p[1] * 0.12, sd + 789) < 0.52 ||

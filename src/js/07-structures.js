@@ -232,7 +232,7 @@ function drawBuilt(c, z, ox, oy, x0, y0, x1, y1) {
     for (let x = Math.max(0, x0 - 1); x < Math.min(W, x1 + 1); x++) {
       const i = y * W + x,
         mw = 0;
-      if (!f[i] || f[i] === 3) continue;
+      if (!f[i] || f[i] === F_FLAGS) continue;
       const FW = [0, 0, 0, 0]; // retaining walls are drawn with the cliffs now (cliffGeo); the masonry branches below stay for reference
       for (const [dx, dy] of D) {
         const X = x + dx,
@@ -245,7 +245,7 @@ function drawBuilt(c, z, ox, oy, x0, y0, x1, y1) {
         const k = dk(dx, dy),
           L = lt(k); // stairs carry their own edge where they meet the lip
         const fw = mw ? Math.min(0.44, 0.22 + 0.04 * d) : Math.min(0.34, 0.1 + 0.03 * d),
-          P = (mw ? ret : f[i] === 1 ? wood : stone)[k],
+          P = (mw ? ret : f[i] === F_WOOD ? wood : stone)[k],
           ax = dx > 0 ? x + 1 : x,
           ay = dy > 0 ? y + 1 : y,
           bx = dx ? ax : x + 1,
@@ -292,7 +292,7 @@ function drawBuilt(c, z, ox, oy, x0, y0, x1, y1) {
           sh.lineTo(ax + dx * (fw + sw), ay + dy * (fw + sw));
           sh.closePath();
         }
-        if (f[i] === 1 && !mw) {
+        if (f[i] === F_WOOD && !mw) {
           for (let k2 = 1; k2 < 5; k2++) {
             const px = ax + ((bx - ax) * k2) / 5,
               py = ay + ((by - ay) * k2) / 5;
@@ -363,7 +363,7 @@ function drawBuilt(c, z, ox, oy, x0, y0, x1, y1) {
           if (!FW[a] || !FW[b]) continue;
           const cx = x + (b === 1 ? 1 : 0),
             cy = y + (a === 2 ? 1 : 0),
-            P = (mw ? ret : f[i] === 1 ? wood : stone)[lt(a) < lt(b) ? a : b],
+            P = (mw ? ret : f[i] === F_WOOD ? wood : stone)[lt(a) < lt(b) ? a : b],
             wx = SDX[b] * FW[b],
             wy = SDY[a] * FW[a];
           P.moveTo(cx, cy);
@@ -455,19 +455,19 @@ function drawWalls(c, z, ox, oy, x0, y0, x1, y1) {
     for (let x = Math.max(0, x0 - 1); x < Math.min(W, x1 + 1); x++) {
       const v = hw[y * W + x];
       if (!v) continue;
-      if (v & 4) doors.push([x, y, 1, v]);
-      else if (v & 64) brk.push([x, y, 1, v & 3 || 1]);
-      else if (v & 128) fen.push([x, y, 1, v & 3 || 2]);
-      else segs[v & 3 || 1].push([x, y, 1, v & 32]);
+      if (v & W_DOOR) doors.push([x, y, 1, v]);
+      else if (v & W_BROKEN) brk.push([x, y, 1, v & W_MAT || 1]);
+      else if (v & W_FENCE) fen.push([x, y, 1, v & W_MAT || 2]);
+      else segs[v & W_MAT || 1].push([x, y, 1, v & W_WINDOW]);
     }
   for (let y = Math.max(0, y0 - 1); y < Math.min(H, y1 + 1); y++)
     for (let x = Math.max(0, x0 - 1); x <= Math.min(W, x1 + 1); x++) {
       const v = vw[y * (W + 1) + x];
       if (!v) continue;
-      if (v & 4) doors.push([x, y, 0, v]);
-      else if (v & 64) brk.push([x, y, 0, v & 3 || 1]);
-      else if (v & 128) fen.push([x, y, 0, v & 3 || 2]);
-      else segs[v & 3 || 1].push([x, y, 0, v & 32]);
+      if (v & W_DOOR) doors.push([x, y, 0, v]);
+      else if (v & W_BROKEN) brk.push([x, y, 0, v & W_MAT || 1]);
+      else if (v & W_FENCE) fen.push([x, y, 0, v & W_MAT || 2]);
+      else segs[v & W_MAT || 1].push([x, y, 0, v & W_WINDOW]);
     }
   if (!segs.some(l => l.length) && !doors.length && !brk.length && !fen.length) return;
   const iz = 1 / z,

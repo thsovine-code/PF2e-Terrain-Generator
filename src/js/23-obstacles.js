@@ -20,7 +20,7 @@ function wetMap(RG) {
     q = [];
   RG = RG || [0, 0, W - 1, H - 1];
   for (let i = 0; i < N; i++)
-    if (t[i] === 3) {
+    if (t[i] === WATER) {
       dW[i] = 0;
       wl[i] = e[i];
       q.push(i);
@@ -35,7 +35,7 @@ function wetMap(RG) {
         Y = y + dy;
       if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
       const j = Y * W + X;
-      if (t[j] >= 4 || Math.abs(e[j] - e[i]) >= CLF) continue;
+      if (t[j] >= ROCK || Math.abs(e[j] - e[i]) >= CLF) continue;
       if (dW[j] > dW[i] + 1) {
         dW[j] = dW[i] + 1;
         wl[j] = wl[i];
@@ -53,16 +53,17 @@ function wetMap(RG) {
     for (const [dx, dy] of D) {
       const X = x + dx,
         Y = y + dy;
-      if (X >= 0 && Y >= 0 && X < W && Y < H && t[Y * W + X] !== 3 && Math.abs(e[Y * W + X] - e[i]) >= CLF) return 1;
+      if (X >= 0 && Y >= 0 && X < W && Y < H && t[Y * W + X] !== WATER && Math.abs(e[Y * W + X] - e[i]) >= CLF)
+        return 1;
     }
     return 0;
   };
   for (let i = 0; i < N; i++) {
-    if (t[i] < 3) {
+    if (t[i] < WATER) {
       if (e[i] < emin) emin = e[i];
       if (e[i] > emax) emax = e[i];
     }
-    occ[i] = t[i] === 2 || t[i] >= 4 || S.f[i] || (t[i] < 3 && clf(i)) ? 1 : 0;
+    occ[i] = t[i] === STONE || t[i] >= ROCK || S.f[i] || (t[i] < WATER && clf(i)) ? 1 : 0;
   }
   for (const p of PR)
     if (p.t === 't' || p.t === 'b' || p.t === 'k' || isCamp(p)) {
@@ -94,7 +95,7 @@ function wetMap(RG) {
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      if (t[i] >= 3) continue;
+      if (t[i] >= WATER) continue;
       const [o, n] = box(x - 3, y - 3, x + 4, y + 4),
         open = 1 - cl((o / Math.max(1, n)) * 2.2, 0, 1),
         near = dW[i] < 99 ? Math.exp(-(dW[i] - 1) / 3.4) * (e[i] - wl[i] <= 3 ? 1 : 0.25) : 0,
@@ -124,7 +125,7 @@ function ecology(RG, sd) {
   for (let y = RG[1]; y <= RG[3]; y++)
     for (let x = RG[0]; x <= RG[2]; x++) {
       const i = y * W + x;
-      if (S.l[i] || S.r[i] || S.f[i] || km[i] || t[i] >= 3 || S.c[i] & 32 || !inReg(x, y)) continue;
+      if (S.l[i] || S.r[i] || S.f[i] || km[i] || t[i] >= WATER || S.c[i] & C_ROAD || !inReg(x, y)) continue;
       let bank = 0,
         foot = 0;
       for (const [dx, dy] of D) {
@@ -132,8 +133,8 @@ function ecology(RG, sd) {
           Y = y + dy;
         if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
         const j = Y * W + X;
-        if (t[j] === 3 && e[i] - e[j] <= 2) bank = 1;
-        if (e[j] - e[i] >= CLF && t[j] < 5) foot = 1;
+        if (t[j] === WATER && e[i] - e[j] <= 2) bank = 1;
+        if (e[j] - e[i] >= CLF && t[j] < CHASM) foot = 1;
       }
       // wetness times a slow patch noise: some shores stay firm, others spread into broad bog (pools, not rings)
       const w = WM[i] * (1.7 * vn(x * 0.15, y * 0.15, sd + 551) - 0.15) + (vn(x * 0.7, y * 0.7, sd + 554) - 0.5) * 0.16;
@@ -144,7 +145,7 @@ function ecology(RG, sd) {
     }
   if (DK < 0.13) return;
   for (const [i, v] of cand) {
-    if (v === 3) setRough(i, 3);
+    if (v === R_MUD) setRough(i, R_MUD);
     else S.r[i] = v;
   }
 }
@@ -157,7 +158,7 @@ function wallBetween(i, j) {
     X = j % W,
     Y = (j / W) | 0,
     v = Y === y ? S.vw[y * (W + 1) + Math.max(x, X)] : S.hw[Math.max(y, Y) * W + x];
-  return v & 3 && !(v & 4) && !(v & 64);
+  return v & W_MAT && !(v & W_DOOR) && !(v & W_BROKEN);
 }
 function walkRoute(s0, isGoal, onRoad, dead) {
   const N = W * H,
@@ -165,7 +166,7 @@ function walkRoute(s0, isGoal, onRoad, dead) {
     from = new Int32Array(N).fill(-1),
     hp = minHeap(),
     stm = new Uint8Array(N);
-  if (s0 < 0 || s0 >= N || S.t[s0] >= 4) return null;
+  if (s0 < 0 || s0 >= N || S.t[s0] >= ROCK) return null;
   for (const s of ST) if (s.x >= 0 && s.y >= 0 && s.x < W && s.y < H) stm[s.y * W + s.x] = 1;
   Dd[s0] = 0;
   hp.push(s0, 0);
@@ -184,10 +185,10 @@ function walkRoute(s0, isGoal, onRoad, dead) {
         Y = y + dy;
       if (X < 0 || Y < 0 || X >= W || Y >= H || !inReg(X, Y)) continue;
       const j = Y * W + X;
-      if ((S.t[j] >= 4 && !S.f[j]) || (dead && dead[j])) continue;
+      if ((S.t[j] >= ROCK && !S.f[j]) || (dead && dead[j])) continue;
       if (Math.abs(S.e[j] - S.e[i]) >= CLF && !stm[i] && !stm[j]) continue;
       if (wallBetween(i, j)) continue;
-      const nd = d + (onRoad && S.c[j] & 48 ? onRoad : S.t[j] === 3 && !S.f[j] ? 3 : RCOST[S.r[j]] || 1);
+      const nd = d + (onRoad && S.c[j] & C_PATH ? onRoad : S.t[j] === WATER && !S.f[j] ? 3 : RCOST[S.r[j]] || 1);
       if (nd < Dd[j]) {
         Dd[j] = nd;
         from[j] = i;

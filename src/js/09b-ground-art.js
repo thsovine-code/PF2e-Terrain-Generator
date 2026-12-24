@@ -59,7 +59,7 @@ function gmPainted(i) {
   return false;
 }
 // painting in square i shows: it has some, the square is open ground, and the grid still matches what covers most of it
-const gmValid = i => S.t[i] <= 2 && gmPainted(i) && gmMaj(i) === S.t[i] * 8 + S.b[i];
+const gmValid = i => S.t[i] <= STONE && gmPainted(i) && gmMaj(i) === S.t[i] * 8 + S.b[i];
 const gWarpU = (u, v) =>
     u +
     vs(u * 0.22, v * 0.22, 401) * 1.1 +
@@ -127,7 +127,7 @@ function gcmUpdate(o, prev) {
     const GW = W * R,
       g0 = o.gm0;
     for (let i = 0; i < n; i++) {
-      let ch = prev.e[i] !== S.e[i] || prev.t[i] !== S.t[i] || prev.b[i] !== S.b[i] || prev.rc[i] !== (S.c[i] & 32);
+      let ch = prev.e[i] !== S.e[i] || prev.t[i] !== S.t[i] || prev.b[i] !== S.b[i] || prev.rc[i] !== (S.c[i] & C_ROAD);
       if (!ch && (gm || g0)) {
         const x = i % W,
           y = (i / W) | 0;
@@ -318,7 +318,7 @@ function shapeStamp(p) {
         v = (Y + 0.5) / R - p.y;
       if (u * u + v * v > r * r) continue;
       const i = ((Y / R) | 0) * W + ((X / R) | 0);
-      if (S.t[i] > 2 || !inReg(i % W, (i / W) | 0)) continue;
+      if (S.t[i] > STONE || !inReg(i % W, (i / W) | 0)) continue;
       if (rm) {
         cells.add(i);
         continue;

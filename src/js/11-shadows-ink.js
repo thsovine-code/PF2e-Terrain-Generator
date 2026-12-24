@@ -46,13 +46,13 @@ function occGround() {
   const f = epBlur(2),
     fx = (x, y, i) => {
       const j = cl(y, 0, H - 1) * W + cl(x, 0, W - 1);
-      return Math.abs(e[j] - e[i]) < CLF && t[j] !== 4 ? f[j] : f[i];
+      return Math.abs(e[j] - e[i]) < CLF && t[j] !== ROCK ? f[j] : f[i];
     };
   // cave walls cast from their curved outline (wallPx), not from whole squares
   const wn = new Uint8Array(W * H);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++)
-      if (t[y * W + x] === 4)
+      if (t[y * W + x] === ROCK)
         for (let dy = -1; dy <= 1; dy++)
           for (let dx = -1; dx <= 1; dx++) {
             const X = x + dx,
@@ -68,16 +68,16 @@ function occGround() {
         const su = (gx + 0.5) / G,
           sv = (gy + 0.5) / G;
         if (wallPx(su, sv)) {
-          const j = t[i] === 4 ? i : wallPick(su, sv, true);
+          const j = t[i] === ROCK ? i : wallPick(su, sv, true);
           hs[gy * GW + gx] = e[j >= 0 ? j : i] + 6;
           continue;
         }
-        if (t[i] === 4) {
+        if (t[i] === ROCK) {
           const j = wallPick(su, sv, false);
           hs[gy * GW + gx] = e[j >= 0 ? j : i];
           continue;
         }
-      } else if (t[i] === 4) {
+      } else if (t[i] === ROCK) {
         hs[gy * GW + gx] = e[i] + 6;
         continue;
       }
@@ -107,7 +107,7 @@ function occluders() {
   for (let gy = 0; gy < GH; gy++)
     for (let gx = 0; gx < GW; gx++) {
       const i = ((gy / G) | 0) * W + ((gx / G) | 0);
-      if (r[i] === 4) hs[gy * GW + gx] += 0.6;
+      if (r[i] === R_BUSH) hs[gy * GW + gx] += 0.6;
     }
   const disc = (x, y, R, f) => {
       for (let gy = Math.max(0, Math.floor((y - R) * G)); gy <= Math.min(GH - 1, Math.floor((y + R) * G)); gy++)
@@ -164,12 +164,12 @@ function occluders() {
   for (let y = 0; y <= H; y++)
     for (let x = 0; x < W; x++) {
       const v = S.hw[y * W + x];
-      if (v && !(v & 196)) wall(x * G, y * G - 1, x * G + G - 1, y * G, 4);
+      if (v && !(v & (W_DOOR | W_BROKEN | W_FENCE))) wall(x * G, y * G - 1, x * G + G - 1, y * G, 4);
     }
   for (let y = 0; y < H; y++)
     for (let x = 0; x <= W; x++) {
       const v = S.vw[y * (W + 1) + x];
-      if (v && !(v & 196)) wall(x * G - 1, y * G, x * G, y * G + G - 1, 4);
+      if (v && !(v & (W_DOOR | W_BROKEN | W_FENCE))) wall(x * G - 1, y * G, x * G, y * G + G - 1, 4);
     }
   roofOcc(G, GW, GH, hs, e);
   return {G, GW, GH, hs, hsT, cb, ct, cd};
@@ -657,7 +657,7 @@ function formGeo() {
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      if (t[i] > 2 || S.f[i]) continue;
+      if (t[i] > STONE || S.f[i]) continue;
       const gx = (fv(x + 1, y) - fv(x - 1, y)) / 2,
         gy = (fv(x, y + 1) - fv(x, y - 1)) / 2,
         m = Math.hypot(gx, gy);
@@ -849,7 +849,7 @@ function wallPick(u, v, wall, K) {
       Y = cl(cy + (k >> 1), 0, H - 1),
       j = Y * W + X,
       wk = (k & 1 ? tx : 1 - tx) * (k >> 1 ? ty : 1 - ty);
-    if ((wall ? t[j] === K : t[j] <= 3 || (K === 5 && t[j] === 4)) && wk > bw) {
+    if ((wall ? t[j] === K : t[j] <= WATER || (K === 5 && t[j] === ROCK)) && wk > bw) {
       bw = wk;
       bj = j;
     }
@@ -961,13 +961,13 @@ function groundFill(o, x0, y0, x1, y1) {
           FLAT = false;
           break;
         }
-      const isRd = j => (S.c[j] & 32 && (t[j] === 1 || t[j] === 2) ? 1 : 0),
+      const isRd = j => (S.c[j] & C_ROAD && (t[j] === DIRT || t[j] === STONE) ? 1 : 0),
         rdI = isRd(i);
       let RE = false;
-      if (oa <= 2)
+      if (oa <= STONE)
         for (let q = 0; q < 9; q++) {
           const j = j9[q];
-          if (t[j] <= 2 && Math.abs(e[j] - ei) < CLF && isRd(j) !== rdI) {
+          if (t[j] <= STONE && Math.abs(e[j] - ei) < CLF && isRd(j) !== rdI) {
             RE = true;
             break;
           }
@@ -976,8 +976,8 @@ function groundFill(o, x0, y0, x1, y1) {
         CN = false;
       for (let q = 0; q < 9; q++) {
         const tq = t[j9[q]];
-        if (tq === 4) WN = true;
-        else if (tq === 5) CN = true;
+        if (tq === ROCK) WN = true;
+        else if (tq === CHASM) CN = true;
       }
       const fieldAt = (uu, vv) => {
         const rx = cl(uu - x - 0.5, -0.999, 0.999),
@@ -1056,7 +1056,7 @@ function groundFill(o, x0, y0, x1, y1) {
                 Y = cl(cy + (k >> 1), 0, H - 1),
                 j = Y * W + X,
                 wk = (k & 1 ? tx : 1 - tx) * (k >> 1 ? ty : 1 - ty),
-                ok = t[j] <= 2 && Math.abs(e[j] - ei) < CLF,
+                ok = t[j] <= STONE && Math.abs(e[j] - ei) < CLF,
                 r = ok ? isRd(j) : rdI;
               rv += r * wk;
               if (ok) {
@@ -1081,7 +1081,7 @@ function groundFill(o, x0, y0, x1, y1) {
           }
           let sw = -1,
             wvv = 0;
-          if (CF && oa <= 2) {
+          if (CF && oa <= STONE) {
             const gx2 = fx - 0.5,
               gy2 = fy - 0.5,
               cx2 = gx2 < 0 ? 0 : 1,
@@ -1104,7 +1104,7 @@ function groundFill(o, x0, y0, x1, y1) {
             }
             if (best !== 4) {
               const j = j9[best];
-              if (t[j] <= 2 && Math.abs(e[j] - ei) >= CLF) {
+              if (t[j] <= STONE && Math.abs(e[j] - ei) >= CLF) {
                 a = t[j];
                 bb = b[j];
                 sw = j;
@@ -1114,8 +1114,8 @@ function groundFill(o, x0, y0, x1, y1) {
           }
           if (WW) {
             wvv = waterF(u, v);
-            if (wvv > 0.5) a = 3;
-            else if (oa === 3) {
+            if (wvv > 0.5) a = WATER;
+            else if (oa === WATER) {
               let bd = 9;
               for (let dy = -1; dy <= 1; dy++)
                 for (let dx = -1; dx <= 1; dx++) {
@@ -1124,7 +1124,7 @@ function groundFill(o, x0, y0, x1, y1) {
                     Y2 = y + dy;
                   if (X2 < 0 || Y2 < 0 || X2 >= W || Y2 >= H) continue;
                   const j = Y2 * W + X2;
-                  if (t[j] > 2 || Math.abs(e[j] - ei) >= CLF) continue;
+                  if (t[j] > STONE || Math.abs(e[j] - ei) >= CLF) continue;
                   const ddx = Math.max(X2 - u, 0, u - X2 - 1),
                     ddy = Math.max(Y2 - v, 0, v - Y2 - 1),
                     dd = ddx * ddx + ddy * ddy;
@@ -1145,7 +1145,7 @@ function groundFill(o, x0, y0, x1, y1) {
           let wsh = 0;
           if (WN) {
             const wf = wallF(u, v);
-            if (oa === 4) {
+            if (oa === ROCK) {
               if (wf < WALL_IN) {
                 const p = wallPick(u, v, false);
                 if (p >= 0) {
@@ -1159,7 +1159,7 @@ function groundFill(o, x0, y0, x1, y1) {
             } else if (wf > WALL_OUT) {
               const p = wallPick(u, v, true);
               if (p >= 0) {
-                a = 4;
+                a = ROCK;
                 bb = b[p];
                 src = p;
               }
@@ -1170,7 +1170,7 @@ function groundFill(o, x0, y0, x1, y1) {
           if (CN && a === oa) {
             const cf = wallF(u, v, 5);
             // rim depth: the noisy mask near the edge, easing to the plain mask deeper in (where noise alone would leave rim blotches)
-            if (oa === 5) {
+            if (oa === CHASM) {
               if (cf < WALL_IN) {
                 const p = wallPick(u, v, false, 5);
                 if (p >= 0) {
@@ -1184,10 +1184,10 @@ function groundFill(o, x0, y0, x1, y1) {
                   fs = wallB(u, v, 5);
                 crf = fs - WALL_IN + n * (1 - sm(0.7, 1, fs));
               }
-            } else if (oa !== 4 && cf > WALL_OUT) {
+            } else if (oa !== ROCK && cf > WALL_OUT) {
               const p = wallPick(u, v, true, 5);
               if (p >= 0) {
-                a = 5;
+                a = CHASM;
                 bb = b[p];
                 src = p;
                 crf = cf - WALL_IN;
@@ -1200,9 +1200,9 @@ function groundFill(o, x0, y0, x1, y1) {
             c = RT[ri + 2],
             ec = ei,
             tsh = 0;
-          if (a <= 2) {
+          if (a <= STONE) {
             const Lv = lL + (lR - lL) * fx;
-            if (a === 0) {
+            if (a === GRASS) {
               const dry = sm(0.6, 0.85, Lv) * 0.38,
                 di = (bb * 8 + 1) * 3,
                 lu = 1 - 0.08 * sm(0.5, 0.15, Lv);
@@ -1212,7 +1212,7 @@ function groundFill(o, x0, y0, x1, y1) {
               r *= lu;
               g *= lu;
               c *= lu;
-            } else if (a === 1) {
+            } else if (a === DIRT) {
               const sv = sm(0.62, 0.88, Lv) * 0.22,
                 si = (bb * 8 + 2) * 3;
               r += (RT[si] - r) * sv;
@@ -1238,14 +1238,14 @@ function groundFill(o, x0, y0, x1, y1) {
             {
               let dv = 1 + (nA - 0.5) * 0.12 + (nB - 0.5) * 0.1 * fineA;
               const tkk = TKK[bb];
-              if (a === 0) {
+              if (a === GRASS) {
                 if (tkk === 'd') dv *= 1 + 0.06 * Math.sin((u * 0.6 - v * 0.8) * 7 + nA * 8);
                 else if (tkk === 's') dv *= 1 + 0.04 * Math.sin((u * 0.8 + v * 0.3) * 9 + nA * 6);
                 else dv *= 1 + 0.07 * (0.5 - bil4(DT.f, i00, i10, i01, i11, ax, ay));
               } else {
                 const wE = bil4(DT.e, i00, i10, i01, i11, ax, ay),
                   seam = 1 - sm(0, cw, wE);
-                if (a === 1) {
+                if (a === DIRT) {
                   dv *= 1 - 0.22 * cwA * seam * sm(0.42, 0.55, nA);
                   if (nB > 0.8) dv *= 1 + 0.12 * fineA * sm(0.8, 0.9, nB);
                 } else {
@@ -1292,8 +1292,8 @@ function groundFill(o, x0, y0, x1, y1) {
             }
           }
           // walls: height tint blended across squares, so a curved wall on uneven ground doesn't show square blocks; chasms are holes and take no height tint
-          if (a === 5) ec = 0;
-          else if (a >= 4) {
+          if (a === CHASM) ec = 0;
+          else if (a >= ROCK) {
             const gxx = fx - 0.5,
               cx = gxx < 0 ? 0 : 1,
               tx = gxx < 0 ? gxx + 1 : gxx,
@@ -1308,7 +1308,7 @@ function groundFill(o, x0, y0, x1, y1) {
           g += (tg[1] - g) * tk;
           c += (tg[2] - c) * tk;
           const X = x * P + px;
-          if (a <= 2) {
+          if (a <= STONE) {
             if (WW && wvv > 0.2) {
               const kb = sm(0.22, 0.44, wvv) * 0.62,
                 q3 = bb * 3;
@@ -1333,7 +1333,7 @@ function groundFill(o, x0, y0, x1, y1) {
             r *= gn;
             g *= gn;
             c *= gn;
-          } else if (a === 3) {
+          } else if (a === WATER) {
             // water: shallow-to-deep colour ramp, mottling and pale flecks from the detail tile
             const WDv = dL + (dR - dL) * fx,
               shv = WW ? sm(0.5, 0.9, wvv) : 1,
@@ -1377,14 +1377,14 @@ function groundFill(o, x0, y0, x1, y1) {
               c += (BKC[q3 + 2] - c) * s2;
             }
           }
-          if (wsh > 0 && a <= 3) {
+          if (wsh > 0 && a <= WATER) {
             const k = 1 - 0.26 * wsh;
             r *= k;
             g *= k;
             c *= k;
           }
           // chasm rim: lit rock just inside the edge, fading into the dark over about half a square
-          if (a === 5 && crf < 0.45) {
+          if (a === CHASM && crf < 0.45) {
             const k = 0.55 * (1 - sm(0, 0.45, crf));
             r += (120 - r) * k;
             g += (105 - g) * k;
@@ -1392,7 +1392,7 @@ function groundFill(o, x0, y0, x1, y1) {
           }
           // chasm style (Look ▸ Chasms): a sea of cloud with soft billows, or lava (glowing pools between dark crust), filling in
           // from the lit rim; 0 leaves the dark drop
-          if (a === 5 && o.chs) {
+          if (a === CHASM && o.chs) {
             const n1 = vn(u * 0.45, v * 0.45, 4411),
               k = sm(0.04, 0.45, crf);
             let tr, tg2, tb;
@@ -1430,8 +1430,8 @@ function groundFill(o, x0, y0, x1, y1) {
           }
           const pi = row + X,
             o4 = pi * 4;
-          cls[pi] = a * 8 + bb + ((a === 1 || a === 2) && S.c[src] & 32 ? 64 : 0);
-          lv[pi] = TR && TW > 0.7 && a <= 2 ? Math.round(ec) : 0;
+          cls[pi] = a * 8 + bb + ((a === DIRT || a === STONE) && S.c[src] & C_ROAD ? 64 : 0);
+          lv[pi] = TR && TW > 0.7 && a <= STONE ? Math.round(ec) : 0;
           d[o4] = r;
           d[o4 + 1] = g;
           d[o4 + 2] = c;

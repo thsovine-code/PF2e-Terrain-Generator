@@ -7,7 +7,7 @@ function wallFix() {
     kv = new Set();
   for (const p of GEN.wo || []) for (let k = 0; k < p.ed.length; k += 3) (p.ed[k] ? kv : kh).add(p.ed[k + 1]);
   const {e} = S,
-    cliff = (a, b) => !S.f[a] && !S.f[b] && S.t[a] !== 5 && S.t[b] !== 5 && Math.abs(e[a] - e[b]) >= CLF,
+    cliff = (a, b) => !S.f[a] && !S.f[b] && S.t[a] !== CHASM && S.t[b] !== CHASM && Math.abs(e[a] - e[b]) >= CLF,
     hi = (a, b) => cliff(a, b) && e[a] > e[b],
     kill = [];
   for (const k of new Set(GEN.hw)) {
@@ -129,8 +129,8 @@ function runScene(nm, o) {
   obDropGen();
   for (let i = 0; i < W * H; i++)
     if (!S.l[i] && inReg(i % W, (i / W) | 0)) {
-      if (S.g[i] & 1024) S.b[i] = 0;
-      S.e[i] = S.t[i] = S.r[i] = S.g[i] = S.f[i] = S.c[i] = 0;
+      if (S.g[i] & G_BIOME) S.b[i] = 0;
+      S.e[i] = S.t[i] = S.r[i] = S.g[i] = S.f[i] = S.c[i] = GRASS;
     }
   LAYW = o.lay || null;
   layInit(RG, sd);
@@ -166,13 +166,14 @@ function runScene(nm, o) {
   if (nm === 'swamp')
     for (let i = 0; i < W * H; i++)
       if (!S.l[i] && inReg(i % W, (i / W) | 0)) {
-        S.b[i] = 7;
-        S.g[i] |= 1024;
+        S.b[i] = B_SWAMP;
+        S.g[i] |= G_BIOME;
       }
   keepB.forEach(b => bBuild(b));
   // footpaths clear the ground they cross, whatever later steps scattered over them: cover, loose rocks and bushes
-  for (let i = 0; i < W * H; i++) if (S.c[i] & 16 && S.r[i] && !S.l[i] && inReg(i % W, (i / W) | 0)) setRough(i, 0);
-  PR = PR.filter(p => p.o || p.bid || (p.t !== 'r' && p.t !== 'b') || !(S.c[(p.y | 0) * W + (p.x | 0)] & 16));
+  for (let i = 0; i < W * H; i++)
+    if (S.c[i] & C_TRAIL && S.r[i] && !S.l[i] && inReg(i % W, (i / W) | 0)) setRough(i, 0);
+  PR = PR.filter(p => p.o || p.bid || (p.t !== 'r' && p.t !== 'b') || !(S.c[(p.y | 0) * W + (p.x | 0)] & C_TRAIL));
   // the roads and trails the scene laid can be edited from here on: each keeps its squares as the scene left them
   obRebase();
   for (const q of OB) if (q.g && !q.fz) obFreeze(q);
@@ -227,8 +228,8 @@ $('#clr').onclick = () => {
   for (const b of BL) for (const [x, y] of bSqs(b)) own.add(y * W + x);
   for (let i = 0; i < W * H; i++)
     if (!S.l[i] && !own.has(i) && inReg(i % W, (i / W) | 0)) {
-      if (S.g[i] & 1024) S.b[i] = 0;
-      S.e[i] = S.t[i] = S.r[i] = S.g[i] = S.f[i] = 0;
+      if (S.g[i] & G_BIOME) S.b[i] = 0;
+      S.e[i] = S.t[i] = S.r[i] = S.g[i] = S.f[i] = GRASS;
     }
   render();
   autosave();
@@ -241,9 +242,9 @@ $('#rgx').onclick = () => {
 $('#cfb').onclick = () => {
   push();
   for (let i = 0; i < W * H; i++) {
-    if (S.l[i] || !(S.g[i] & 67) || !inReg(i % W, (i / W) | 0)) continue;
+    if (S.l[i] || !(S.g[i] & G_LAND) || !inReg(i % W, (i / W) | 0)) continue;
     S.e[i] = 0;
-    S.g[i] &= ~67;
+    S.g[i] &= ~G_LAND;
   }
   render();
   autosave();
@@ -284,12 +285,12 @@ $('#inv').onclick = () => {
   for (const s of ST) if (K.has(s.y * W + s.x) && s.k !== 'l') SE.set(s.y * W + s.x, stE(s));
   for (const i of cells) {
     S.e[i] = SE.has(i) ? SE.get(i) : inv(S.e[i]);
-    if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;
+    if (S.t[i] === WATER && S.e[i] > wmax()) S.t[i] = GRASS;
   }
   // retaining walls face the drop from its high side, which is now the other side
   {
-    const mw = cells.filter(i => S.c[i] & 64);
-    for (const i of mw) S.c[i] &= ~64;
+    const mw = cells.filter(i => S.c[i] & C_REVET);
+    for (const i of mw) S.c[i] &= ~C_REVET;
     for (const i of mw) {
       const x = i % W,
         y = (i / W) | 0;
@@ -298,7 +299,7 @@ $('#inv').onclick = () => {
           Y = y + dy;
         if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
         const j = Y * W + X;
-        if (S.e[j] - S.e[i] >= CLF && S.t[j] < 3) S.c[j] |= 64;
+        if (S.e[j] - S.e[i] >= CLF && S.t[j] < WATER) S.c[j] |= C_REVET;
       }
     }
   }
@@ -340,7 +341,7 @@ $('#smb').onclick = () => {
       n[y * W + x] = evenE(S.e, x, y);
     }
   S.e = n;
-  for (let i = 0; i < W * H; i++) if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;
+  for (let i = 0; i < W * H; i++) if (S.t[i] === WATER && S.e[i] > wmax()) S.t[i] = GRASS;
   render();
   autosave();
 };

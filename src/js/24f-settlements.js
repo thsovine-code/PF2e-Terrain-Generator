@@ -137,7 +137,7 @@ function stKit(RG, sd, o) {
         y >= H - 1 ||
         !inReg(x | 0, y | 0) ||
         (S.f[i] && !(q && q.on)) ||
-        (ty === 't' && S.c[i] & 48)
+        (ty === 't' && S.c[i] & C_PATH)
       )
         return null;
       const p = {x, y, t: ty, s: 1, a: 0, ...q, sd: (r() * 1e6) | 0, g: 1, o: 1};
@@ -211,7 +211,7 @@ function stKit(RG, sd, o) {
         if (S.l[i] || !inReg(x, y)) continue;
         const [u, v] = loc(x + 0.5, y + 0.5);
         e[i] = cl(Math.round(f(u, v, e[i])), -8, 24);
-        if (t[i] === 3) t[i] = 0;
+        if (t[i] === WATER) t[i] = GRASS;
       }
   };
   // A street along pts (local points), w squares wide: m 's' cobbles, 'd' dirt, 't' a path. Over water it becomes a bridge
@@ -241,13 +241,13 @@ function stKit(RG, sd, o) {
               const i = y * W + x;
               if (see.has(i) || !inReg(x, y) || S.l[i]) continue;
               see.add(i);
-              if (S.f[i] || t[i] >= 4) continue;
-              if (t[i] === 3) {
+              if (S.f[i] || t[i] >= ROCK) continue;
+              if (t[i] === WATER) {
                 wetC.push(i);
                 continue;
               }
-              S.c[i] = (S.c[i] | bit) & ~(bit === 32 ? 16 : 0);
-              if (!(S.c[i] & 32) || bit === 32) t[i] = m === 's' ? 2 : 1;
+              S.c[i] = (S.c[i] | bit) & ~(bit === 32 ? C_TRAIL : 0);
+              if (!(S.c[i] & C_ROAD) || bit === 32) t[i] = m === 's' ? STONE : DIRT;
               S.r[i] = 0;
               res[i] = 1;
               cells.push(i);
@@ -261,20 +261,20 @@ function stKit(RG, sd, o) {
           for (const i of wetC)
             for (const [dx, dy] of D) {
               const j = i + dx + dy * W;
-              if (t[j] < 3) lo = Math.min(lo, e[j]);
+              if (t[j] < WATER) lo = Math.min(lo, e[j]);
             }
           for (const i of wetC) {
-            t[i] = 1;
-            S.r[i] = 1;
+            t[i] = DIRT;
+            S.r[i] = R_ROCKS;
             e[i] = lo < 99 ? Math.max(e[i], lo - 1) : e[i] + 1;
             S.c[i] |= bit;
             res[i] = 1;
             cells.push(i);
             for (const [dx, dy] of D) {
               const j = i + dx + dy * W;
-              if (t[j] === 3 && hash(j, 7, sd) < 0.35) {
-                t[j] = 1;
-                S.r[j] = 1;
+              if (t[j] === WATER && hash(j, 7, sd) < 0.35) {
+                t[j] = DIRT;
+                S.r[j] = R_ROCKS;
                 e[j] = e[i];
               }
             }
@@ -286,7 +286,7 @@ function stKit(RG, sd, o) {
           for (const i of wetC)
             for (const [dx, dy] of D) {
               const j = i + dx + dy * W;
-              if (!W2.has(j) && t[j] < 3 && S.c[j] & bit) deck = Math.max(deck, e[j]);
+              if (!W2.has(j) && t[j] < WATER && S.c[j] & bit) deck = Math.max(deck, e[j]);
             }
           if (deck < -8) deck = e[wetC[0]] + 2;
           for (const i of wetC) {
@@ -378,10 +378,10 @@ function stKit(RG, sd, o) {
             x < W &&
             y < H &&
             !S.f[j] &&
-            (t[j] === 3 || (b.dry && e[i] - e[j] >= CLF)) &&
+            (t[j] === WATER || (b.dry && e[i] - e[j] >= CLF)) &&
             !ST.some(s => s.x === x && s.y === y)
           )
-            sEdge(i % W, (i / W) | 0, dx, dy, b.br === 2 ? 3 : 2);
+            sEdge(i % W, (i / W) | 0, dx, dy, b.br === 2 ? M_STONE : M_WOOD);
         }
   };
   // A river along v: c(v) its middle, hw(v) half its width; the banks slope to it. bed: how far below the ground it runs.
@@ -399,12 +399,12 @@ function stKit(RG, sd, o) {
         if (d < h) {
           const g = q.lv ? q.lv(v) : e[i];
           e[i] = Math.min(g - 2 - (d < h - 1.6 ? 1 : 0), wmax());
-          t[i] = 3;
+          t[i] = WATER;
           S.r[i] = 0;
           wm.add(i);
         } else if (d < h + 1.1 && vn(x * 0.23, y * 0.23, sd + 803) > 0.52 && !q.edge) {
           e[i] -= 1;
-          if (vn(x * 0.5, y * 0.5, sd + 804) > 0.4) t[i] = 1;
+          if (vn(x * 0.5, y * 0.5, sd + 804) > 0.4) t[i] = DIRT;
         }
       }
     Z.wet = Z.wet || new Set();
@@ -413,7 +413,7 @@ function stKit(RG, sd, o) {
   };
   // ---- buildings
   Z.free = (i, ok2) =>
-    i >= 0 && !(res[i] === 1 || (!ok2 && res[i])) && !built[i] && !(S.c[i] & 32) && t[i] < 3 && !S.f[i];
+    i >= 0 && !(res[i] === 1 || (!ok2 && res[i])) && !built[i] && !(S.c[i] & C_ROAD) && t[i] < WATER && !S.f[i];
   // is there room for a w by h building at (u,v), with its front on side s? tight: it may stand wall to wall at its ends
   Z.room = (u, v, w, h, s, tight, h0) => {
     let lo = 99,
@@ -467,7 +467,7 @@ function stKit(RG, sd, o) {
       hz = ax === 'u',
       cell = (c, k) => (hz ? at(c, k) : at(k, c)),
       s = hz ? (n > 0 ? 0 : 2) : n > 0 ? 3 : 1,
-      str = i => i >= 0 && (S.c[i] & 32 || (res[i] === 1 && !built[i])),
+      str = i => i >= 0 && (S.c[i] & C_ROAD || (res[i] === 1 && !built[i])),
       z = q.z || (() => 1),
       made = [],
       kinds = town ? RKIND.town : RKIND.village,
@@ -581,7 +581,7 @@ function stKit(RG, sd, o) {
       let q = 0;
       for (let u = 0; u < nu; u++) {
         const i = at(A + u, B + v);
-        J[v * nu + u] = i >= 0 && res[i] === 1 && (S.c[i] & 48 || Z.sqM.has(i)) ? 1 : 0;
+        J[v * nu + u] = i >= 0 && res[i] === 1 && (S.c[i] & C_PATH || Z.sqM.has(i)) ? 1 : 0;
         q += Z.free(i) ? 0 : 1;
         I[(v + 1) * (nu + 1) + u + 1] = I[v * (nu + 1) + u + 1] + q;
       }
@@ -627,7 +627,7 @@ function stKit(RG, sd, o) {
     for (let k = Math.min(a, b); k < Math.max(a, b); k++)
       for (let j = 0; j < w; j++) {
         const i = ax === 'v' ? at(c + j, k) : at(k, c + j);
-        if (i >= 0 && !Z.free(i) && !(res[i] === 1 && S.c[i] & 48)) return null;
+        if (i >= 0 && !Z.free(i) && !(res[i] === 1 && S.c[i] & C_PATH)) return null;
       }
     const o = w < 1.5 ? 0.2 : 0,
       st = Z.street(
@@ -643,32 +643,32 @@ function stKit(RG, sd, o) {
         w,
         m || 't'
       );
-    if (town || w > 1) for (const i of st.cells) S.c[i] &= ~16;
+    if (town || w > 1) for (const i of st.cells) S.c[i] &= ~C_TRAIL;
     return st;
   };
   // a paved or beaten court, kept clear
   Z.court = (u0, v0, u1, v1, m) =>
     each(u0, v0, u1, v1, i => {
-      if (built[i] || t[i] >= 3 || S.f[i]) return;
+      if (built[i] || t[i] >= WATER || S.f[i]) return;
       res[i] = 1;
       keep(i);
       S.r[i] = 0;
-      t[i] = m === 's' ? 2 : 1;
+      t[i] = m === 's' ? STONE : DIRT;
     });
   // The square: open paved ground (m 's') or a green ('g'); shape(u,v) may trim it.
   Z.square = (u0, v0, u1, v1, m, shape) => {
     Z.sq = [u0, v0, u1, v1];
     each(u0, v0, u1, v1, (i, u, v) => {
-      if (t[i] >= 3 || S.f[i] || (shape && !shape(u + 0.5, v + 0.5))) return;
+      if (t[i] >= WATER || S.f[i] || (shape && !shape(u + 0.5, v + 0.5))) return;
       res[i] = 1;
       Z.sqM.add(i);
       keep(i);
       S.r[i] = 0;
       if (m === 'g') {
-        if (!(S.c[i] & 32)) t[i] = 0;
+        if (!(S.c[i] & C_ROAD)) t[i] = GRASS;
       } else {
-        t[i] = m === 's' ? 2 : 1;
-        if (m === 's') S.c[i] |= 32;
+        t[i] = m === 's' ? STONE : DIRT;
+        if (m === 's') S.c[i] |= C_ROAD;
       }
     });
     const [x, y] = P((u0 + u1) / 2, (v0 + v1) / 2);
@@ -687,7 +687,7 @@ function stKit(RG, sd, o) {
       keep(i);
       if (q.t != null) t[i] = q.t;
       if (q.f) S.f[i] = q.f;
-      if (u < u0 + 1 || v < v0 + 1 || u >= u1 - 1 || v >= v1 - 1) S.c[i] |= 64;
+      if (u < u0 + 1 || v < v0 + 1 || u >= u1 - 1 || v >= v1 - 1) S.c[i] |= C_REVET;
     });
     for (const [s, c, w] of st) {
       const c_ = [];
@@ -924,8 +924,8 @@ function stParts(Z) {
         res[i] = 2;
         keep(i);
         S.r[i] = 0;
-        if (ty === 'crop') S.r[i] = 11;
-        else if (ty === 'beds' || ty === 'work') t[i] = 1;
+        if (ty === 'crop') S.r[i] = R_CROP;
+        else if (ty === 'beds' || ty === 'work') t[i] = DIRT;
       });
       const [a0, b0, a1, b1] = B,
         W_ = a1 - a0,
@@ -974,15 +974,15 @@ function stParts(Z) {
   Z.earth = (bx, p) => {
     const m = new Uint8Array(W * H);
     for (let i = 0; i < W * H; i++)
-      if ((res[i] === 1 && (S.c[i] & 48 || Z.sqM.has(i))) || (built[i] && built[i] < 90)) m[i] = 1;
+      if ((res[i] === 1 && (S.c[i] & C_PATH || Z.sqM.has(i))) || (built[i] && built[i] < 90)) m[i] = 1;
     const d = distTo(m, 20);
     each(...bx, (i, u, v) => {
-      if (S.l[i] || t[i] >= 3 || S.f[i] || res[i] || S.r[i] === 11) return;
+      if (S.l[i] || t[i] >= WATER || S.f[i] || res[i] || S.r[i] === R_CROP) return;
       const z = Z.zo(u, v);
       if (z < 1.6 && d[i] < 4) S.r[i] = 0;
       if (z < 1.3 || town) keep(i);
       if (vn(u * 0.33, v * 0.33, sd + 805) < ((p || 0.75) - 0.32 * z) * sm(town ? 7 : 4.5, town ? 2 : 1, d[i]))
-        t[i] = 1;
+        t[i] = DIRT;
     });
   };
   // ---- landmarks
@@ -1033,7 +1033,7 @@ function stParts(Z) {
       if (!built[i]) {
         res[i] = 1;
         keep(i);
-        if (t[i] < 3 && !S.f[i]) t[i] = 0;
+        if (t[i] < WATER && !S.f[i]) t[i] = GRASS;
         S.r[i] = 0;
       }
     });
@@ -1176,7 +1176,7 @@ function stParts(Z) {
       keep(i);
       if (d <= 1) {
         e[i] = top;
-        t[i] = 0;
+        t[i] = GRASS;
         S.r[i] = 0;
         res[i] = 2;
       } else if (d < 1.3 && !(Math.abs(q) <= 1 && Math.abs(p) >= A)) {
@@ -1185,7 +1185,7 @@ function stParts(Z) {
         e[i] = Math.max(lo, Math.round(top - (Math.abs(p) - A) * 2));
         res[i] = 1;
         S.r[i] = 0;
-        if (!q) S.c[i] |= 16;
+        if (!q) S.c[i] |= C_TRAIL;
       }
     });
     // from the foot of each path to whatever way is nearest
@@ -1193,7 +1193,7 @@ function stParts(Z) {
       const f = [u + (ax ? 0 : sg * (A + n)), v + (ax ? sg * (A + n) : 0)];
       let b = null;
       each(f[0] - 13, f[1] - 13, f[0] + 14, f[1] + 14, (i, a, c) => {
-        if (!(S.c[i] & 32) || t[i] >= 3) return;
+        if (!(S.c[i] & C_ROAD) || t[i] >= WATER) return;
         const d = Math.hypot(a - f[0], c - f[1]) + ((ax ? c - f[1] : a - f[0]) * sg < -1 ? 6 : 0);
         if (!b || d < b[0]) b = [d, a, c];
       });
@@ -1205,7 +1205,7 @@ function stParts(Z) {
             Math.floor(f[0] + ((b[1] - f[0]) * k) / L_ + 0.5),
             Math.floor(f[1] + ((b[2] - f[1]) * k) / L_ + 0.5)
           );
-          if (i < 0 || built[i] || t[i] >= 3 || S.f[i] || e[i] > lo + 2) clear = 0;
+          if (i < 0 || built[i] || t[i] >= WATER || S.f[i] || e[i] > lo + 2) clear = 0;
         }
         if (clear)
           Z.street(
@@ -1329,7 +1329,7 @@ function stParts(Z) {
       const i = at(Math.floor(a), Math.floor(b));
       if (
         i < 0 ||
-        t[i] >= 3 ||
+        t[i] >= WATER ||
         S.f[i] ||
         built[i] ||
         (h != null && Math.abs(e[i] - h) > 2) ||
@@ -1380,7 +1380,7 @@ function stParts(Z) {
               j2 < 0 ||
               built[j2] ||
               S.f[j2] ||
-              t[j2] >= 3 ||
+              t[j2] >= WATER ||
               S.hw[j2] ||
               S.hw[j2 + W] ||
               Math.abs(e[j2] - e[i]) >= CLF ||
@@ -1435,7 +1435,7 @@ function stParts(Z) {
         const [u, v] = Z.loc(x + 0.5, y + 0.5),
           d = v - f(u);
         if (d >= 0) {
-          t[i] = 3;
+          t[i] = WATER;
           S.f[i] = 0;
           S.c[i] = 0;
           S.r[i] = 0;
@@ -1446,18 +1446,18 @@ function stParts(Z) {
         if (!q) {
           if (d > -5) {
             e[i] = Math.min(e[i], Math.round(lv - 2.4 + Math.max(0, -d) * 0.5));
-            t[i] = 1;
-            S.r[i] = -d < 3 ? 10 : 0;
+            t[i] = DIRT;
+            S.r[i] = -d < 3 ? R_SAND : 0;
           }
           continue;
         }
         if (d >= -qd) {
           e[i] = lv;
-          t[i] = 2;
+          t[i] = STONE;
           S.r[i] = 0;
           res[i] = 1;
           keep(i);
-          if (d >= -1) S.c[i] |= 64;
+          if (d >= -1) S.c[i] |= C_REVET;
         }
       }
   };
@@ -1469,17 +1469,17 @@ function stParts(Z) {
     for (let k = 0; k < len; k++)
       for (let a = 0; a < w; a++) {
         const i = at(u + a, v + k);
-        if (i >= 0 && t[i] === 3) c.push(i);
+        if (i >= 0 && t[i] === WATER) c.push(i);
       }
     if (o.tee)
       for (let a = -3; a < w + 3; a++)
         for (let k = 0; k < 2; k++) {
           const i = at(u + a, v + len + k);
-          if (i >= 0 && t[i] === 3) c.push(i);
+          if (i >= 0 && t[i] === WATER) c.push(i);
         }
     for (const i of c) {
-      t[i] = 1;
-      S.f[i] = 1;
+      t[i] = DIRT;
+      S.f[i] = F_WOOD;
       e[i] = lv;
       S.r[i] = 0;
       res[i] = 1;
@@ -1506,7 +1506,7 @@ function stParts(Z) {
       [0.55, 0.95]
     ]) {
       const i = at(Math.floor(u + (ax ? a : b) * s), Math.floor(v + (ax ? b : a) * s));
-      if (i < 0 || t[i] !== 3 || S.f[i]) return null;
+      if (i < 0 || t[i] !== WATER || S.f[i]) return null;
     }
     if (PR.some(p => p.t === 'A' && Math.hypot(p.x - x, p.y - y) < R + 0.9)) return null;
     const p = {
@@ -1529,7 +1529,7 @@ function stParts(Z) {
     for (let u = Math.min(u0, u1) + 2; u < Math.max(u0, u1) - 1; u += 2.2 + 2.6 * r()) {
       const v = f(u) - 1.5 - 1.2 * r(),
         i = at(Math.floor(u), Math.floor(v));
-      if (i < 0 || t[i] >= 3 || S.f[i] || built[i] || S.c[i] & 48) continue;
+      if (i < 0 || t[i] >= WATER || S.f[i] || built[i] || S.c[i] & C_PATH) continue;
       if (r() < 0.62) {
         const [x, y] = Z.P(u, v);
         if (!PR.some(p => Math.hypot(p.x - x, p.y - y) < 1.9))
@@ -1606,7 +1606,7 @@ function stParts(Z) {
         const u = a + ((c - a) * q) / l + (r() - 0.5) * 0.2,
           v = b + ((d - b) * q) / l + (r() - 0.5) * 0.2,
           i = at(Math.floor(u), Math.floor(v));
-        if (i < 0 || !Z.free(i, 0) || t[i] >= 3) continue;
+        if (i < 0 || !Z.free(i, 0) || t[i] >= WATER) continue;
         put(r, 'b', u, v, {s: 0.95 + 0.35 * r(), lap: 1});
       }
     }
@@ -1640,8 +1640,8 @@ function stParts(Z) {
             [Math.abs(d - b) > Math.abs(c2 - a) ? j : 0, Math.abs(d - b) > Math.abs(c2 - a) ? 0 : j]
           ]) {
             const i = at(Math.floor(a + ((c2 - a) * q) / l + ou), Math.floor(b + ((d - b) * q) / l + ov));
-            if (i < 0 || t[i] === 3 || S.f[i] || built[i]) continue;
-            t[i] = 3;
+            if (i < 0 || t[i] === WATER || S.f[i] || built[i]) continue;
+            t[i] = WATER;
             S.r[i] = 0;
             S.c[i] = 0;
             e[i] = lv((run + q) / all);
@@ -1654,7 +1654,7 @@ function stParts(Z) {
     for (const i of c)
       for (const [dx, dy] of D) {
         const j = i + dx + dy * W;
-        if (!C.has(j) && t[j] < 3) S.c[j] |= 64;
+        if (!C.has(j) && t[j] < WATER) S.c[j] |= C_REVET;
       }
     return C;
   };
@@ -1707,7 +1707,7 @@ function longSteps() {
       ok = (x, y, h) => {
         if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false;
         const j = key(x, y);
-        return t[j] < 3 && !S.f[j] && !any.has(j) && !bldAtXY(x, y) && Math.abs(e[j] - h) <= 1;
+        return t[j] < WATER && !S.f[j] && !any.has(j) && !bldAtXY(x, y) && Math.abs(e[j] - h) <= 1;
       },
       rows = (g, h, a, b) =>
         band.every(q => {
@@ -1768,7 +1768,7 @@ function tidySteps() {
     const i = key(s.x, s.y),
       f = at(s, -1),
       u = at(s, 1);
-    if (f < 0 || u < 0 || M.has(f) || S.f[f] || t[f] > 2 || S.f[i] === 1) continue;
+    if (f < 0 || u < 0 || M.has(f) || S.f[f] || t[f] > STONE || S.f[i] === F_WOOD) continue;
     const d = e[f] - e[i];
     if (d && Math.abs(d) <= 2 && (M.has(u) || (e[u] - e[f] <= 9 && e[u] - e[f] >= 2))) e[i] = e[f];
   }
@@ -1789,7 +1789,7 @@ function stWall(Z, V, o) {
     xs = V.map(p => p[0]),
     ys = V.map(p => p[1]),
     B = [Math.min(...xs) - 3, Math.min(...ys) - 3, Math.max(...xs) + 3, Math.max(...ys) + 3];
-  const ok = i => i >= 0 && t[i] < 3 && !S.f[i] && !built[i] && !own(i),
+  const ok = i => i >= 0 && t[i] < WATER && !S.f[i] && !built[i] && !own(i),
     each = f => {
       for (let v = B[1]; v < B[3]; v++)
         for (let u = B[0]; u < B[2]; u++) {
@@ -1839,7 +1839,7 @@ function stWall(Z, V, o) {
     for (let s = eCut(g, 0.3) + 0.5; s <= g.l + 1; s++) {
       const [u, v] = eAt(g, s, 0.5),
         i = s < g.l ? at(Math.floor(u), Math.floor(v)) : -1,
-        on = i >= 0 && role[i] === 2 && res[i] === 1 && S.c[i] & 48;
+        on = i >= 0 && role[i] === 2 && res[i] === 1 && S.c[i] & C_PATH;
       if (on && a === null) a = s;
       if (!on && a !== null) {
         gates.push({g, k, a: a - 0.5, b: s - 0.5, n: Math.round(s - a)});
@@ -1888,7 +1888,7 @@ function stWall(Z, V, o) {
     for (let s = a + 0.5; s < b; s++)
       for (const n of [0.5, -0.5, -1.5]) {
         const i = sq(s, n);
-        if (i < 0 || t[i] >= 3 || S.f[i]) continue;
+        if (i < 0 || t[i] >= WATER || S.f[i]) continue;
         role[i] = 4;
         (q.c = q.c || []).push(i);
       }
@@ -1934,7 +1934,7 @@ function stWall(Z, V, o) {
           j = at(Math.floor(x[0]), Math.floor(x[1])),
           x2 = eAt(g, s, -2.5),
           j2 = at(Math.floor(x2[0]), Math.floor(x2[1]));
-        if (j < 0 || j2 < 0 || built[j] || built[j2] || t[j] >= 3 || t[j2] >= 3) continue;
+        if (j < 0 || j2 < 0 || built[j] || built[j2] || t[j] >= WATER || t[j2] >= WATER) continue;
         const d =
           Math.min(
             30,
@@ -1968,11 +1968,11 @@ function stWall(Z, V, o) {
           a > s0 - 0.9 &&
           a < s1 + 0.9 &&
           hash(u, v, Z.sd + 818) < 0.8 &&
-          t[i] < 3 &&
+          t[i] < WATER &&
           !built[i] &&
           !S.f[i]
         ) {
-          S.r[i] = 8;
+          S.r[i] = R_RUBBLE;
           keep(i);
         }
       });
@@ -2033,8 +2033,8 @@ function stWall(Z, V, o) {
   for (const T of TW)
     for (const i of T.c) {
       e[i] = T.h;
-      t[i] = 2;
-      S.f[i] = 2;
+      t[i] = STONE;
+      S.f[i] = F_STONE;
       S.r[i] = 0;
       S.c[i] = 0;
       built[i] = 99;
@@ -2043,8 +2043,8 @@ function stWall(Z, V, o) {
   for (const p of pcs)
     for (const i of p.c) {
       e[i] = p.h;
-      t[i] = 2;
-      S.f[i] = 2;
+      t[i] = STONE;
+      S.f[i] = F_STONE;
       S.r[i] = 0;
       S.c[i] = 0;
       built[i] = 99;
@@ -2052,14 +2052,14 @@ function stWall(Z, V, o) {
     }
   each(i => {
     if (role[i] === 6) {
-      t[i] = 1;
-      S.r[i] = 8;
+      t[i] = DIRT;
+      S.r[i] = R_RUBBLE;
       e[i] += 2;
       res[i] = 1;
       keep(i);
     } else if (role[i] === 4 || role[i] === 8) {
-      t[i] = 2;
-      S.f[i] = 2;
+      t[i] = STONE;
+      S.f[i] = F_STONE;
       S.r[i] = 0;
       res[i] = 1;
       keep(i);
@@ -2174,7 +2174,7 @@ function stWall(Z, V, o) {
           const j = q[k] + dx + dy * W;
           if (comp[j] >= 0 || (role[j] !== 2 && role[j] !== 3) || Math.abs(e[j] - e[q[k]]) >= CLF) continue;
           const w = dx ? S.vw[y * (W + 1) + Math.max(x, x + dx)] : S.hw[Math.max(y, y + dy) * W + x];
-          if (w && !(w & 4)) continue;
+          if (w && !(w & W_DOOR)) continue;
           comp[j] = cs.length;
           q.push(j);
         }
@@ -2196,8 +2196,8 @@ function stWall(Z, V, o) {
               role[j2] !== 1 ||
               built[j] ||
               built[j2] ||
-              t[j] >= 3 ||
-              t[j2] >= 3 ||
+              t[j] >= WATER ||
+              t[j2] >= WATER ||
               S.f[j] ||
               S.f[j2] ||
               Math.abs(e[j] - e[j2]) >= CLF ||
@@ -2853,14 +2853,14 @@ PLANS.mill = Z => {
   const dl = Math.floor(c(vd) - q(6)),
     dr = Math.ceil(Math.max(c(vd) + q(7), c(0) + q(11) + 2));
   Z.each(dl, vd, dr, vd + 2, (i, u, v) => {
-    if (S.t[i] === 3) {
+    if (S.t[i] === WATER) {
       S.e[i] = wl;
       return;
     }
     S.e[i] = up;
-    S.t[i] = 2;
+    S.t[i] = STONE;
     S.r[i] = 0;
-    S.c[i] |= 64;
+    S.c[i] |= C_REVET;
     Z.keep(i);
   });
   const rc = Math.round(Math.max(c(0) + q(11 + 4 * r()), c(low ? 5 : -4) + hw + 10)),
@@ -2880,11 +2880,11 @@ PLANS.mill = Z => {
   // set the race's level: with the pond at its head, falling to the stream's at its foot, never above its banks
   for (let v = vd - 2; v < mv2; v++)
     Z.each(Math.floor(c(v)) - 1, v, rc + 1, v + 1, i => {
-      if (S.t[i] === 3 && S.e[i] === -77) {
+      if (S.t[i] === WATER && S.e[i] === -77) {
         let lo = 99;
         for (const [dx, dy] of D) {
           const j = i + dx + dy * W;
-          if (S.t[j] < 3) lo = Math.min(lo, S.e[j]);
+          if (S.t[j] < WATER) lo = Math.min(lo, S.e[j]);
         }
         S.e[i] = Math.min(wl, lo < 99 ? lo - 1 : wl, wmax());
       }
@@ -3023,12 +3023,12 @@ PLANS.mine = Z => {
       const [u, v] = Z.loc(x + 0.5, y + 0.5),
         d = vr(u) - v;
       if (d > 0) {
-        t[i] = 4;
+        t[i] = ROCK;
         S.r[i] = 0;
         S.c[i] = 0;
         e[i] = Math.min(24, e0 + cl(hgt(5), 6, 14) + (d > 4 ? 2 : 0));
         Z.keep(i);
-      } else if (d > -1.7 && vn(x * 0.4, y * 0.4, Z.sd + 817) > 0.45) S.r[i] = 1;
+      } else if (d > -1.7 && vn(x * 0.4, y * 0.4, Z.sd + 817) > 0.45) S.r[i] = R_ROCKS;
     }
   // the tunnels: down from the yard, a worked-out chamber with pillars, a narrow way on to the old mouth
   const deep = Math.max(-V + 3, vb - q(9)),
@@ -3045,11 +3045,11 @@ PLANS.mine = Z => {
               const i = Z.at(Math.floor(u + x), Math.floor(v + y));
               if (
                 i < 0 ||
-                t[i] !== 4 ||
+                t[i] !== ROCK ||
                 Math.hypot(Math.floor(u + x) + 0.5 - u, Math.floor(v + y) + 0.5 - v) > w / 2 + 0.06
               )
                 continue;
-              t[i] = 2;
+              t[i] = STONE;
               e[i] = -99;
               S.r[i] = 0;
             }
@@ -3075,13 +3075,13 @@ PLANS.mine = Z => {
   const ch = [];
   Z.each(uc - 6, deep - 1, uc + 7, deep + 7, (i, u, v) => {
     if (
-      t[i] === 4 &&
+      t[i] === ROCK &&
       Math.hypot((u + 0.5 - uc) / 5.2, (v + 0.5 - deep - 3) / 3.1) + (vn(u * 0.4, v * 0.4, Z.sd + 820) - 0.5) * 0.35 <
         1 &&
       !(Math.abs(u - uc + 2) < 1 && Math.abs(v - deep - 3) < 1) &&
       !(Math.abs(u - uc - 2) < 1 && Math.abs(v - deep - 2) < 1)
     ) {
-      t[i] = 2;
+      t[i] = STONE;
       e[i] = -99;
       ch.push(i);
     }
@@ -3096,7 +3096,7 @@ PLANS.mine = Z => {
       e[i] = Math.round(e0 + (e1 - e0) * sm(ua, ue, u + 0.5));
       Z.keep(i);
       Z.res[i] = 1;
-      if (vn((i % W) * 0.5, ((i / W) | 0) * 0.5, Z.sd + 821) > 0.66) t[i] = 1;
+      if (vn((i % W) * 0.5, ((i / W) | 0) * 0.5, Z.sd + 821) > 0.66) t[i] = DIRT;
     }
   }
   {
@@ -3107,13 +3107,13 @@ PLANS.mine = Z => {
       for (let a = -1; a < 2; a++)
         for (let b = -1; b < 2; b++) {
           const i = Z.at(Math.floor(u + a), Math.floor(v + b));
-          if (i >= 0 && Z.res[i] === 1 && t[i] < 3 && v + b < vb - 3 && r2() < 0.8) S.r[i] = 8;
+          if (i >= 0 && Z.res[i] === 1 && t[i] < WATER && v + b < vb - 3 && r2() < 0.8) S.r[i] = R_RUBBLE;
         }
     }
     for (let j = 0; j < 7 && ch.length; j++) {
       const i = ch[Math.floor(r2() * ch.length)],
         [u, v] = Z.loc((i % W) + 0.5, ((i / W) | 0) + 0.5);
-      if (j < 3) S.r[i] = 8;
+      if (j < 3) S.r[i] = R_RUBBLE;
       else Z.put(r2, j < 5 ? 'r' : 'X', u, v, {s: 0.7 + 0.4 * r2(), a: r2() * 6});
     }
   }
@@ -3126,7 +3126,7 @@ PLANS.mine = Z => {
       v > vr(u) + 0.3 && Math.hypot((u - ua) / (yd[2] - yd[0]), (v - (yd[1] + yd[3]) / 2) / (yd[3] - yd[1])) < 0.58
   );
   Z.each(...yd, i => {
-    if (Z.res[i] && t[i] < 3) e[i] = e0;
+    if (Z.res[i] && t[i] < WATER) e[i] = e0;
   });
   const M = Z.bend(v0, 2.2, h ? 0 : 0.2);
   Z.mv0 = v0;
@@ -3195,7 +3195,7 @@ PLANS.mine = Z => {
   for (let y = Z.RG[1]; y <= Z.RG[3]; y++)
     for (let x = Z.RG[0]; x <= Z.RG[2]; x++) {
       const i = y * W + x;
-      if (S.l[i] || t[i] >= 3 || S.f[i] || S.c[i] & 32) continue;
+      if (S.l[i] || t[i] >= WATER || S.f[i] || S.c[i] & C_ROAD) continue;
       const [u, v] = Z.loc(x + 0.5, y + 0.5),
         a = (tu - u) * dirT,
         al = (tu - te) * dirT,
@@ -3209,8 +3209,8 @@ PLANS.mine = Z => {
       e[i] = ey(tu) + g;
       Z.res[i] = 1;
       Z.keep(i);
-      t[i] = 1;
-      S.r[i] = d > 0 ? 8 : b > 1.2 && hash(x, y, Z.sd + 823) < 0.3 ? 1 : 0;
+      t[i] = DIRT;
+      S.r[i] = d > 0 ? R_RUBBLE : b > 1.2 && hash(x, y, Z.sd + 823) < 0.3 ? R_ROCKS : 0;
     }
   {
     const r2 = Z.R_('yard'),
@@ -3238,7 +3238,7 @@ PLANS.mine = Z => {
       if (Math.abs(u - ua - 1) < 4 || Math.abs(u - ue) < 2) continue;
       const v = vr(u) + 1.3 + r2() * r2() * 7,
         i = Z.at(Math.floor(u), Math.floor(v));
-      if (i < 0 || Z.res[i] === 1 || S.c[i] & 48 || t[i] >= 3 || S.f[i]) continue;
+      if (i < 0 || Z.res[i] === 1 || S.c[i] & C_PATH || t[i] >= WATER || S.f[i]) continue;
       const y = r2();
       if (y < 0.55)
         for (let j = 0; j < 3; j++) Z.put(r2, 'r', u + (r2() - 0.5) * 2, v + (r2() - 0.5) * 1.2, {s: 0.8 + 0.8 * r2()});
@@ -3351,7 +3351,7 @@ PLANS.gate = Z => {
       for (const [a, b2] of C.gate.p) Z.built[b2 * W + a] = 0;
     }
     for (const i of C.apron)
-      if (!S.f[i] && S.t[i] < 3) {
+      if (!S.f[i] && S.t[i] < WATER) {
         Z.res[i] = 1;
       }
   }
@@ -3660,22 +3660,22 @@ PLANS.river = Z => {
       const u0 = c(v) + sg * hw;
       for (let j = 0; j < bank + 1; j++) {
         const i = Z.at(Math.floor(u0 + sg * (j + 0.1)), v);
-        if (i < 0 || S.t[i] === 3 || Z.built[i]) continue;
-        S.t[i] = 2;
+        if (i < 0 || S.t[i] === WATER || Z.built[i]) continue;
+        S.t[i] = STONE;
         S.e[i] = b;
         S.r[i] = 0;
         Z.res[i] = 1;
         Z.keep(i);
-        if (!j || D.some(([a, d]) => S.t[i + a + d * W] === 3)) S.c[i] |= 64;
+        if (!j || D.some(([a, d]) => S.t[i + a + d * W] === WATER)) S.c[i] |= C_REVET;
       }
     }
   // further up the banks are earth, and slope down to the water
   Z.each(-U, -V, U, -q(13), i => {
-    if (S.t[i] === 3) return;
+    if (S.t[i] === WATER) return;
     let w = 99;
     for (const [dx, dy] of D) {
       const j = i + dx + dy * W;
-      if (S.t[j] === 3) w = Math.min(w, S.e[j]);
+      if (S.t[j] === WATER) w = Math.min(w, S.e[j]);
     }
     if (w < 99) S.e[i] = Math.min(S.e[i], w + 2);
   });
@@ -3841,16 +3841,16 @@ PLANS.basin = Z => {
         for (let x = -3; x <= 3; x++) {
           const i = Z.at(Math.floor(u + x), Math.floor(v + y)),
             dd = Math.hypot(Math.floor(u + x) + 0.5 - u, Math.floor(v + y) + 0.5 - v);
-          if (i < 0 || S.t[i] !== 3) continue;
+          if (i < 0 || S.t[i] !== WATER) continue;
           if (dd <= R) mole.add(i);
         }
     }
   }
   for (const i of mole) {
-    S.t[i] = 2;
+    S.t[i] = STONE;
     S.e[i] = b + 1;
     S.r[i] = 0;
-    S.c[i] |= 64;
+    S.c[i] |= C_REVET;
     Z.res[i] = 1;
     Z.keep(i);
   }
@@ -3859,7 +3859,7 @@ PLANS.basin = Z => {
   for (const i of mole)
     for (const [dx, dy] of D) {
       const j = i + dx + dy * W;
-      if (S.t[j] !== 3) continue;
+      if (S.t[j] !== WATER) continue;
       const [u, v] = Z.loc((j % W) + 0.5, ((j / W) | 0) + 0.5),
         inn =
           (u - x0) * sg > 1 &&
@@ -3868,9 +3868,9 @@ PLANS.basin = Z => {
               dp * 0.45 +
               Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, 1 - ((u - x0) * sg) / (dp * 0.5)), 2))) * dp * 0.5;
       if (inn) continue;
-      S.t[j] = 2;
+      S.t[j] = STONE;
       S.e[j] = b - 1;
-      S.r[j] = 1;
+      S.r[j] = R_ROCKS;
       Z.res[j] = 1;
       Z.keep(j);
       if (mr() < 0.5) Z.put(mr, 'r', u, v, {s: 0.8 + 0.7 * mr(), lap: 1});
@@ -3882,10 +3882,10 @@ PLANS.basin = Z => {
         if (Math.hypot(u + 0.5, v + 0.5) < 3.5) {
           const i = Z.at(Math.round(tip[0]) + u, Math.round(tip[1]) + v);
           if (i >= 0) {
-            S.t[i] = 2;
+            S.t[i] = STONE;
             S.e[i] = b + 1;
             S.r[i] = 0;
-            S.c[i] |= 64;
+            S.c[i] |= C_REVET;
             S.f[i] = 0;
             Z.res[i] = 1;
             Z.keep(i);
@@ -3901,10 +3901,10 @@ PLANS.basin = Z => {
     for (let v = 0; v < len; v++)
       for (let a = 0; a < 3; a++) {
         const i = Z.at(u1 + a, vs - 1 + v);
-        if (i >= 0 && S.t[i] === 3) {
-          S.t[i] = 2;
+        if (i >= 0 && S.t[i] === WATER) {
+          S.t[i] = STONE;
           S.e[i] = b + 1;
-          S.c[i] |= 64;
+          S.c[i] |= C_REVET;
           S.r[i] = 0;
           Z.res[i] = 1;
           Z.keep(i);
@@ -4098,7 +4098,7 @@ PLANS.cliff = Z => {
   const cu = mu + rp * q(5);
   Z.each(-Cu, lip - 3, Cu, lip + 2, (i, u, v) => {
     const j = Z.at(u, v + 1);
-    if (j >= 0 && S.e[i] - S.e[j] >= CLF && !(S.c[i] & 48) && Math.abs(u - cu) > 1.5) Z.edge(u, v, 2, 3);
+    if (j >= 0 && S.e[i] - S.e[j] >= CLF && !(S.c[i] & C_PATH) && Math.abs(u - cu) > 1.5) Z.edge(u, v, 2, 3);
   });
   Z.crane(cu, lip - 1.2, 2, 3.4);
   Z.ch = Z.churchAt(q(15), true, [-Cu, bk - 8, Cu, Math.floor(st) - 1]);
@@ -4440,15 +4440,15 @@ PLANS.fork = Z => {
     const u = w0 + 4 + p() * (fu + q(8) - w0),
       v = wy + sg * (p() * q(13) - q(4.5)),
       i = Z.at(Math.floor(u), Math.floor(v));
-    if (i < 0 || Z.res[i] || Z.built[i] || S.c[i] & 48 || vn(u * 0.14, v * 0.14, Z.sd + 829) < 0.33) continue;
+    if (i < 0 || Z.res[i] || Z.built[i] || S.c[i] & C_PATH || vn(u * 0.14, v * 0.14, Z.sd + 829) < 0.33) continue;
     let ok = 1;
     for (let a = -1; a < 2; a++)
       for (let b = -1; b < 2; b++) {
         const j2 = Z.at(Math.floor(u) + a, Math.floor(v) + b);
-        if (j2 < 0 || Z.built[j2] || S.c[j2] & 32) ok = 0;
+        if (j2 < 0 || Z.built[j2] || S.c[j2] & C_ROAD) ok = 0;
       }
     if (ok && Z.put(p, 't', u, v, {s: 1 + 0.7 * p()})) n++;
-    else if (ok && p() < 0.3) S.r[i] = 4;
+    else if (ok && p() < 0.3) S.r[i] = R_BUSH;
   }
   Z.put(p, 'Q', fu + 4.2, 0.6, {s: 1, v: 0});
   Z.well(fu - 2.5, -sg * 3.4);
@@ -4484,16 +4484,16 @@ PLANS.sunken = Z => {
         w = 2.1 + 0.8 * vn(x * 0.3, y * 0.3, Z.sd + 831) * sm(3, 6, Math.abs(v));
       if (d < w && z) {
         e[i] -= z;
-        t[i] = 1;
+        t[i] = DIRT;
         low.push(i);
         S.r[i] = 0;
         Z.keep(i);
         Z.res[i] = 2;
       } else if (d < w + 1.2 && z > 2 && Math.abs(v) > 3.5) {
-        if (hash(x, y, Z.sd + 832) < 0.5) S.r[i] = hash(x, y, Z.sd + 833) < 0.6 ? 4 : 5;
+        if (hash(x, y, Z.sd + 832) < 0.5) S.r[i] = hash(x, y, Z.sd + 833) < 0.6 ? R_BUSH : R_THORN;
         Z.res[i] = 2;
       } else if (d < w + 1 && Math.abs(v) <= 3.5) {
-        S.c[i] |= 64;
+        S.c[i] |= C_REVET;
       }
     }
   const lo = new Set(low);
@@ -4529,8 +4529,8 @@ PLANS.sunken = Z => {
   Z.street(Z.line(-19, -7), 2, 'd');
   Z.street(Z.line(7, 19), 2, 'd');
   for (const i of dk) {
-    t[i] = 2;
-    S.f[i] = 2;
+    t[i] = STONE;
+    S.f[i] = F_STONE;
   }
   Z.street(Z.trek(-19, Z.mv(-19), -1, 0, 'west'), 2, 'd');
   Z.street(Z.trek(19, Z.mv(19), 1, 0, 'east'), 2, 'd');
@@ -4561,7 +4561,7 @@ PLANS.sunken = Z => {
             const i2 = j2 + dx + dy * W;
             e[i2] = e[i];
             S.r[i2] = 0;
-            S.c[i2] |= 16;
+            S.c[i2] |= C_TRAIL;
             Z.res[i2] = 1;
           }
           return;
@@ -4671,7 +4671,7 @@ function settle(RG, sd, sc, o) {
         const u = c(v) + sg * (hw(v) + 0.7 + r()),
           i = Z.at(Math.floor(u), v);
         if (i < 0 || !Z.free(i, 1) || vn(v * 0.12, sg * 5, sd + 812) < 0.45) continue;
-        if (r() < 0.55) S.r[i] = 7;
+        if (r() < 0.55) S.r[i] = R_REEDS;
         else if (r() < 0.22) Z.tree(r, u + sg * 0.8, v + 0.5, 1 + 0.4 * r());
       }
     }
@@ -4728,7 +4728,7 @@ function settle(RG, sd, sc, o) {
       [a, b, c, d] = Z.sq,
       mu = (a + c) / 2,
       mv = (b + d) / 2,
-      str = i => i >= 0 && S.c[i] & 48;
+      str = i => i >= 0 && S.c[i] & C_PATH;
     Z.each(-Z.U0, -Z.V0, Z.U0, Z.V0, (i, u, v) => {
       if (!Z.free(i)) return;
       for (let s = 0; s < 4; s++) {
@@ -4806,7 +4806,7 @@ function settle(RG, sd, sc, o) {
   // what the land step must leave alone when it puts something on a long bare walk: 2 buildings, 1 ways, works and steps
   {
     const no = (L.no = new Uint8Array(W * H));
-    for (let i = 0; i < W * H; i++) no[i] = Z.built[i] ? 2 : Z.res[i] === 1 || S.c[i] & 48 ? 1 : 0;
+    for (let i = 0; i < W * H; i++) no[i] = Z.built[i] ? 2 : Z.res[i] === 1 || S.c[i] & C_PATH ? 1 : 0;
     for (const s of ST)
       for (let y = -1; y < 2; y++)
         for (let x = -1; x < 2; x++) {

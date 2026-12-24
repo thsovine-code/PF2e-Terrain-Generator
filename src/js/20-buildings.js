@@ -345,9 +345,9 @@ function bDoorSide(b, Dk) {
           continue;
         }
         const i = y * W + x;
-        if (S.c[i] & 32) sc += 4 / d / span;
-        else if (S.c[i] & 16) sc += 1.5 / d / span;
-        if (S.t[i] >= 3) sc -= 1.5 / d / span;
+        if (S.c[i] & C_ROAD) sc += 4 / d / span;
+        else if (S.c[i] & C_TRAIL) sc += 1.5 / d / span;
+        if (S.t[i] >= WATER) sc -= 1.5 / d / span;
         if (bldAtXY(x, y, b.id)) sc -= 1 / d / span;
       }
     if (sc > bs) {
@@ -380,8 +380,8 @@ function bBuild(b) {
   bEach(b, (x, y, i) => {
     S.e[i] = e0;
     S.r[i] = 0;
-    S.c[i] &= ~51;
-    S.t[i] = 1;
+    S.c[i] &= ~(C_PATH | C_LITTER);
+    S.t[i] = DIRT;
     S.f[i] = fl;
   }); // no roads, trails or litter indoors
   b.dr = bDoorSide(b, Dk);
@@ -403,10 +403,10 @@ function bBuild(b) {
       const x = i % W,
         y = (i / W) | 0,
         k = (y - b.y0) * w + x - b.x0;
-      S.t[i] = u.t[k] < 3 ? u.t[k] : 1;
+      S.t[i] = u.t[k] < WATER ? u.t[k] : DIRT;
       S.r[i] = 0;
       S.f[i] = 0;
-      S.c[i] = u.c[k] & ~48;
+      S.c[i] = u.c[k] & ~C_PATH;
     }
   });
   if (!b.g) {
@@ -461,7 +461,7 @@ function bDoorDrops(b, hs, e0) {
           io &&
           ok &&
           Math.abs(dh) <= 9 &&
-          S.t[j] < 3 &&
+          S.t[j] < WATER &&
           !S.f[j] &&
           !bldAtXY(X, Y, b.id) &&
           !ST.some(q => q.x === X && q.y === Y)
@@ -474,12 +474,12 @@ function bDoorDrops(b, hs, e0) {
                 Y3 = Y + BDY[k];
               if (X3 < 0 || Y3 < 0 || X3 >= W || Y3 >= H) continue;
               const n = Y3 * W + X3;
-              if (S.e[n] - e0 >= CLF && S.t[n] < 3 && !ST.some(q => q.x === X3 && q.y === Y3)) S.c[n] |= 64;
+              if (S.e[n] - e0 >= CLF && S.t[n] < WATER && !ST.some(q => q.x === X3 && q.y === Y3)) S.c[n] |= C_REVET;
             }
           }
           ST.push(st);
           if (b.g && LAY && GEN.st) GEN.st.push(st);
-        } else eSet(E, v & ~(4 | 8 | 16));
+        } else eSet(E, v & ~(W_DOOR | W_HINGE | W_SWING));
       }
     }
   if (hs.out) {
@@ -510,7 +510,7 @@ function bStairs(cells, gen) {
     }
   } // found on the heights as they were
   // a stairway is at least three squares wide: widen it sideways where the ground on both levels allows
-  const fit = i => S.t[i] < 3 && !S.f[i] && (!S.l[i] || S.c[i] & 32) && !bldAtXY(i % W, (i / W) | 0);
+  const fit = i => S.t[i] < WATER && !S.f[i] && (!S.l[i] || S.c[i] & C_ROAD) && !bldAtXY(i % W, (i / W) | 0);
   // (a column beside it that is road on both levels is not yet a stair when its foot is not road, so it is widened onto too;
   // a column added may widen again, until its stairway is three wide)
   // (the width counts only columns beside it that climb onto the same level, not a neighbouring stairway to another terrace)
@@ -552,8 +552,8 @@ function bStairs(cells, gen) {
         )
           continue;
         for (const j of [a2, b3, c3]) {
-          if (!(S.c[j] & 32)) {
-            S.c[j] = (S.c[j] | 32) & ~16;
+          if (!(S.c[j] & C_ROAD)) {
+            S.c[j] = (S.c[j] | C_ROAD) & ~C_TRAIL;
             S.t[j] = S.t[a];
             S.r[j] = 0;
           }
@@ -680,7 +680,7 @@ function bStairs(cells, gen) {
           M2 = Y - BDY[s];
         if (X < 0 || Y < 0 || X >= W || Y >= H || L2 < 0 || M2 < 0 || L2 >= W || M2 >= H) continue;
         const u = Y * W + X;
-        if (e[u] - e[M2 * W + L2] >= CLF) S.c[u] |= 64;
+        if (e[u] - e[M2 * W + L2] >= CLF) S.c[u] |= C_REVET;
       }
     });
   }
@@ -692,13 +692,13 @@ function bMasonry(RG, lim) {
   for (let y = RG[1]; y <= RG[3]; y++)
     for (let x = RG[0]; x <= RG[2]; x++) {
       const i = y * W + x;
-      if (!inReg(x, y) || S.t[i] >= 3 || zd(x + 0.5, y + 0.5) > lim) continue;
+      if (!inReg(x, y) || S.t[i] >= WATER || zd(x + 0.5, y + 0.5) > lim) continue;
       for (const [dx, dy] of D) {
         const X = x + dx,
           Y = y + dy;
         if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
         if (e[i] - e[Y * W + X] >= CLF) {
-          S.c[i] |= 64;
+          S.c[i] |= C_REVET;
           break;
         }
       }
@@ -720,8 +720,8 @@ function bDouble(hs) {
       E2 = eRef(nx, ny, s),
       v2 = eGet(E2);
     if (!hs.M(nx, ny) || hs.M(nx + BDX[s], ny + BDY[s]) || !v2 || v2 & 4) continue;
-    eSet(E, (v & ~8) | (sg > 0 ? 0 : 8));
-    eSet(E2, (v & ~8) | (sg > 0 ? 8 : 0));
+    eSet(E, (v & ~W_HINGE) | (sg > 0 ? 0 : W_HINGE));
+    eSet(E2, (v & ~W_HINGE) | (sg > 0 ? W_HINGE : 0));
     return;
   }
 }
@@ -969,8 +969,8 @@ function bFurnish(b, Dk, hs, ruinOnly) {
     rubble = R => {
       for (const [x, y] of R.c) {
         const i = y * W + x;
-        if (r() < 0.28) S.r[i] = 8;
-        else if (r() < 0.25) S.f[i] = 3;
+        if (r() < 0.28) S.r[i] = R_RUBBLE;
+        else if (r() < 0.25) S.f[i] = F_FLAGS;
       }
     },
     // the nave: an altar against the far wall, pews in rows facing it either side of an aisle from the door
@@ -1125,7 +1125,7 @@ function bFree(x0, y0, x1, y1, gap, RG) {
   for (let y = y0; y <= y1; y++)
     for (let x = x0; x <= x1; x++) {
       const i = y * W + x;
-      if (S.c[i] & 32 || S.t[i] >= 3 || S.f[i] || !inReg(x, y)) return false;
+      if (S.c[i] & C_ROAD || S.t[i] >= WATER || S.f[i] || !inReg(x, y)) return false;
       lo = Math.min(lo, S.e[i]);
       hi = Math.max(hi, S.e[i]);
     }
@@ -1135,7 +1135,7 @@ function bLots(road, o) {
   let q = 0;
   const r = () => hash(o.sd, q++, 4601),
     RG = o.RG || [0, 0, W - 1, H - 1],
-    isR = i => S.c[i] & 32,
+    isR = i => S.c[i] & C_ROAD,
     made = [],
     kinds = o.kinds.slice(),
     once = new Set(o.once || []),
@@ -1235,7 +1235,7 @@ function bLots(road, o) {
           if (px < 0 || py < 0 || px >= W || py >= H) break;
           const j = py * W + px;
           if (isR(j)) break;
-          S.c[j] |= 16;
+          S.c[j] |= C_TRAIL;
           px += BDX[ps];
           py += BDY[ps];
         }
@@ -1271,7 +1271,7 @@ function bGarden(b, r) {
   for (let y = y0; y <= y1; y++)
     for (let x = x0; x <= x1; x++) {
       const i = y * W + x;
-      if (S.c[i] & 48 || S.f[i] || S.t[i] >= 3 || !inReg(x, y)) return;
+      if (S.c[i] & C_PATH || S.f[i] || S.t[i] >= WATER || !inReg(x, y)) return;
     }
   const crop = r() < 0.55,
     fv = r() < 0.6 ? 129 : 130,
@@ -1289,9 +1289,9 @@ function bGarden(b, r) {
     for (let x = x0; x <= x1; x++) {
       const i = y * W + x;
       S.r[i] = 0;
-      if (crop) S.r[i] = 11;
+      if (crop) S.r[i] = R_CROP;
       else {
-        S.t[i] = 1;
+        S.t[i] = DIRT;
         if (hash(x, y, b.sd + 12) < 0.35)
           PR.push({
             x: x + 0.3 + 0.4 * hash(x, y, b.sd + 13),
@@ -1352,9 +1352,9 @@ function bStreet(A, B) {
       for (const i of cells) {
         const x = i % W,
           y = (i / W) | 0;
-        if (S.t[i] >= 3 || bldAtXY(x, y)) continue;
-        S.c[i] = (S.c[i] | 32) & ~16;
-        S.t[i] = stone ? 2 : 1;
+        if (S.t[i] >= WATER || bldAtXY(x, y)) continue;
+        S.c[i] = (S.c[i] | C_ROAD) & ~C_TRAIL;
+        S.t[i] = stone ? STONE : DIRT;
         S.f[i] = 0;
         S.r[i] = 0;
         S.l[i] = 1;
@@ -1401,7 +1401,7 @@ function bTrees(RG, sd, town, hill, sq, road, av) {
         Y = Math.floor(y);
       if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1 || !inReg(X, Y)) return false;
       const i = Y * W + X;
-      if (t[i] >= 3 || S.f[i] || (onRoad !== 1 && S.c[i] & 48) || (av && !onRoad && av[i] === 1)) return false;
+      if (t[i] >= WATER || S.f[i] || (onRoad !== 1 && S.c[i] & C_PATH) || (av && !onRoad && av[i] === 1)) return false;
       for (const [a, b] of D) if (Math.abs(e[i + a + b * W] - e[i]) >= CLF) return false;
       for (let yy = Y - 1; yy <= Y + 1; yy++)
         for (let xx = X - 1; xx <= X + 1; xx++) {
@@ -1409,7 +1409,7 @@ function bTrees(RG, sd, town, hill, sq, road, av) {
           if (SS.has(j)) return false;
           if (
             !onRoad &&
-            S.c[j] & 32 &&
+            S.c[j] & C_ROAD &&
             Math.hypot(Math.max(xx - x, 0, x - xx - 1), Math.max(yy - y, 0, y - yy - 1)) < 0.45
           )
             return false;
@@ -1430,7 +1430,7 @@ function bTrees(RG, sd, town, hill, sq, road, av) {
       ty = ty || 't';
       if (!fr(x, y, propR({t: ty, s}), onRoad)) return false;
       PR.push({x, y, t: ty, s, sd: (r() * 1e6) | 0, g: 1, o: 1});
-      if (onRoad === 1) S.c[(y | 0) * W + (x | 0)] &= ~32;
+      if (onRoad === 1) S.c[(y | 0) * W + (x | 0)] &= ~C_ROAD;
       return true;
     };
   // the green's great tree, or plane trees at the corners of the market square
@@ -1504,7 +1504,7 @@ function bTrees(RG, sd, town, hill, sq, road, av) {
       Y < 0 ||
       X >= W ||
       Y >= H ||
-      S.c[Y * W + X] & 32 ||
+      S.c[Y * W + X] & C_ROAD ||
       (town && Math.max(Math.abs(x - sq.cx), Math.abs(y - sq.cy)) <= sq.gr + 1)
     )
       continue;
@@ -1523,7 +1523,7 @@ function bTrees(RG, sd, town, hill, sq, road, av) {
     for (let y = RG[1] + 1; y < RG[3]; y++)
       for (let x = RG[0] + 1; x < RG[2]; x++) {
         const i = y * W + x;
-        if (!inZ(x + 0.5, y + 0.5) || S.c[i] & 48 || S.f[i] || t[i] >= 3) continue;
+        if (!inZ(x + 0.5, y + 0.5) || S.c[i] & C_PATH || S.f[i] || t[i] >= WATER) continue;
         for (const [dx, dy] of D)
           if (Math.abs(e[(y + dy) * W + x + dx] - e[i]) >= 2) {
             ed.push(i);

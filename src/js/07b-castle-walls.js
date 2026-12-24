@@ -75,7 +75,7 @@ function woLive() {
   const hs = L.map(p => {
       const h = S.e[p.c[0]];
       if (p.c[p.c.length - 1] >= W * H || (p.k !== 'r' && p.k !== 'p' && h - S.e[p.o] < CLF)) return null;
-      for (const i of p.c) if (S.f[i] !== 2 || S.e[i] !== h) return null;
+      for (const i of p.c) if (S.f[i] !== F_STONE || S.e[i] !== h) return null;
       for (let k = 0; k < p.ed.length; k += 3) if ((p.ed[k] ? S.vw : S.hw)[p.ed[k + 1]] !== p.ed[k + 2]) return null;
       return h;
     }),
@@ -458,8 +458,8 @@ function woSwap() {
     S.e[i] = old.e[j];
     S.t[i] = old.t[j];
     S.b[i] = old.b[j];
-    S.f[i] = old.f[j] === 2 ? 2 : 0;
-    S.r[i] = old.r[j] === 8 ? 8 : 0;
+    S.f[i] = old.f[j] === 2 ? F_STONE : 0;
+    S.r[i] = old.r[j] === 8 ? R_RUBBLE : 0;
     S.c[i] = 0;
   }
   for (const {p} of G.Q) for (let k = 0; k < p.ed.length; k += 3) (p.ed[k] ? S.vw : S.hw)[p.ed[k + 1]] = 0;

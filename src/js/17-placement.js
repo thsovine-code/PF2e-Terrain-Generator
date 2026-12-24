@@ -36,7 +36,7 @@ function cliffNear() {
             ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
           const j = ny * W + nx;
-          if (Math.abs(e[j] - e[i]) >= CLF || t[j] === 3) {
+          if (Math.abs(e[j] - e[i]) >= CLF || t[j] === WATER) {
             m[i] = 1;
             dy = 2;
             break;
@@ -95,13 +95,13 @@ function groves(RG, sd, am, sc) {
     thr = 0.69 - 0.032 * am,
     land = (x, y) => {
       const i = (y | 0) * W + (x | 0);
-      return x >= 0 && y >= 0 && x < W && y < H && t[i] < 3 && !S.f[i];
+      return x >= 0 && y >= 0 && x < W && y < H && t[i] < WATER && !S.f[i];
     };
   for (const p of PR) add({x: p.x, y: p.y, R: propR(p), t: p.t});
   // generated homes stay clear of canopies and props; footpaths stay clear of trunks
   const KM = new Uint8Array(W * H);
   for (const i of GEN.keep || []) KM[i] = 1;
-  for (let i = 0; i < W * H; i++) if (S.c[i] & 48) KM[i] |= 2;
+  for (let i = 0; i < W * H; i++) if (S.c[i] & C_PATH) KM[i] |= 2;
   const gap = (x, y, m) => {
       let d = 9;
       const X0 = Math.floor(x - 3),
@@ -132,28 +132,28 @@ function groves(RG, sd, am, sc) {
     const x = RG[0] + r() * rw,
       y = RG[1] + r() * rh,
       i = (y | 0) * W + (x | 0);
-    if (S.l[i] || !inReg(x | 0, y | 0) || t[i] >= 3 || S.f[i]) continue;
+    if (S.l[i] || !inReg(x | 0, y | 0) || t[i] >= WATER || S.f[i]) continue;
     const v = V(x, y),
       u = r();
     let ty = null,
       s = 1;
-    if (v > thr && t[i] === 0 && !cn[i]) {
+    if (v > thr && t[i] === GRASS && !cn[i]) {
       ty = u < 0.07 ? 'b' : 't';
       s = ty === 't' ? 0.8 + 0.7 * r() : 0.8 + 0.5 * r();
-    } else if (v > thr - 0.07 && t[i] <= 1 && !cn[i]) {
-      ty = u < 0.32 ? 'b' : u < 0.6 && t[i] === 0 ? 't' : null;
+    } else if (v > thr - 0.07 && t[i] <= DIRT && !cn[i]) {
+      ty = u < 0.32 ? 'b' : u < 0.6 && t[i] === GRASS ? 't' : null;
       s = ty === 't' ? 0.55 + 0.35 * r() : 0.6 + 0.5 * r();
     } else {
-      if ((t[i] === 2 || S.r[i] === 1) && u < 0.16) {
+      if ((t[i] === STONE || S.r[i] === R_ROCKS) && u < 0.16) {
         ty = 'r';
         s = 0.55 + 0.8 * r();
-      } else if (t[i] <= 1 && u < 0.0005 * am) {
+      } else if (t[i] <= DIRT && u < 0.0005 * am) {
         ty = 'k';
         s = 0.8 + 0.5 * r();
-      } else if (t[i] <= 1 && u < 0.0009 * am) {
+      } else if (t[i] <= DIRT && u < 0.0009 * am) {
         ty = 's';
         s = 0.8 + 0.4 * r();
-      } else if (t[i] <= 1 && u < 0.0013 * am) {
+      } else if (t[i] <= DIRT && u < 0.0013 * am) {
         ty = 'h';
         s = 0.7 + 0.5 * r();
       } else if (u < 0.0018 * am) {
@@ -198,7 +198,7 @@ function groves(RG, sd, am, sc) {
   }
   // logs bridging water 1 to 3 squares wide, between banks of similar height
   const cand = [],
-    wt = (x, y) => x >= 0 && y >= 0 && x < W && y < H && t[y * W + x] === 3;
+    wt = (x, y) => x >= 0 && y >= 0 && x < W && y < H && t[y * W + x] === WATER;
   for (let y = RG[1]; y <= RG[3]; y++)
     for (let x = RG[0]; x <= RG[2]; x++) {
       if (!wt(x, y)) continue;

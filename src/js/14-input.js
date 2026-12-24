@@ -32,17 +32,17 @@ function cell(x, y) {
     rm = rmv();
   if (tool === 'elev') {
     S.e[i] = elv();
-    if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;
+    if (S.t[i] === WATER && S.e[i] > wmax()) S.t[i] = GRASS;
     S.l[i] = 1;
   } else if (tool === 'raise' || tool === 'lower') {
     if (touched.has(i)) return;
     touched.add(i);
     S.e[i] = cl(S.e[i] + (tool === 'raise' ? 1 : -1) * +$('#est').value, -8, 24);
-    if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;
+    if (S.t[i] === WATER && S.e[i] > wmax()) S.t[i] = GRASS;
     S.l[i] = 1;
   } else if (tool === 'smooth') {
     S.e[i] = evenE(S.e, x, y);
-    if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;
+    if (S.t[i] === WATER && S.e[i] > wmax()) S.t[i] = GRASS;
     S.l[i] = 1;
   } else if (tool === 'scatter') {
     if (touched.has(i)) return;
@@ -55,7 +55,7 @@ function cell(x, y) {
       setRough(i, 0);
       return;
     }
-    if (S.t[i] >= 3) return;
+    if (S.t[i] >= WATER) return;
     const r = Math.random();
     {
       const ty = k === 'm' ? (Math.random() < 0.6 ? 't' : Math.random() < 0.6 ? 'b' : 'r') : k;
@@ -85,30 +85,30 @@ function cell(x, y) {
       const j = Y * W + X;
       if (S.e[j] - S.e[i] >= CLF) tops.push(j);
     }
-    for (const j of tops) S.c[j] = rm ? S.c[j] & ~64 : S.c[j] | 64;
+    for (const j of tops) S.c[j] = rm ? S.c[j] & ~C_REVET : S.c[j] | C_REVET;
   } else if (tool === 'terr') {
     const v = +$('#trr').value;
     if (v >= 6) {
-      if (S.t[i] > 2) S.t[i] = 1;
+      if (S.t[i] > STONE) S.t[i] = DIRT;
       S.f[i] = v - 5;
       S.l[i] = 1;
     } else {
-      if (v === 3 && S.e[i] > wmax()) return;
+      if (v === WATER && S.e[i] > wmax()) return;
       S.t[i] = v;
       S.f[i] = 0;
       S.l[i] = 1;
-      S.c[i] &= ~32;
+      S.c[i] &= ~C_ROAD;
     }
   } else if (tool === 'rough') {
     const v = $('#rty').value;
     if (rm) {
       setRough(i, 0);
-      S.c[i] &= 16;
+      S.c[i] &= C_TRAIL;
       return;
     }
     if (v[0] === 'c') {
-      if (S.t[i] === 3 || S.t[i] === 4) return;
-      S.c[i] = (S.c[i] & 48) | +v[1];
+      if (S.t[i] === WATER || S.t[i] === ROCK) return;
+      S.c[i] = (S.c[i] & C_PATH) | +v[1];
     } else {
       setRough(i, +v);
       S.l[i] = 1;
@@ -116,7 +116,7 @@ function cell(x, y) {
   } else if (tool === 'erase') {
     PR = PR.filter(p => Math.floor(p.x) !== x || Math.floor(p.y) !== y);
     ST = ST.filter(s => s.x !== x || s.y !== y);
-    S.e[i] = S.t[i] = S.r[i] = S.l[i] = S.g[i] = S.k[i] = S.b[i] = S.f[i] = S.c[i] = 0;
+    S.e[i] = S.t[i] = S.r[i] = S.l[i] = S.g[i] = S.k[i] = S.b[i] = S.f[i] = S.c[i] = GRASS;
     S.hw[i] = S.hw[i + W] = 0;
     S.vw[y * (W + 1) + x] = S.vw[y * (W + 1) + x + 1] = 0;
   }
@@ -135,32 +135,32 @@ function pathAt(p) {
         continue;
       touched.add(i);
       if (k === 'r') {
-        if (rm) S.c[i] &= ~16;
+        if (rm) S.c[i] &= ~C_TRAIL;
         else {
-          S.c[i] |= 16;
+          S.c[i] |= C_TRAIL;
           setRough(i, 0);
           tcl = 1;
         }
         continue;
       }
       if (rm) {
-        if (S.t[i] < 4) {
-          S.t[i] = 0;
+        if (S.t[i] < ROCK) {
+          S.t[i] = GRASS;
           S.f[i] = 0;
         }
-        S.c[i] &= ~32;
+        S.c[i] &= ~C_ROAD;
         continue;
       }
-      if (k === 'd' || k === 's') S.c[i] |= 32;
-      else S.c[i] &= ~32;
+      if (k === 'd' || k === 's') S.c[i] |= C_ROAD;
+      else S.c[i] &= ~C_ROAD;
       if (k === 'w') {
         if (S.e[i] > wmax()) continue;
-        S.t[i] = 3;
+        S.t[i] = WATER;
       } else if (k === 't') {
         S.e[i] = cl(S.e[i] - 2, -8, 24);
-        S.t[i] = 1;
+        S.t[i] = DIRT;
       } else {
-        S.t[i] = k === 's' ? 2 : 1;
+        S.t[i] = k === 's' ? STONE : DIRT;
         S.e[i] = evenE(S.e, x, y);
       }
       S.f[i] = 0;
@@ -169,7 +169,8 @@ function pathAt(p) {
       PR = PR.filter(q => Math.floor(q.x) !== x || Math.floor(q.y) !== y);
     }
   // a footpath clears the ground it crosses: cover (above) and loose rocks and bushes
-  if (tcl) PR = PR.filter(q => q.o || q.bid || (q.t !== 'r' && q.t !== 'b') || !(S.c[(q.y | 0) * W + (q.x | 0)] & 16));
+  if (tcl)
+    PR = PR.filter(q => q.o || q.bid || (q.t !== 'r' && q.t !== 'b') || !(S.c[(q.y | 0) * W + (q.x | 0)] & C_TRAIL));
 }
 function edgePick(p) {
   const cx = Math.floor(p.x),
@@ -236,14 +237,14 @@ function flood(sx, sy, m) {
     if (m !== 't') S.e[i] = ev;
     if (m !== 'e') {
       if (tv >= 6) {
-        if (S.t[i] > 2) S.t[i] = 1;
+        if (S.t[i] > STONE) S.t[i] = DIRT;
         S.f[i] = tv - 5;
-      } else if (!(tv === 3 && S.e[i] > wmax())) {
+      } else if (!(tv === WATER && S.e[i] > wmax())) {
         S.t[i] = tv;
         S.f[i] = 0;
       }
     }
-    if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;
+    if (S.t[i] === WATER && S.e[i] > wmax()) S.t[i] = GRASS;
     S.l[i] = 1;
     for (const [dx, dy] of D) {
       const nx = x + dx,
@@ -269,13 +270,13 @@ function retainFill(sx, sy) {
     const i = st.pop(),
       x = i % W,
       y = (i / W) | 0;
-    S.c[i] = rm ? S.c[i] & ~64 : S.c[i] | 64;
+    S.c[i] = rm ? S.c[i] & ~C_REVET : S.c[i] | C_REVET;
     for (const [dx, dy] of D) {
       const X = x + dx,
         Y = y + dy;
       if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
       const j = Y * W + X;
-      if (!seen[j] && S.e[j] === e0 && S.t[j] < 4) {
+      if (!seen[j] && S.e[j] === e0 && S.t[j] < ROCK) {
         seen[j] = 1;
         st.push(j);
       }
@@ -371,7 +372,7 @@ function lineCells(ramp) {
         if (ramp) {
           const i = y * W + x;
           S.e[i] = v;
-          if (S.t[i] === 3 && v > wmax()) S.t[i] = 0;
+          if (S.t[i] === WATER && v > wmax()) S.t[i] = GRASS;
           S.l[i] = 1;
         } else cell(x, y);
       }

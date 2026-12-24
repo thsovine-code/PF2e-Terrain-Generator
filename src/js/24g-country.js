@@ -82,7 +82,7 @@ function gKit(RG, sd, sc) {
   Z.free = (u, v, R) => {
     const [x, y] = P(u, v),
       i = at(x, y);
-    return i >= 0 && t[i] < 3 && !S.f[i] && !(S.c[i] & 48) && sFree(x, y, R);
+    return i >= 0 && t[i] < WATER && !S.f[i] && !(S.c[i] & C_PATH) && sFree(x, y, R);
   };
   // ---- a line through points (u,v), bent smoothly. q(u,v): [how far along, how far to its left], pt(s,d): the point there
   Z.line = (pts, n) => {
@@ -197,7 +197,7 @@ function gKit(RG, sd, sc) {
     for (let k = 0; k < (n || 2); k++) {
       const ch = [];
       Z.each((i, u, v, x, y) => {
-        if (t[i] >= 3 || S.f[i]) return;
+        if (t[i] >= WATER || S.f[i]) return;
         let up = 0,
           dn = 0,
           a = [];
@@ -206,7 +206,7 @@ function gKit(RG, sd, sc) {
             Y = y + dy;
           if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
           const j = Y * W + X;
-          if (t[j] >= 3) {
+          if (t[j] >= WATER) {
             a.push(null);
             continue;
           }
@@ -222,7 +222,7 @@ function gKit(RG, sd, sc) {
         e[i] = e[j];
         t[i] = t[j];
         S.b[i] = S.b[j];
-        S.g[i] = (S.g[i] & ~1024) | (S.g[j] & 1024);
+        S.g[i] = (S.g[i] & ~G_BIOME) | (S.g[j] & G_BIOME);
       }
       if (!ch.length) break;
     }
@@ -254,7 +254,7 @@ function gKit(RG, sd, sc) {
         gap[j] = 2;
         continue;
       }
-      if (t[i] >= 3 && !S.f[i]) gap[j] = 1;
+      if (t[i] >= WATER && !S.f[i]) gap[j] = 1;
       else {
         h[j] = e[i];
         any = 1;
@@ -325,22 +325,22 @@ function gKit(RG, sd, sc) {
         if (a < 0 || b < 0 || a === b || a % W === b % W || ((a / W) | 0) === ((b / W) | 0)) continue;
         const c = ((a / W) | 0) * W + (b % W),
           d = ((b / W) | 0) * W + (a % W);
-        if (!best.has(c) && !best.has(d)) best.set(e[c] < e[d] && t[c] < 3 ? c : d, [0, j]);
+        if (!best.has(c) && !best.has(d)) best.set(e[c] < e[d] && t[c] < WATER ? c : d, [0, j]);
       }
     const out = [],
       bit = m === 't' ? 16 : m ? 32 : 0,
       lay = () => {
         for (const [i, [, j]] of best) {
-          if (S.f[i] || (t[i] === 4 && !o.over)) continue;
+          if (S.f[i] || (t[i] === ROCK && !o.over)) continue;
           const v = Math.round(cl(z[j], -8, 24)),
-            wet = t[i] === 3,
-            void_ = t[i] === 5;
+            wet = t[i] === WATER,
+            void_ = t[i] === CHASM;
           // a ford is a bar of gravel the stream runs over and round, ragged at its edges
           if (wet && o.ford) {
             if (best.get(i)[0] > 0.62 && hash(i, 6, sd + 97) < 0.55) continue;
             e[i] = v;
-            t[i] = 1;
-            S.r[i] = 1;
+            t[i] = DIRT;
+            S.r[i] = R_ROCKS;
             out.push(i);
             K.push(i);
             continue;
@@ -348,8 +348,8 @@ function gKit(RG, sd, sc) {
           if ((wet && !o.ford) || void_) {
             if (o.no) continue;
             e[i] = v;
-            t[i] = 1;
-            S.f[i] = 1;
+            t[i] = DIRT;
+            S.f[i] = F_WOOD;
             S.r[i] = 0;
             out.push(i);
             K.push(i);
@@ -358,10 +358,10 @@ function gKit(RG, sd, sc) {
           e[i] = v;
           S.r[i] = 0;
           if (bit) {
-            S.c[i] = (S.c[i] | bit) & ~(bit === 32 ? 16 : 0);
-            t[i] = m === 's' ? 2 : 1;
-          } else if (wet || hash(i, 3, sd + 97) < 0.6) t[i] = 1;
-          if (wet || (o.rough && hash(i, 4, sd + 98) < o.rough)) S.r[i] = 1;
+            S.c[i] = (S.c[i] | bit) & ~(bit === 32 ? C_TRAIL : 0);
+            t[i] = m === 's' ? STONE : DIRT;
+          } else if (wet || hash(i, 3, sd + 97) < 0.6) t[i] = DIRT;
+          if (wet || (o.rough && hash(i, 4, sd + 98) < o.rough)) S.r[i] = R_ROCKS;
           out.push(i);
           if (!o.free) K.push(i);
         }
@@ -383,10 +383,10 @@ function gKit(RG, sd, sc) {
     else lay();
     // planks over water or a drop get a rail on each side
     for (const i of out)
-      if (S.f[i] === 1 && !o.bare)
+      if (S.f[i] === F_WOOD && !o.bare)
         for (const [dx, dy] of D) {
           const j = at((i % W) + dx, ((i / W) | 0) + dy);
-          if (j >= 0 && t[j] >= 3 && !S.f[j]) sEdge(i % W, (i / W) | 0, dx, dy, 130);
+          if (j >= 0 && t[j] >= WATER && !S.f[j]) sEdge(i % W, (i / W) | 0, dx, dy, W_FENCE | M_WOOD);
         }
     PR = PR.filter(p => !p.g || p.bid || p.x1 != null || !best.has(Math.floor(p.y) * W + Math.floor(p.x)));
     return out;
@@ -408,7 +408,7 @@ function gKit(RG, sd, sc) {
         return c;
       },
       gone = c => c.some(i => i < 0),
-      dry = c => c.every(i => i >= 0 && (t[i] < 3 || S.f[i]));
+      dry = c => c.every(i => i >= 0 && (t[i] < WATER || S.f[i]));
     let a = 0,
       b = 0;
     while (a > -40 && !dry(row(a))) {
@@ -430,7 +430,7 @@ function gKit(RG, sd, sc) {
       for (const i of row(q)) {
         if (S.f[i] || S.l[i]) continue;
         e[i] = h;
-        t[i] = fl === 1 ? 1 : 2;
+        t[i] = fl === 1 ? DIRT : STONE;
         S.f[i] = fl;
         S.r[i] = 0;
         K.push(i);
@@ -444,8 +444,8 @@ function gKit(RG, sd, sc) {
           const x = i % W,
             y = (i / W) | 0,
             j = at(x + dx, y + dy);
-          if (j >= 0 && t[j] >= 3 && !S.f[j] && !(o.gap && hash(i, 5, sd + 96) < o.gap))
-            sEdge(x, y, dx, dy, (fl === 1 ? 2 : 3) | 128);
+          if (j >= 0 && t[j] >= WATER && !S.f[j] && !(o.gap && hash(i, 5, sd + 96) < o.gap))
+            sEdge(x, y, dx, dy, (fl === 1 ? M_WOOD : M_STONE) | W_FENCE);
         }
     const E = q => [u + du * q, v + dv * q];
     for (const q of [a, b])
@@ -468,7 +468,7 @@ function gKit(RG, sd, sc) {
       const a = at(x, y),
         b = at(x + dx, y + dy);
       if (a < 0 || b < 0) break;
-      if (e[b] - e[a] < CLF || t[a] > 2 || t[b] > 2) continue;
+      if (e[b] - e[a] < CLF || t[a] > STONE || t[b] > STONE) continue;
       let got = 0;
       for (let q = 0; q < w; q++) {
         const s = q - (w >> 1),
@@ -480,8 +480,8 @@ function gKit(RG, sd, sc) {
           p < 0 ||
           o < 0 ||
           e[o] - e[p] < CLF ||
-          t[p] > 2 ||
-          (S.f[p] && !(fl && S.f[p] > 1)) ||
+          t[p] > STONE ||
+          (S.f[p] && !(fl && S.f[p] > F_WOOD)) ||
           ST.some(z => z.x === x1 && z.y === y1)
         )
           continue;
@@ -511,25 +511,25 @@ function gKit(RG, sd, sc) {
           y = r();
         if (f <= 0 || q > f * 0.8) continue;
         const i = iu(a, b);
-        if (i < 0 || t[i] >= 3 || S.f[i] || S.l[i] || S.c[i] & 48 || !Z.free(a, b, 0.55)) continue;
+        if (i < 0 || t[i] >= WATER || S.f[i] || S.l[i] || S.c[i] & C_PATH || !Z.free(a, b, 0.55)) continue;
         let road = 0;
         for (const [dx, dy] of D) {
           const j = i + dx + dy * W;
-          if (j >= 0 && j < N && S.c[j] & 48) road = 1;
+          if (j >= 0 && j < N && S.c[j] & C_PATH) road = 1;
         }
         if (road) continue;
         Z.put(r, a, b, {t: y < 0.12 ? 'b' : o.t || 't', s: 0.75 + 0.55 * z, ...(o.sp && y >= 0.12 ? {sp: o.sp} : {})});
       }
     Z.each((i, u, v) => {
       if (
-        t[i] < 2 &&
+        t[i] < STONE &&
         !S.f[i] &&
         !S.r[i] &&
-        !(S.c[i] & 48) &&
+        !(S.c[i] & C_PATH) &&
         fn(u, v) > 0.35 &&
         vn(u * 0.33, v * 0.33, sd + 95) * dK() > (o.br || 0.52)
       )
-        S.r[i] = 4;
+        S.r[i] = R_BUSH;
     });
   };
   // stones scattered round (u,v), biggest in the middle
@@ -564,11 +564,11 @@ function gKit(RG, sd, sc) {
         for (let p = -hu; p <= hu; p++)
           for (let q = -hv; q <= hv; q++) {
             const i = iu(u + a + p, v + c + q);
-            if (i < 0 || t[i] >= 3 || S.f[i]) {
+            if (i < 0 || t[i] >= WATER || S.f[i]) {
               s += 9;
               continue;
             }
-            if (S.c[i] & 48) s += 6;
+            if (S.c[i] & C_PATH) s += 6;
             lo = Math.min(lo, e[i]);
             hi = Math.max(hi, e[i]);
           }
@@ -589,7 +589,7 @@ function gKit(RG, sd, sc) {
     for (let y = y0 - 1; y <= y1 + 1; y++)
       for (let x = x0 - 1; x <= x1 + 1; x++) {
         const i = at(x, y);
-        if (i < 0 || S.f[i] || S.l[i] || t[i] >= 3) return null;
+        if (i < 0 || S.f[i] || S.l[i] || t[i] >= WATER) return null;
       }
     let h = 0,
       n = 0;
@@ -634,7 +634,7 @@ function gKit(RG, sd, sc) {
       base = i0 < 0 ? 0 : e[i0],
       lvl = (a, b) => {
         const i = iu(a + 0.5, b + 0.5);
-        return i >= 0 && t[i] < 3 && !S.f[i] && !S.l[i] && Math.abs(e[i] - base) < CLF ? i : -1;
+        return i >= 0 && t[i] < WATER && !S.f[i] && !S.l[i] && Math.abs(e[i] - base) < CLF ? i : -1;
       },
       set = new Map(),
       pu = (i, j, v) => {
@@ -684,8 +684,8 @@ function gKit(RG, sd, sc) {
     for (const q of K2)
       for (const i of q.c) {
         e[i] = q.h;
-        t[i] = 2;
-        S.f[i] = 2;
+        t[i] = STONE;
+        S.f[i] = F_STONE;
         S.r[i] = 0;
         S.c[i] = 0;
         S.b[i] = 0;
@@ -716,7 +716,7 @@ function gKit(RG, sd, sc) {
         else {
           const m = T.c
             .map(i => [i, at((i % W) + Z.dir(back, 0)[0], ((i / W) | 0) + Z.dir(back, 0)[1])])
-            .filter(([, j]) => j >= 0 && !own.has(j) && t[j] < 3);
+            .filter(([, j]) => j >= 0 && !own.has(j) && t[j] < WATER);
           if (m.length) {
             const [i, j] = m[m.length >> 1],
               [dx, dy] = Z.dir(-back, 0),
@@ -756,9 +756,9 @@ function gKit(RG, sd, sc) {
         for (let a = u - 4; a <= u + 5; a++) {
           const i = lvl(a, b),
             m = Math.hypot((a + 0.5 - u - 1) / 3.6, (b + 0.5 - (f0 + f1 + 1) / 2) / ((f1 - f0) / 2 + 1.4));
-          if (i < 0 || (own.get(i) && own.get(i).kind !== 'x') || S.c[i] & 48 || m > 0.75 + 0.5 * r()) continue;
-          S.r[i] = 8;
-          t[i] = t[i] === 0 ? 1 : t[i];
+          if (i < 0 || (own.get(i) && own.get(i).kind !== 'x') || S.c[i] & C_PATH || m > 0.75 + 0.5 * r()) continue;
+          S.r[i] = R_RUBBLE;
+          t[i] = t[i] === GRASS ? DIRT : t[i];
           if (m < 0.55 && Math.abs(a - u - 0.5) < 1.6) e[i] = base + 2;
           K.push(i);
         }
@@ -803,13 +803,13 @@ function gKit(RG, sd, sc) {
       });
     // water right under a cliff lies level with the ground, or the rock above it would not be drawn
     for (let i = 0; i < N; i++)
-      if (t[i] === 3 && e[i] < 0 && e[i] > -3) {
+      if (t[i] === WATER && e[i] < 0 && e[i] > -3) {
         const x = i % W,
           y = (i / W) | 0;
         for (let q = 0; q < 9; q++) {
           const X = x + (q % 3) - 1,
             Y = y + ((q / 3) | 0) - 1;
-          if (X >= 0 && Y >= 0 && X < W && Y < H && t[Y * W + X] < 3 && !S.f[Y * W + X] && e[Y * W + X] >= CLF) {
+          if (X >= 0 && Y >= 0 && X < W && Y < H && t[Y * W + X] < WATER && !S.f[Y * W + X] && e[Y * W + X] >= CLF) {
             e[i] = 0;
             break;
           }

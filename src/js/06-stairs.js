@@ -159,7 +159,7 @@ function stSoft(s, nb) {
       Y = s.y + SDY[k];
     if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
     const j = Y * W + X;
-    if (S.t[j] >= 4) continue;
+    if (S.t[j] >= ROCK) continue;
     const de = S.e[j] - S.e[i];
     if (s.k === 'l' ? Math.abs(de) <= 2 : k === s.d ? de >= -2 && de <= 6 : Math.abs(de) <= 2) o |= 1 << k;
   }
@@ -666,8 +666,8 @@ function stApply(plan, gen, free) {
     S.e[i] = cl(q.e, -8, 24);
     if (!free) S.l[i] = 1;
     S.r[i] = 0;
-    if (S.t[i] >= 4) S.t[i] = 2;
-    if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;
+    if (S.t[i] >= ROCK) S.t[i] = STONE;
+    if (S.t[i] === WATER && S.e[i] > wmax()) S.t[i] = GRASS;
     ST.push(q.s);
     if (gen && GEN.st) GEN.st.push(q.s);
   }
@@ -681,7 +681,7 @@ function stApply(plan, gen, free) {
           j = Y * W + X;
         if (K.has(j)) continue;
         const hi = S.e[i] >= S.e[j] ? i : j;
-        if (Math.abs(S.e[i] - S.e[j]) >= CLF && S.t[hi] < 3) S.c[hi] |= 64;
+        if (Math.abs(S.e[i] - S.e[j]) >= CLF && S.t[hi] < WATER) S.c[hi] |= C_REVET;
       }
 }
 // The Flight tool: drag a path; on release it becomes a flight.

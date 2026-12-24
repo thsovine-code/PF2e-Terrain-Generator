@@ -679,7 +679,7 @@ function brushGeo(LX, LY) {
     {r, b, e} = S;
   let h = 0;
   for (let i = 0; i < r.length; i++) {
-    if (r[i] === 4) h = (h * 31 + i * 7 + b[i] + 1) | 0;
+    if (r[i] === R_BUSH) h = (h * 31 + i * 7 + b[i] + 1) | 0;
     h = (h * 7 + e[i]) | 0;
   }
   const TG = trailGeo(),
@@ -830,7 +830,7 @@ function brushGeo(LX, LY) {
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      if (r[i] !== 4) continue;
+      if (r[i] !== R_BUSH) continue;
       const g = grp(x, y, TB(b[i]));
       blobF(
         g,

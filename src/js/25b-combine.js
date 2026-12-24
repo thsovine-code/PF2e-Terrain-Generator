@@ -85,7 +85,8 @@ SCF.recentre = (RG, sd, am) => {
     let row = 0;
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      row += t[i] === 3 || t[i] >= 4 || S.r[i] === 6 || !inReg(x, y) ? 10 : S.f[i] ? 30 : S.c[i] & 48 ? 3 : 0;
+      row +=
+        t[i] === WATER || t[i] >= ROCK || S.r[i] === R_ICE || !inReg(x, y) ? 10 : S.f[i] ? 30 : S.c[i] & C_PATH ? 3 : 0;
       A[(y + 1) * (W + 1) + x + 1] = A[y * (W + 1) + x + 1] + row;
     }
   }
@@ -146,17 +147,17 @@ SCF.reland = () => {
   for (let i = 0; i < W * H; i++)
     if (
       t[i] === 3 &&
-      S.t[i] !== 3 &&
+      S.t[i] !== WATER &&
       !S.f[i] &&
       !S.l[i] &&
       K[i] !== 2 &&
-      !(S.c[i] & (16 | 32 | 64)) &&
+      !(S.c[i] & (C_TRAIL | C_ROAD | C_REVET)) &&
       !walled(i) &&
       inReg(i % W, (i / W) | 0) &&
       !near(i)
     ) {
       S.e[i] = e[i];
-      S.t[i] = 3;
+      S.t[i] = WATER;
       S.r[i] = r[i];
       back.add(i);
     }
@@ -181,7 +182,7 @@ SCF.reland = () => {
           X >= W ||
           Y >= H ||
           seen.has(j) ||
-          S.t[j] > 2 ||
+          S.t[j] > STONE ||
           S.f[j] ||
           L.no[j] ||
           K[j] ||
@@ -221,8 +222,8 @@ function relandAll() {
       nw = 0;
     for (let i = 0; i < N; i++)
       if (inReg(i % W, (i / W) | 0)) {
-        if (T[i] === 3) nw++;
-        else if (T[i] < 3) {
+        if (T[i] === WATER) nw++;
+        else if (T[i] < WATER) {
           lo = Math.min(lo, E[i]);
           hi = Math.max(hi, E[i]);
         }
@@ -234,7 +235,7 @@ function relandAll() {
         was = new Uint8Array(N);
       // (a stream that only brushes past goes altogether; one that fills a moat stops at it)
       for (let i = 0; i < N; i++) {
-        if (was[i] || S.t[i] !== 3 || S.f[i]) continue;
+        if (was[i] || S.t[i] !== WATER || S.f[i]) continue;
         const q = [i];
         let far = 0;
         was[i] = 1;
@@ -247,7 +248,7 @@ function relandAll() {
             const X = x + dx,
               Y = y + dy,
               m = Y * W + X;
-            if (X >= 0 && Y >= 0 && X < W && Y < H && !was[m] && S.t[m] === 3 && !S.f[m]) {
+            if (X >= 0 && Y >= 0 && X < W && Y < H && !was[m] && S.t[m] === WATER && !S.f[m]) {
               was[m] = 1;
               q.push(m);
             }
@@ -257,7 +258,7 @@ function relandAll() {
       }
       for (let i = 0; i < N; i++)
         if (gone[i]) {
-          S.t[i] = 0;
+          S.t[i] = GRASS;
           S.r[i] = 0;
           C[i] = 0;
           Q.push([i, 0]);
@@ -273,25 +274,25 @@ function relandAll() {
             Y = y + dy,
             j = Y * W + X;
           if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-          if (S.t[j] !== 3) h = Math.max(h, S.e[j]);
+          if (S.t[j] !== WATER) h = Math.max(h, S.e[j]);
           if (
             d < 6 &&
             !seen.has(j) &&
-            S.f[j] === 1 &&
+            S.f[j] === F_WOOD &&
             !F[j] &&
             !(dx ? S.vw[y * (W + 1) + Math.max(x, X)] : S.hw[Math.max(y, Y) * W + x])
           ) {
             seen.add(j);
             S.f[j] = 0;
-            S.t[j] = 1;
-            S.c[j] |= 16;
+            S.t[j] = DIRT;
+            S.c[j] |= C_TRAIL;
             C[j] = 0;
             Q.push([j, d + 1]);
           }
         }
         if (h > S.e[i]) S.e[i] = h;
       }
-      if (Q.length) PR = PR.filter(p => pr.has(p) || p.bid || p.t !== 'A' || S.t[sq(p)] === 3);
+      if (Q.length) PR = PR.filter(p => pr.has(p) || p.bid || p.t !== 'A' || S.t[sq(p)] === WATER);
     }
   }
   const D0 = distTo(C, 30),
@@ -299,7 +300,7 @@ function relandAll() {
   let top = -8;
   for (let i = 0; i < N; i++) {
     if (C[i]) top = Math.max(top, S.e[i]);
-    if (D0[i] >= 3 && D0[i] <= 9 && T[i] < 3 && S.t[i] < 3 && !F[i]) df.push(E[i] - S.e[i]);
+    if (D0[i] >= 3 && D0[i] <= 9 && T[i] < WATER && S.t[i] < WATER && !F[i]) df.push(E[i] - S.e[i]);
   }
   df.sort((a, b) => a - b);
   const up = Math.min(24 - top, Math.max(-2, df.length ? df[df.length >> 1] : 0)),
@@ -309,18 +310,18 @@ function relandAll() {
   for (let i = 0; i < N; i++)
     if (inReg(i % W, (i / W) | 0)) {
       nn++;
-      if (S.b[i] === 6) sn++;
+      if (S.b[i] === B_DESERT) sn++;
     }
   const sand = sn < nn * 0.6; // (a beach does not climb the hill; a desert does)
   for (let i = 0; i < N; i++) {
     if (S.l[i] || !inReg(i % W, (i / W) | 0)) continue;
     const w = sm(1.5, 8, D0[i]),
       b = cl(S.e[i] + up, -8, 24),
-      rd = S.c[i] & 48 && K[i],
-      wa = T[i] === 3 || T[i] === 5;
-    if (w < 0.5 && sand && S.b[i] === 6) {
+      rd = S.c[i] & C_PATH && K[i],
+      wa = T[i] === WATER || T[i] === CHASM;
+    if (w < 0.5 && sand && S.b[i] === B_DESERT) {
       S.b[i] = 0;
-      S.g[i] &= ~1024;
+      S.g[i] &= ~G_BIOME;
     }
     if (w < 0.5) {
       S.e[i] = Math.round(b + (wa ? 0 : (E[i] - b) * w));
@@ -330,23 +331,23 @@ function relandAll() {
       S.f[i] = F[i];
       S.r[i] = R[i];
     } else if (wa && rd) {
-      if (T[i] === 3) {
+      if (T[i] === WATER) {
         S.e[i] = E[i] + 1;
-        S.t[i] = 1;
-        S.r[i] = 1;
+        S.t[i] = DIRT;
+        S.r[i] = R_ROCKS;
       } else {
         S.e[i] = b;
-        S.t[i] = 1;
-        S.f[i] = 1;
+        S.t[i] = DIRT;
+        S.f[i] = F_WOOD;
         S.r[i] = 0;
       }
-      S.c[i] &= ~48;
+      S.c[i] &= ~C_PATH;
     } else if (wa) {
       S.e[i] = E[i];
       S.t[i] = T[i];
       S.r[i] = R[i];
-      S.c[i] &= ~48;
-    } else if (S.t[i] === 3) S.e[i] = Math.min(b, E[i] - 1);
+      S.c[i] &= ~C_PATH;
+    } else if (S.t[i] === WATER) S.e[i] = Math.min(b, E[i] - 1);
     else {
       S.e[i] = Math.round(b + (E[i] - b) * w);
       if (rd) road.add(i);
@@ -359,8 +360,8 @@ function relandAll() {
   PR = PR.filter(p => {
     if (!p.g || p.bid) return true;
     const i = sq(p);
-    if (pr.has(p)) return D0[i] > 3 || (p.t === 'A' && S.t[i] === 3);
-    return sm(1.5, 8, D0[i]) < 0.5 || (S.t[i] < 3 && !F[i]);
+    if (pr.has(p)) return D0[i] > 3 || (p.t === 'A' && S.t[i] === WATER);
+    return sm(1.5, 8, D0[i]) < 0.5 || (S.t[i] < WATER && !F[i]);
   });
   // the roads find an even grade again, and the banks of whatever water the centrepiece brought slope down to it
   for (let k = 0; k < 6; k++)
@@ -397,7 +398,7 @@ function relandAll() {
     const x = i % W,
       y = (i / W) | 0,
       dn = S.e[i] < low - 5;
-    if (S.r[i] === 11 && (dn || steep(i))) S.r[i] = 0;
+    if (S.r[i] === R_CROP && (dn || steep(i))) S.r[i] = 0;
     if (y && S.hw[i] && (dn || Math.abs(S.e[i] - S.e[i - W]) >= CLF)) S.hw[i] = 0;
     const v = y * (W + 1) + x;
     if (x && S.vw[v] && (dn || Math.abs(S.e[i] - S.e[i - 1]) >= CLF)) S.vw[v] = 0;
@@ -564,7 +565,7 @@ function comboLevel(sp) {
     box[k].push(i);
     const x = i % W,
       y = (i / W) | 0;
-    if (t[i] < 3 && Math.abs((hz ? x : y) + 0.5 - s(hz ? y : x)) < 4) near[k].push(e[i]);
+    if (t[i] < WATER && Math.abs((hz ? x : y) + 0.5 - s(hz ? y : x)) < 4) near[k].push(e[i]);
   }
   if (!near[0].length || !near[1].length) return 0;
   const med = a => {
@@ -575,7 +576,7 @@ function comboLevel(sp) {
     hiK = m[0] > m[1] ? 0 : 1,
     d = Math.abs(m[0] - m[1]);
   if (d < CLF) return 0;
-  const wet = k => box[k].some(i => t[i] === 3),
+  const wet = k => box[k].some(i => t[i] === WATER),
     k = wet(1 - hiK) ? hiK : 1 - hiK,
     dd = k === hiK ? -d : d,
     K = new Set(box[k].filter(i => !S.l[i]));
@@ -595,7 +596,7 @@ function comboLevel(sp) {
   }
   BB.forEach(b => bBuild(b));
   const wm = wmax();
-  for (const i of K) if (t[i] === 3 && e[i] > wm) t[i] = 0;
+  for (const i of K) if (t[i] === WATER && e[i] > wm) t[i] = GRASS;
   return dd;
 }
 // A river cut off at the line runs on into the other part: to the water there if some is near, else over open ground to the edge
@@ -619,7 +620,17 @@ function comboRivers(sp, sd) {
     };
   for (let i = 0; i < N; i++) {
     const v = i + ((i / W) | 0);
-    if (side[i] < 0 || S.f[i] || S.l[i] || st.has(i) || t[i] >= 4 || S.hw[i] || S.hw[i + W] || S.vw[v] || S.vw[v + 1])
+    if (
+      side[i] < 0 ||
+      S.f[i] ||
+      S.l[i] ||
+      st.has(i) ||
+      t[i] >= ROCK ||
+      S.hw[i] ||
+      S.hw[i + W] ||
+      S.vw[v] ||
+      S.vw[v + 1]
+    )
       bl[i] = 1;
   }
   const far = distTo(bl, 9),
@@ -627,7 +638,7 @@ function comboRivers(sp, sd) {
       id.fill(-1);
       Q.length = 0;
       for (let i = 0; i < N; i++) {
-        if (t[i] !== 3 || id[i] >= 0 || side[i] < 0) continue;
+        if (t[i] !== WATER || id[i] >= 0 || side[i] < 0) continue;
         const q = [i],
           n = Q.length;
         id[i] = n;
@@ -636,7 +647,7 @@ function comboRivers(sp, sd) {
             y = (q[k] / W) | 0;
           for (const [dx, dy] of D) {
             const j = (y + dy) * W + x + dx;
-            if (x + dx < 0 || y + dy < 0 || x + dx >= W || y + dy >= H || t[j] !== 3 || id[j] >= 0 || side[j] < 0)
+            if (x + dx < 0 || y + dy < 0 || x + dx >= W || y + dy >= H || t[j] !== WATER || id[j] >= 0 || side[j] < 0)
               continue;
             id[j] = n;
             q.push(j);
@@ -710,7 +721,7 @@ function comboRivers(sp, sd) {
     for (let k = 0; k < B.length && k <= best * 2; k++)
       for (const i of B[k] || []) {
         if (((Dd[i] * 2) | 0) !== k) continue;
-        const wet = t[i] === 3 && id[i] !== m.n && side[i] === b;
+        const wet = t[i] === WATER && id[i] !== m.n && side[i] === b;
         if (side[i] === b && (wet || rim(i))) {
           const d = Dd[i] + (wet ? 0 : 8);
           if (d < best) {
@@ -740,9 +751,9 @@ function comboRivers(sp, sd) {
               Dd[i] +
               1 +
               Math.max(0, m.hw + 3 - far[j]) * 1.5 +
-              (S.c[j] & 48 ? 2.5 : 0) +
+              (S.c[j] & C_PATH ? 2.5 : 0) +
               Math.max(0, e[j] - m.wl - 1) * 0.7 +
-              (S.r[j] === 11 ? 2 : 0) +
+              (S.r[j] === R_CROP ? 2 : 0) +
               Math.max(0, 13 - r) * 0.7 +
               4 * vn(X * 0.1, Y * 0.1, sd + 2251);
           if (d < Dd[j]) {
@@ -761,11 +772,11 @@ function comboRivers(sp, sd) {
     if (cut > 1)
       for (const i of m.up)
         if (m.R(i) < cut) {
-          t[i] = 1;
+          t[i] = DIRT;
           e[i] = m.wl + 1;
-          S.r[i] = vn((i % W) * 0.3, ((i / W) | 0) * 0.3, sd + 2254) > 0.5 ? 3 : 7;
+          S.r[i] = vn((i % W) * 0.3, ((i / W) | 0) * 0.3, sd + 2254) > 0.5 ? R_MUD : R_REEDS;
         }
-    const wt = t[goal] === 3 ? e[goal] : -8,
+    const wt = t[goal] === WATER ? e[goal] : -8,
       L = [];
     let w = m.wl;
     P.forEach((i, j) => {
@@ -803,7 +814,7 @@ function comboRivers(sp, sd) {
     const own = new Set(),
       bm = S.b[m.g[0]];
     for (let i = 0; i < N; i++) {
-      if (side[i] < 0 || bl[i] || t[i] === 3) continue;
+      if (side[i] < 0 || bl[i] || t[i] === WATER) continue;
       const x = (i % W) + 0.5,
         y = ((i / W) | 0) + 0.5;
       let d = 99,
@@ -816,32 +827,32 @@ function comboRivers(sp, sd) {
         }
       }
       const hw = m.hw + (vn(x * 0.3, y * 0.3, sd + 2252) - 0.5) * 0.9,
-        rd = S.c[i] & 48;
+        rd = S.c[i] & C_PATH;
       if (d > hw + 5) continue;
       if (d <= hw) {
         own.add(i);
         out[i] = 1;
         if (rd) {
-          t[i] = 1;
-          S.r[i] = 1;
+          t[i] = DIRT;
+          S.r[i] = R_ROCKS;
           e[i] = lv + 1;
         } else {
-          t[i] = 3;
+          t[i] = WATER;
           e[i] = lv;
           S.r[i] = 0;
-          S.c[i] &= ~3;
+          S.c[i] &= ~C_LITTER;
           S.b[i] = bm;
         }
         continue;
       }
       e[i] = Math.min(e[i], lv + 1 + Math.ceil((d - hw) * 1.2));
       if (d < hw + 3) out[i] = 1;
-      if (!rd && d < hw + 1.5 && t[i] < 3) {
+      if (!rd && d < hw + 1.5 && t[i] < WATER) {
         const v = vn(x * 0.25, y * 0.25, sd + 2253);
-        if (v > 0.6) S.r[i] = 7;
+        if (v > 0.6) S.r[i] = R_REEDS;
         else if (v < 0.36) {
-          S.r[i] = 3;
-          t[i] = 1;
+          S.r[i] = R_MUD;
+          t[i] = DIRT;
         }
       }
     }
@@ -857,7 +868,7 @@ function comboSeam(sp, sd) {
     {e, t} = S,
     B = 5,
     stm = new Set(ST.map(q => q.y * W + q.x)),
-    fixed = i => S.f[i] || S.l[i] || stm.has(i) || t[i] >= 4 || S.c[i] & (32 | 64) || riv[i],
+    fixed = i => S.f[i] || S.l[i] || stm.has(i) || t[i] >= ROCK || S.c[i] & (C_ROAD | C_REVET) || riv[i],
     dist = i => {
       const x = i % W,
         y = (i / W) | 0;
@@ -890,16 +901,16 @@ function comboSeam(sp, sd) {
         side[j] < 0 ||
         side[j] === side[i] ||
         fixed(j) ||
-        S.t[j] >= 3 ||
-        S.t[i] >= 3 ||
-        c0[i] & 16
+        S.t[j] >= WATER ||
+        S.t[i] >= WATER ||
+        c0[i] & C_TRAIL
       )
         continue;
       if (hash(x, y, sd + 2240) > 0.6 * (1 - d / FB)) continue;
       setRough(i, r0[j]);
       S.b[i] = b0[j];
-      S.g[i] = (g0[i] & ~1024) | (g0[j] & 1024);
-      S.c[i] = (c0[i] & ~3) | (c0[j] & 3);
+      S.g[i] = (g0[i] & ~G_BIOME) | (g0[j] & G_BIOME);
+      S.c[i] = (c0[i] & ~C_LITTER) | (c0[j] & C_LITTER);
       tk.set(i, j);
     }
     const nat = p => p.g && !p.bid && !p.o && !isCamp(p) && !isFurn(p) && p.t !== 'l',
@@ -960,13 +971,13 @@ function comboSeam(sp, sd) {
     const v = Math.round(f[i]);
     if (v !== e[i]) {
       e[i] = cl(v, -8, 24);
-      if (t[i] === 3 && e[i] > wm) t[i] = 0;
+      if (t[i] === WATER && e[i] > wm) t[i] = GRASS;
     }
   }
   // join paths across: from up to two path or road squares near the line on one side to the nearest path on the other
   const near = [[], []];
   for (let i = 0; i < W * H; i++) {
-    if (side[i] < 0 || !(S.c[i] & 48)) continue;
+    if (side[i] < 0 || !(S.c[i] & C_PATH)) continue;
     const d = dist(i);
     if (d < 7) near[side[i]].push([hz ? (i / W) | 0 : i % W, d, i]);
   }
@@ -983,7 +994,7 @@ function comboSeam(sp, sd) {
   SCN = true;
   try {
     for (const q of seeds) {
-      const p = route(q[2], i => side[i] === to && (S.c[i] & 48) > 0, sd + 2220 + q[0]);
+      const p = route(q[2], i => side[i] === to && (S.c[i] & C_PATH) > 0, sd + 2220 + q[0]);
       if (p && p.length < 4 * B + sp.span) {
         markRoute(p, 16);
         joined++;
@@ -1007,7 +1018,7 @@ function comboLook(M, a, b) {
   for (let i = 0; i < W * H; i++)
     if (M[i] && !S.l[i] && (!S.b[i] || S.b[i] === ia)) {
       S.b[i] = bi;
-      S.g[i] |= 1024;
+      S.g[i] |= G_BIOME;
     }
 }
 // Three scenes side by side: the first cut is made as for two (the first scene's share and side as chosen), then the rest

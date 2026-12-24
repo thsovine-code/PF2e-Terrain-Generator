@@ -47,7 +47,7 @@ function epBlur(N) {
 // Squares within three of a different ground on the same level: their pixels may pick another square's ground (the border meanders up to ~0.8 of a square each way)
 function nwAt(i) {
   const {e, t, b} = S;
-  if (t[i] > 2) return 0;
+  if (t[i] > STONE) return 0;
   const x = i % W,
     y = (i / W) | 0;
   for (let dy = -3; dy <= 3; dy++)
@@ -57,7 +57,7 @@ function nwAt(i) {
         ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       const j = ny * W + nx;
-      if (t[j] <= 2 && (t[j] !== t[i] || b[j] !== b[i]) && Math.abs(e[j] - e[i]) < CLF) return 1;
+      if (t[j] <= STONE && (t[j] !== t[i] || b[j] !== b[i]) && Math.abs(e[j] - e[i]) < CLF) return 1;
     }
   return 0;
 }
@@ -65,7 +65,7 @@ function nwAt(i) {
 // ===== Natural shorelines: one smooth noisy water field shared by ground colours, foam lines and ripples =====
 function cfAt(i) {
   const {t, e} = S;
-  if (t[i] > 2) return 0;
+  if (t[i] > STONE) return 0;
   const x = i % W,
     y = (i / W) | 0;
   for (let dy = -1; dy <= 1; dy++)
@@ -75,14 +75,14 @@ function cfAt(i) {
         Y = y + dy;
       if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
       const j = Y * W + X;
-      if (t[j] <= 2 && Math.abs(e[j] - e[i]) >= CLF) return 1;
+      if (t[j] <= STONE && Math.abs(e[j] - e[i]) >= CLF) return 1;
     }
   return 0;
 }
 function wwAt(i) {
   const t = S.t;
-  if (t[i] > 3) return 0;
-  const w0 = t[i] === 3,
+  if (t[i] > WATER) return 0;
+  const w0 = t[i] === WATER,
     x = i % W,
     y = (i / W) | 0;
   for (let dy = -1; dy <= 1; dy++)
@@ -92,7 +92,7 @@ function wwAt(i) {
         Y = y + dy;
       if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
       const tj = t[Y * W + X];
-      if (tj <= 3 && (tj === 3) !== w0) return 1;
+      if (tj <= WATER && (tj === WATER) !== w0) return 1;
     }
   return 0;
 }
@@ -102,15 +102,15 @@ function waterF(u, v) {
     y = cl(Math.floor(v), 0, H - 1),
     i = y * W + x,
     to = S.t[i],
-    own = to === 3 ? 1 : 0,
+    own = to === WATER ? 1 : 0,
     ei = S.e[i],
     I = (X, Y) => {
       X = cl(X, 0, W - 1);
       Y = cl(Y, 0, H - 1);
       const j = Y * W + X,
         tj = S.t[j];
-      if (to > 3 || tj > 3 || Math.abs(S.e[j] - ei) >= CLF) return own;
-      return tj === 3 ? 1 : 0;
+      if (to > WATER || tj > WATER || Math.abs(S.e[j] - ei) >= CLF) return own;
+      return tj === WATER ? 1 : 0;
     };
   // a slow warp bends the shore away from the squares; squares that touch only at a corner join through a neck of water
   const gx = u + (vn(u * 0.55, v * 0.55, 425) - 0.5) * 0.3 + vs(u * 0.22, v * 0.22, 427) * 0.42 - 0.5,
@@ -150,7 +150,7 @@ function terrPick(U, V, i, ei) {
     const X = cl(cx + (k % 3) - 1, 0, W - 1),
       Y = cl(cy + ((k / 3) | 0) - 1, 0, H - 1),
       j = Y * W + X,
-      ok = t[j] <= 2 && Math.abs(e[j] - ei) < CLF;
+      ok = t[j] <= STONE && Math.abs(e[j] - ei) < CLF;
     TPJ9[k] = ok ? j : i;
     TPK9[k] = ok ? t[j] * 16 + b[j] : t[i] * 16 + b[i];
     if (TPK9[k] !== TPK9[0]) same = false;
@@ -295,7 +295,7 @@ function shoreData() {
   const F = shoreData,
     {t, e} = S;
   let h = 0;
-  for (let i = 0; i < t.length; i++) h = (h * 31 + (t[i] === 3 ? 1 : t[i] > 3 ? 2 : 0) * 5 + e[i] + 9) | 0;
+  for (let i = 0; i < t.length; i++) h = (h * 31 + (t[i] === WATER ? 1 : t[i] > WATER ? 2 : 0) * 5 + e[i] + 9) | 0;
   const key = h + ':' + W + 'x' + H;
   if (F.k === key || (PAINT && F.v && F.w === W && F.h === H)) return F.v;
   const SB = 5,
@@ -308,7 +308,7 @@ function shoreData() {
     for (let i = 0; i < GW; i++) {
       const x = Math.min(W - 1, (i / SB) | 0),
         y = Math.min(H - 1, (j / SB) | 0);
-      g[j * GW + i] = t[y * W + x] === 3 ? 1 : 0;
+      g[j * GW + i] = t[y * W + x] === WATER ? 1 : 0;
     }
   for (let c = 0; c < W * H; c++)
     if (fl[c]) {

@@ -368,8 +368,8 @@ function doPaste(p) {
   }
   const O = mvWalls(C.hw, C.vw, T),
     on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && P.has(y * W + x);
-  for (const [x, y, v] of O.hw) if (on(x, y) || on(x, y - 1)) S.hw[y * W + x] = v || 1;
-  for (const [x, y, v] of O.vw) if (on(x, y) || on(x - 1, y)) S.vw[y * (W + 1) + x] = v || 1;
+  for (const [x, y, v] of O.hw) if (on(x, y) || on(x, y - 1)) S.hw[y * W + x] = v || M_PLAIN;
+  for (const [x, y, v] of O.vw) if (on(x, y) || on(x - 1, y)) S.vw[y * (W + 1) + x] = v || M_PLAIN;
   // copies get names of their own: buildings (bid on their furniture and door steps) and flights (f)
   const ids = new Map(),
     fs = new Map(),

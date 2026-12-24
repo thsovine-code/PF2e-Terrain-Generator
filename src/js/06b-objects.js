@@ -229,7 +229,8 @@ function obFlightOpts(o, P) {
 function woSquares() {
   const o = new Set();
   for (const p of GEN.wo || [])
-    if (p.k !== 'r' && p.k !== 'p' && S.e[p.c[0]] - S.e[p.o] >= CLF) for (const i of p.c) if (S.f[i] === 2) o.add(i);
+    if (p.k !== 'r' && p.k !== 'p' && S.e[p.c[0]] - S.e[p.o] >= CLF)
+      for (const i of p.c) if (S.f[i] === F_STONE) o.add(i);
   return o;
 }
 // Lay one object on the map (it must not be laid already)
@@ -265,21 +266,21 @@ function obApply(o) {
   if (o.k === 'road') {
     const tr = o.m === 't',
       wl = woSquares(),
-      cells = obRoadCells(o).filter(i => (S.t[i] < 3 || !tr) && !wl.has(i)),
+      cells = obRoadCells(o).filter(i => (S.t[i] < WATER || !tr) && !wl.has(i)),
       K2 = new Set(cells);
     // a road takes the squares two out as well, for the stairs and their stone cheeks where it climbs a terrace edge
     o.u = obCapture(tr ? cells : nbrs(nbrs(cells)));
     const e0 = S.e.slice();
     for (const i of cells) {
       if (tr) {
-        S.c[i] |= 16;
+        S.c[i] |= C_TRAIL;
         setRough(i, 0);
         continue;
       }
       const x = i % W,
         y = (i / W) | 0;
-      S.c[i] = (S.c[i] | 32) & ~16;
-      S.t[i] = o.m === 's' ? 2 : 1;
+      S.c[i] = (S.c[i] | C_ROAD) & ~C_TRAIL;
+      S.t[i] = o.m === 's' ? STONE : DIRT;
       S.e[i] = evenE(e0, x, y, CLF - 1); // even out bumps, but keep terrace edges sharp so they get stairs
       S.f[i] = 0;
       setRough(i, 0);
@@ -296,7 +297,7 @@ function obApply(o) {
     o.u = obCapture(cells);
     for (const i of cells) {
       S.e[i] = cl(o.h, -8, 24);
-      if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;
+      if (S.t[i] === WATER && S.e[i] > wmax()) S.t[i] = GRASS;
       S.l[i] = 1;
       if (o.edge) {
         const x = i % W,
@@ -308,10 +309,10 @@ function obApply(o) {
             return X >= 0 && Y >= 0 && X < W && Y < H && !K2.has(Y * W + X);
           })
         )
-          S.c[i] |= 64;
+          S.c[i] |= C_REVET;
       }
     }
-    PR = PR.filter(q => q.bid || !K2.has((q.y | 0) * W + (q.x | 0)) || S.t[(q.y | 0) * W + (q.x | 0)] >= 3);
+    PR = PR.filter(q => q.bid || !K2.has((q.y | 0) * W + (q.x | 0)) || S.t[(q.y | 0) * W + (q.x | 0)] >= WATER);
     o.cells = cells;
   }
 }
@@ -514,8 +515,8 @@ function obRebase() {
         if (src < 0) return;
         hs.sort((a, b) => a - b);
         u.e[k] = hs[hs.length >> 1];
-        u.t[k] = S.t[src] >= 3 ? 0 : S.t[src];
-        u.cc[k] = S.c[src] & ~(16 | 32 | 64);
+        u.t[k] = S.t[src] >= WATER ? GRASS : S.t[src];
+        u.cc[k] = S.c[src] & ~(C_TRAIL | C_ROAD | C_REVET);
         u.l[k] = 0;
         u.r[k] = 0;
         u.f[k] = 0;

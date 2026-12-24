@@ -556,7 +556,8 @@ function clutterGeo(LX, LY) {
   const F = clutterGeo,
     {c: C, b, t} = S;
   let h = 0;
-  for (let i = 0; i < C.length; i++) if (C[i] & 3) h = (h * 31 + i * 5 + (C[i] & 3) + b[i] * 3 + t[i]) | 0;
+  for (let i = 0; i < C.length; i++)
+    if (C[i] & C_LITTER) h = (h * 31 + i * 5 + (C[i] & C_LITTER) + b[i] * 3 + t[i]) | 0;
   const key = [h, th.k, W, H, LX.toFixed(3), LY.toFixed(3)].join();
   if (F.k === key) return F.v;
   if (paced(F, 200)) return F.v;
@@ -581,8 +582,8 @@ function clutterGeo(LX, LY) {
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x,
-        d = C[i] & 3;
-      if (!d || t[i] === 3 || t[i] === 4) continue;
+        d = C[i] & C_LITTER;
+      if (!d || t[i] === WATER || t[i] === ROCK) continue;
       const T = TB(b[i]),
         g = grp(x, y, T),
         n = d * 3 + Math.floor(hash(x, y, 940) * 3),
@@ -849,7 +850,7 @@ function drawProps(c, z, ox, oy, x0, y0, x1, y1, mode) {
   }
   const bsh = PR.filter(q => q.t === 'b'),
     inU = p =>
-      S.r[cl(p.y | 0, 0, H - 1) * W + cl(p.x | 0, 0, W - 1)] === 4 ||
+      S.r[cl(p.y | 0, 0, H - 1) * W + cl(p.x | 0, 0, W - 1)] === R_BUSH ||
       bsh.some(q => Math.hypot(q.x - p.x, q.y - p.y) < q.s * 0.36 + 0.15);
   if (mode !== 'trees') {
     for (const p of list) {

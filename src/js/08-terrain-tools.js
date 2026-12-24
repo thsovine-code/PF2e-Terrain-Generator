@@ -275,7 +275,7 @@ function riverMap(RG, sd, am) {
     path.push([x, y]);
     seen.add(y * W + x);
     if (n > 3 && (x <= RG[0] || x >= RG[2] || y <= RG[1] || y >= RG[3])) break;
-    if (n > 3 && S.t[y * W + x] === 3) break;
+    if (n > 3 && S.t[y * W + x] === WATER) break;
     let best = null,
       bs = 1e9;
     for (const [dx, dy] of D) {
@@ -349,12 +349,12 @@ function clearAdd(ty) {
       if (S.l[i] || !(S.g[i] & bit) || !inReg(i % W, (i / W) | 0)) continue;
       if (bit === 4) {
         S.e[i] = 0;
-        if (S.t[i] === 2) S.t[i] = 0;
+        if (S.t[i] === STONE) S.t[i] = GRASS;
       } else if (bit === 128 || bit === 256) {
         S.e[i] = 0;
-        S.t[i] = 0;
+        S.t[i] = GRASS;
       } else if (bit === 8) S.r[i] = 0;
-      else if (S.t[i] === 3) S.t[i] = 0;
+      else if (S.t[i] === WATER) S.t[i] = GRASS;
       S.g[i] &= ~bit;
     }
 }
@@ -378,7 +378,7 @@ function texture(c, z, ox, oy, x0, y0, x1, y1) {
         for (let y = Y0; y < Math.min(y1, Y0 + 8); y++)
           for (let x = X0; x < Math.min(x1, X0 + 8); x++) {
             const tt = t[y * W + x];
-            if (tt > 2 || b[y * W + x] !== bk) continue;
+            if (tt > STONE || b[y * W + x] !== bk) continue;
             any = 1;
             const px = ox + x * z,
               py = oy + y * z,
@@ -391,18 +391,18 @@ function texture(c, z, ox, oy, x0, y0, x1, y1) {
                 X = px + a * z,
                 Y = py + b * z;
               if (nearW && waterF(x + a, y + b) > 0.45) continue;
-              if (tt === 0 && !snow && !sand) {
+              if (tt === GRASS && !snow && !sand) {
                 const L = z * (0.07 + hash(x, y, 120 + k) * 0.08),
                   dx = (hash(x, y, 140 + k) - 0.5) * z * 0.08;
                 c.moveTo(X, Y);
                 c.lineTo(X + dx * 0.55, Y - L * 0.55);
                 gp.moveTo(X + dx * 0.55, Y - L * 0.55);
                 gp.lineTo(X + dx, Y - L);
-              } else if (tt === 0 && sand) {
+              } else if (tt === GRASS && sand) {
                 const L = z * 0.14;
                 c.moveTo(X, Y);
                 c.quadraticCurveTo(X + L * 0.5, Y - z * 0.04, X + L, Y);
-              } else if (tt === 2) {
+              } else if (tt === STONE) {
                 if (k < 2) {
                   c.moveTo(X, Y);
                   c.lineTo(X + z * 0.1, Y + z * 0.16 * (a - 0.5));

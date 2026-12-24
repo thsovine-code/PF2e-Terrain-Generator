@@ -388,7 +388,7 @@ function doPick(p) {
   $('#elv').value = S.e[i];
   $('#elv').oninput();
   tr.selectedIndex = S.f[i] ? 5 + S.f[i] : Math.min(S.t[i], tr.options.length - 1);
-  if (S.b[i]) $('#bsel').value = S.b[i] === 4 ? 0 : S.b[i] - 1;
+  if (S.b[i]) $('#bsel').value = S.b[i] === B_MEADOW4 ? 0 : S.b[i] - 1;
   hstApply();
   flash('Picked ' + S.e[i] * 2.5 + ' ft, ' + tr.options[tr.selectedIndex].textContent);
   setTool(prevTool === 'pick' ? 'elev' : prevTool);

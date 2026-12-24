@@ -25,6 +25,70 @@ let W = 80,
   last;
 const CLF = 3,
   K = ['e', 't', 'r', 'l', 'hw', 'vw', 'g', 'k', 'b', 'f', 'c'];
+
+// ---- What the numbers in the grids mean ----
+// Saved maps hold these numbers, so a code can be added but never changed. The drawing code for the graphics card (12) has its own
+// copies of the terrain ones.
+// S.t, terrain. Below WATER is ground to stand on; ROCK and CHASM can't be walked at all.
+const GRASS = 0,
+  DIRT = 1,
+  STONE = 2,
+  WATER = 3,
+  ROCK = 4,
+  CHASM = 5;
+// S.f, floors (0: none)
+const F_WOOD = 1,
+  F_STONE = 2,
+  F_FLAGS = 3;
+// S.r, ground cover (0: none): BUSH is undergrowth, THORN brambles, SNOW a drift, SAND loose sand. See setRough (03) for mud.
+const R_ROCKS = 1,
+  R_GRASS = 2,
+  R_MUD = 3,
+  R_BUSH = 4,
+  R_THORN = 5,
+  R_ICE = 6,
+  R_REEDS = 7,
+  R_RUBBLE = 8,
+  R_SNOW = 9,
+  R_SAND = 10,
+  R_CROP = 11;
+// S.b, biomes painted over the map's own (0): one more than their place in BK. 4 was once Night and is a second meadow.
+const B_MEADOW4 = 4,
+  B_MOUNTAIN = 3,
+  B_SNOW = 5,
+  B_DESERT = 6,
+  B_SWAMP = 7;
+// S.c, bits: how thick litter lies (0 to 3), footpaths and trails, roads, both of those, and a stone retaining wall along the square's cliff
+const C_LITTER = 3,
+  C_TRAIL = 16,
+  C_ROAD = 32,
+  C_PATH = C_TRAIL | C_ROAD,
+  C_REVET = 64;
+// S.g, bits: what the terrain generators made here, so that it can be cleared again (G_LAND: any shape of the land), and G_BIOME, a
+// biome painted by a scene
+const G_HILLS = 1,
+  G_LEDGES = 2,
+  G_RAVINE = 4,
+  G_SCAT = 8,
+  G_RIVER = 16,
+  G_LAKE = 32,
+  G_MOUNT = 64,
+  G_LAND = G_HILLS | G_LEDGES | G_MOUNT,
+  G_CAVE = 128,
+  G_CHASM = 256,
+  G_BIOME = 1024;
+// S.hw and S.vw, walls along squares' top and left edges (0: none): a material (M_, under the mask W_MAT) and bits. A door has which end
+// its hinge is at and which way it swings; BROKEN is a crumbled stub, FENCE low: rails, pickets or a dry-stone wall by material.
+const M_PLAIN = 1,
+  M_WOOD = 2,
+  M_STONE = 3,
+  W_MAT = 3,
+  W_DOOR = 4,
+  W_HINGE = 8,
+  W_SWING = 16,
+  W_WINDOW = 32,
+  W_BROKEN = 64,
+  W_FENCE = 128;
 let BL = [],
   BSEL = null,
   BDR = null;

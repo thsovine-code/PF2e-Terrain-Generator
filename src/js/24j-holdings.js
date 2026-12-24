@@ -24,16 +24,16 @@ SCF.fort = (RG, sd, am) => {
       Z.each((i, u, v, x, y) => {
         if (m[i]) {
           e[i] = h + (dI[i] < 1.9 && !(o.flat && o.flat(u, v)) ? 2 : 0);
-          t[i] = vn(x * 0.3, y * 0.3, sd + 573) > 0.55 ? 1 : 0;
+          t[i] = vn(x * 0.3, y * 0.3, sd + 573) > 0.55 ? DIRT : GRASS;
           S.r[i] = 0;
           K.push(i);
         } else if (o.ditch && dO[i] < 3.7) {
-          if ((o.no && o.no(u, v)) || t[i] >= 3) return;
+          if ((o.no && o.no(u, v)) || t[i] >= WATER) return;
           e[i] = dO[i] < 1.6 ? h : dO[i] < 2.7 ? 0 : -1;
-          t[i] = dO[i] < 1.6 ? 0 : 1;
-          S.r[i] = dO[i] > 1.6 && vn(x * 0.5, y * 0.5, sd + 574) > 0.35 ? 3 : 0;
+          t[i] = dO[i] < 1.6 ? GRASS : DIRT;
+          S.r[i] = dO[i] > 1.6 && vn(x * 0.5, y * 0.5, sd + 574) > 0.35 ? R_MUD : 0;
           K.push(i);
-        } else if (dO[i] < 5 + 2.5 * vn(x * 0.2, y * 0.2, sd + 575) && t[i] < 3) {
+        } else if (dO[i] < 5 + 2.5 * vn(x * 0.2, y * 0.2, sd + 575) && t[i] < WATER) {
           S.r[i] = 0;
           K.push(i);
         }
@@ -53,11 +53,11 @@ SCF.fort = (RG, sd, am) => {
           const X = x + dx * p,
             Y = y + dy * p,
             i = Y * W + X;
-          if (X < 0 || Y < 0 || X >= W || Y >= H || s.has(i) || t[i] > 2 || S.f[i]) continue;
+          if (X < 0 || Y < 0 || X >= W || Y >= H || s.has(i) || t[i] > STONE || S.f[i]) continue;
           s.add(i);
           if (p === 0) e[i] = h + 1;
           else if (p === 1) e[i] = Math.max(e[i], h);
-          if (hash(X, Y, sd + 577) < z * 0.7) S.r[i] = 8;
+          if (hash(X, Y, sd + 577) < z * 0.7) S.r[i] = R_RUBBLE;
         }
         if (b() < 0.6) {
           const a = b() * 6.283;
@@ -216,7 +216,7 @@ SCF.fort = (RG, sd, am) => {
         {sl: 0.6}
       );
     Z.each((i, u, v, x, y) => {
-      if (m[i] || t[i] >= 3) return;
+      if (m[i] || t[i] >= WATER) return;
       const lip = 1.5 + 1.4 * vn(x * 0.2, y * 0.2, sd + 581);
       if (dO0[i] < lip) e[i] = H;
       else if (dO0[i] < lip + 3) e[i] = Math.max(e[i], Math.round(H - 3 - ((H - 3) * (dO0[i] - lip)) / 3.2));
@@ -319,7 +319,7 @@ SCF.fort = (RG, sd, am) => {
       inn = (u, v) => ws.q(u, v)[1] * (ws.q(u0, nv - 4)[1] > 0 ? 1 : -1);
     // the neck: bank, palisade and ditch from water to water; the tongue behind it stands a little higher than the fields
     const nl = u => nv + 0.9 * Math.sin(u * 0.25 + (sd % 7)),
-      m = Z.mask((u, v, x, y, i) => t[i] < 3 && v < nl(u) && inn(u, v) > w * 0.7),
+      m = Z.mask((u, v, x, y, i) => t[i] < WATER && v < nl(u) && inn(u, v) > w * 0.7),
       gc = u0 + Math.round(out * wd * (0.15 + 0.35 * r())) - 1,
       G = Z.gate(m, 0, 1, gc, 2);
 
@@ -327,17 +327,17 @@ SCF.fort = (RG, sd, am) => {
       if (m[i]) {
         const d = inn(u, v) - w;
         e[i] = Math.min(3, Math.max(0, Math.round(d * 0.8)));
-        t[i] = vn(x * 0.3, y * 0.3, sd + 573) > 0.6 ? 1 : 0;
+        t[i] = vn(x * 0.3, y * 0.3, sd + 573) > 0.6 ? DIRT : GRASS;
         S.r[i] = 0;
         if (v > nl(u) - 2.2 && Math.abs(u - gc - 1) > 1.6 && d > 0.5) e[i] = 5;
         if (v > nl(u) - 9) K.push(i);
-      } else if (t[i] < 3 && v < nl(u) + 4.2 && v > nl(u) - 1 && Math.abs(u - u0) < wd + 4) {
+      } else if (t[i] < WATER && v < nl(u) + 4.2 && v > nl(u) - 1 && Math.abs(u - u0) < wd + 4) {
         const d = v - nl(u);
         e[i] = d < 1.2 ? 3 : d < 2.2 ? 1 : 0;
-        t[i] = d < 1.2 ? 0 : 1;
-        S.r[i] = d > 1.2 && vn(x * 0.5, y * 0.5, sd + 574) > 0.3 ? 3 : 0;
+        t[i] = d < 1.2 ? GRASS : DIRT;
+        S.r[i] = d > 1.2 && vn(x * 0.5, y * 0.5, sd + 574) > 0.3 ? R_MUD : 0;
         K.push(i);
-      } else if (t[i] < 3 && v > nl(u) && v < nl(u) + 7) K.push(i);
+      } else if (t[i] < WATER && v > nl(u) && v < nl(u) + 7) K.push(i);
     });
     const bu = u0 - out * wd * (0.55 + 0.15 * r()),
       gone = Z.ring(m, 2, {gates: [G], skip: (u, v) => v < nl(u) - 3 || (T > 1 && Math.abs(u - bu) < 1.4)});
@@ -363,11 +363,11 @@ SCF.fort = (RG, sd, am) => {
     {
       const tp = ws.pt(ws.q(u0 + lean, tip - 1)[0], 0);
       Z.put(b, tp[0] + 2, tp[1] + 0.6, {t: 'A', s: 0.95, a: Z.ang(1, 0.2)});
-      const c = Z.box(Math.round(tp[0]) - 1, Math.round(tp[1]), 2, 3).filter(i => t[i] === 3);
+      const c = Z.box(Math.round(tp[0]) - 1, Math.round(tp[1]), 2, 3).filter(i => t[i] === WATER);
       for (const i of c) {
         e[i] = 0;
-        t[i] = 1;
-        S.f[i] = 1;
+        t[i] = DIRT;
+        S.f[i] = F_WOOD;
         K.push(i);
       }
     }
@@ -387,7 +387,7 @@ SCF.fort = (RG, sd, am) => {
         A,
         588,
         (i, d) => {
-          if (t[i] < 3) e[i] = Math.max(e[i], fs);
+          if (t[i] < WATER) e[i] = Math.max(e[i], fs);
         },
         0.4
       );
@@ -473,13 +473,13 @@ SCF.fort = (RG, sd, am) => {
       const d = Math.hypot(u - mu, v - mv) * (2 - W1(x, y, 585));
       if (mot[i]) {
         e[i] = d < R2 ? H : Math.max(3, Math.round(H * 0.5));
-        t[i] = 0;
+        t[i] = GRASS;
         S.r[i] = 0;
         K.push(i);
       } else if (dm[i] < 3.4 && !m[i]) {
         e[i] = -1;
-        t[i] = 1;
-        S.r[i] = vn(x * 0.5, y * 0.5, sd + 574) > 0.35 ? 3 : 0;
+        t[i] = DIRT;
+        S.r[i] = vn(x * 0.5, y * 0.5, sd + 574) > 0.35 ? R_MUD : 0;
         K.push(i);
       }
     });
@@ -500,7 +500,7 @@ SCF.fort = (RG, sd, am) => {
     for (let a = 0; a < 3; a++)
       for (const c of [0, 1]) {
         const i = Z.iu(ft[0] + g * a, Math.floor(mv) + c + 0.5);
-        if (i >= 0 && t[i] < 3) {
+        if (i >= 0 && t[i] < WATER) {
           e[i] = 2;
           S.r[i] = 0;
         }
@@ -592,10 +592,10 @@ SCF.camp = (RG, sd, am) => {
         an || 0,
         601,
         (i, d) => {
-          if (t[i] >= 3 || S.f[i]) return;
+          if (t[i] >= WATER || S.f[i]) return;
           K.push(i);
           S.r[i] = 0;
-          if (d < 0.45 + 0.35 * vn((i % W) * 0.35, ((i / W) | 0) * 0.35, sd + 602)) t[i] = 1;
+          if (d < 0.45 + 0.35 * vn((i % W) * 0.35, ((i / W) | 0) * 0.35, sd + 602)) t[i] = DIRT;
         },
         0.45
       ),
@@ -622,9 +622,9 @@ SCF.camp = (RG, sd, am) => {
         s = Math.sin(a);
       for (let d = -1; d <= 1; d++) {
         const i = Z.iu(u + c * d, v + s * d);
-        if (i >= 0 && t[i] < 3 && !S.f[i] && !(S.c[i] & 48)) {
+        if (i >= 0 && t[i] < WATER && !S.f[i] && !(S.c[i] & C_PATH)) {
           e[i] = Math.max(-8, e[i] - 1);
-          t[i] = 1;
+          t[i] = DIRT;
           S.r[i] = 0;
           K.push(i);
         }
@@ -645,7 +645,7 @@ SCF.camp = (RG, sd, am) => {
         an,
         603,
         (i, d) => {
-          if (t[i] < 3 && !S.f[i]) e[i] = cl(e[i] + (d < 0.42 && h > 6 ? h : d < 0.42 ? h + 1 : h), -8, 24);
+          if (t[i] < WATER && !S.f[i]) e[i] = cl(e[i] + (d < 0.42 && h > 6 ? h : d < 0.42 ? h + 1 : h), -8, 24);
         },
         0.4
       );
@@ -797,12 +797,12 @@ SCF.camp = (RG, sd, am) => {
         a = Math.round(p[0]) - 4,
         c = Math.round(p[1]) - 2,
         pen = Z.box(a, c, 8, 5);
-      if (pen.length === 40 && pen.every(i => t[i] < 3 && !(S.c[i] & 48))) {
+      if (pen.length === 40 && pen.every(i => t[i] < WATER && !(S.c[i] & C_PATH))) {
         const m = new Uint8Array(N);
         for (const i of pen) {
           m[i] = 1;
-          S.r[i] = vn((i % W) * 0.5, ((i / W) | 0) * 0.5, sd + 606) > 0.55 ? 3 : 0;
-          t[i] = 1;
+          S.r[i] = vn((i % W) * 0.5, ((i / W) | 0) * 0.5, sd + 606) > 0.55 ? R_MUD : 0;
+          t[i] = DIRT;
           K.push(i);
         }
         PR = PR.filter(o => !m[(o.y | 0) * W + (o.x | 0)]);
@@ -853,7 +853,7 @@ SCF.camp = (RG, sd, am) => {
         s = F.s[i] - s0,
         w2 = w1 + 2.4 * Z.n(x, y, 0.1, 609) + Math.max(0, Math.abs(s - sc_) - sl_) ** 1.35 * 0.55;
       if (d > 0) e[i] = Math.round(e[i] + fs * (n2 > 1 && d > w2 ? 2 : 1));
-      if (d > 0 && hash(x, y, sd + 610) < 0.18 && d < 2) t[i] = 2;
+      if (d > 0 && hash(x, y, sd + 610) < 0.18 && d < 2) t[i] = STONE;
     });
     // up to it: a gully behind the tents, the beaten path round the end, and a way down the back
     const up1 = g * (8 + 3 * r()) * q,
@@ -898,7 +898,7 @@ SCF.camp = (RG, sd, am) => {
       );
       Z.blob(sp[0], sp[1] + 1, 2.1, 1.6, 0, 611, i => {
         if (!S.f[i] && e[i] < fs) {
-          t[i] = 3;
+          t[i] = WATER;
           e[i] = -1;
           S.r[i] = 0;
         }
@@ -1083,10 +1083,10 @@ SCF.farm = (RG, sd, am) => {
     pick = a => a[Math.floor(f() * a.length)];
   const earth = (m, p) => {
       for (let i = 0; i < N; i++)
-        if (m[i] && t[i] < 3 && !S.f[i]) {
+        if (m[i] && t[i] < WATER && !S.f[i]) {
           S.r[i] = 0;
           K.push(i);
-          if (vn((i % W) * 0.3, ((i / W) | 0) * 0.3, sd + 623) < (p || 0.6)) t[i] = 1;
+          if (vn((i % W) * 0.3, ((i / W) | 0) * 0.3, sd + 623) < (p || 0.6)) t[i] = DIRT;
         }
     },
     rail = (a, c, w, h, gap) => {
@@ -1094,15 +1094,15 @@ SCF.farm = (RG, sd, am) => {
       let n = 0;
       for (let i = 0; i < N; i++)
         if (m[i]) {
-          if (S.f[i] || t[i] > 2 || S.c[i] & 48) return;
+          if (S.f[i] || t[i] > STONE || S.c[i] & C_PATH) return;
           n++;
         }
       if (n < w * h) return;
       for (let i = 0; i < N; i++)
         if (m[i]) {
           Z.taken[i] = 1;
-          t[i] = 1;
-          S.r[i] = vn((i % W) * 0.5, ((i / W) | 0) * 0.5, sd + 624) > 0.45 ? 3 : 0;
+          t[i] = DIRT;
+          S.r[i] = vn((i % W) * 0.5, ((i / W) | 0) * 0.5, sd + 624) > 0.45 ? R_MUD : 0;
           K.push(i);
         }
       PR = PR.filter(p => !p.g || p.bid || !m[(p.y | 0) * W + (p.x | 0)]);
@@ -1331,7 +1331,7 @@ SCF.farm = (RG, sd, am) => {
         e[i] = h0;
         S.r[i] = 0;
       } else if (dO[i] < w) {
-        t[i] = 3;
+        t[i] = WATER;
         e[i] = -1;
         S.r[i] = 0;
       } else if (dO[i] < w + 4) e[i] = Math.min(e[i], Math.max(0, Math.round((dO[i] - w) * 0.8)));
@@ -1366,10 +1366,10 @@ SCF.farm = (RG, sd, am) => {
       0,
       627,
       i => {
-        if (t[i] === 3) {
-          t[i] = 1;
+        if (t[i] === WATER) {
+          t[i] = DIRT;
           e[i] = 0;
-          S.r[i] = 3;
+          S.r[i] = R_MUD;
         }
       },
       0.4
@@ -1427,7 +1427,7 @@ SCF.farm = (RG, sd, am) => {
     logs(u0 - g * (hx - 4), v0 + 4.4);
     {
       const p = [u0 + g * hx * 0.5, v0 - hy - 1.6];
-      if (Z.iu(...p) >= 0 && t[Z.iu(...p)] === 3) Z.put(b, ...p, {t: 'A', s: 0.7, a: Z.ang(1, 0.15)});
+      if (Z.iu(...p) >= 0 && t[Z.iu(...p)] === WATER) Z.put(b, ...p, {t: 'A', s: 0.7, a: Z.ang(1, 0.15)});
     }
     const w2 = Math.round((9 + 4 * f()) * q),
       o1 = hy + 7;
@@ -1455,9 +1455,9 @@ SCF.farm = (RG, sd, am) => {
     Z.each((i, u, v, x, y) => {
       const L = lev(u, v);
       e[i] = L * h + Math.round(fbm(x / 18, y / 18, sd + 3) * 1.4);
-      t[i] = 0;
+      t[i] = GRASS;
       S.r[i] = 0;
-      if (L && (lev(u, v + 1) < L || lev(u + 1, v) < L || lev(u - 1, v) < L)) S.c[i] |= 64;
+      if (L && (lev(u, v + 1) < L || lev(u + 1, v) < L || lev(u - 1, v) < L)) S.c[i] |= C_REVET;
     });
     // house and yard on the middle terrace; the barn below it with its back dug into the bank; the lane climbs across to both
     const hv = Math.round(lip(1, u0 + g * 3)) + 2,
@@ -1589,7 +1589,7 @@ SCF.ruins = (RG, sd, am) => {
     R = n => Math.round(n * q),
     ground = (m, h) => {
       for (let i = 0; i < N; i++)
-        if (m[i] && t[i] < 3) {
+        if (m[i] && t[i] < WATER) {
           e[i] = h;
           S.r[i] = 0;
           K.push(i);
@@ -1625,10 +1625,10 @@ SCF.ruins = (RG, sd, am) => {
     {
       const c = [];
       for (let i = 0; i < N; i++) if (hall[i]) c.push(i);
-      for (let i = 0; i < N; i++) if (pod[i] && t[i] < 3) c.push(i);
+      for (let i = 0; i < N; i++) if (pod[i] && t[i] < WATER) c.push(i);
       for (const i of c) {
-        S.f[i] = vn((i % W) * 0.4, ((i / W) | 0) * 0.4, sd + 641) > 0.74 ? 3 : 2;
-        t[i] = 2;
+        S.f[i] = vn((i % W) * 0.4, ((i / W) | 0) * 0.4, sd + 641) > 0.74 ? F_FLAGS : F_STONE;
+        t[i] = STONE;
         S.r[i] = 0;
       }
     }
@@ -1652,7 +1652,7 @@ SCF.ruins = (RG, sd, am) => {
       );
     for (const [x, y, dx, dy] of dn) {
       const j = (y + dy) * W + x + dx;
-      if (j >= 0 && j < N && b() < 0.34 && t[j] < 3 && !S.f[j]) S.r[j] = 8;
+      if (j >= 0 && j < N && b() < 0.34 && t[j] < WATER && !S.f[j]) S.r[j] = R_RUBBLE;
     }
     // columns along both sides of the hall; most of the far row has fallen inward
     for (const s of [-1, 1])
@@ -1675,7 +1675,7 @@ SCF.ruins = (RG, sd, am) => {
           b() * 3,
           643,
           c => {
-            if (hall[c] && t[c] < 3) S.r[c] = 8;
+            if (hall[c] && t[c] < WATER) S.r[c] = R_RUBBLE;
           },
           0.5
         );
@@ -1783,7 +1783,7 @@ SCF.ruins = (RG, sd, am) => {
     const sq = Z.mask((u, v) => Math.abs(u - f0) < 6.2 * q && (v - Y(u)) * g > -1 && (v - Y(u)) * g < R(9));
     {
       const h = e[Z.iu(f0, Y(f0))] || 0;
-      for (let i = 0; i < N; i++) if (sq[i] && t[i] < 3) e[i] = h;
+      for (let i = 0; i < N; i++) if (sq[i] && t[i] < WATER) e[i] = h;
     }
     Z.pave(sq, 0.75);
     const fy = Y(f0) + g * 5;
@@ -1796,8 +1796,8 @@ SCF.ruins = (RG, sd, am) => {
       const m = new Uint8Array(N);
       for (const i of c) m[i] = 1;
       for (const i of c) {
-        S.f[i] = 2;
-        t[i] = 2;
+        S.f[i] = F_STONE;
+        t[i] = STONE;
         S.r[i] = 0;
         K.push(i);
       }
@@ -1845,7 +1845,7 @@ SCF.ruins = (RG, sd, am) => {
                   const i = Z.iu(x + 0.5, c + z + 0.5);
                   if (i >= 0) {
                     const [dx, dy] = Z.dir(-1, 0);
-                    sEdge(i % W, (i / W) | 0, dx, dy, b() < 0.35 ? 67 : 3);
+                    sEdge(i % W, (i / W) | 0, dx, dy, b() < 0.35 ? W_BROKEN | M_STONE : M_STONE);
                   }
                 }
             }
@@ -1876,9 +1876,9 @@ SCF.ruins = (RG, sd, am) => {
           sy = z + dh / 2;
         Z.slump(x + dw, sy, 1, 0, 2, H_);
         for (const i of cs) {
-          S.f[i] = 1;
+          S.f[i] = F_WOOD;
           e[i] = H_;
-          t[i] = 1;
+          t[i] = DIRT;
         }
         {
           const xs = Z.dir(1, 0);
@@ -1914,7 +1914,7 @@ SCF.ruins = (RG, sd, am) => {
         i = Z.iu(u, y);
       if (i >= 0 && !S.f[i] && sFree(...Z.P(u, y), 0.5)) {
         if (b() < 0.5) Z.rocks(b, u, y, 3, 1.3, 0.9);
-        S.r[i] = 8;
+        S.r[i] = R_RUBBLE;
       }
     }
     Z.gear(b, f0 - 7 * q, Y(f0 - 7 * q) + 1, [['C', 0, 0, 0.9]]);
@@ -1943,9 +1943,9 @@ SCF.ruins = (RG, sd, am) => {
     const court = Z.rect(u0 - cw, v0 - ch, 2 * cw, 2 * ch),
       inn = Z.rect(u0 - cw + 2, v0 - ch + 2, 2 * cw - 4, 2 * ch - 4);
     for (let i = 0; i < N; i++)
-      if (court[i] && !inn[i] && t[i] < 3) {
-        S.f[i] = vn((i % W) * 0.4, ((i / W) | 0) * 0.4, sd + 645) > 0.68 ? 3 : 2;
-        t[i] = 2;
+      if (court[i] && !inn[i] && t[i] < WATER) {
+        S.f[i] = vn((i % W) * 0.4, ((i / W) | 0) * 0.4, sd + 645) > 0.68 ? F_FLAGS : F_STONE;
+        t[i] = STONE;
         S.r[i] = 0;
       }
     for (let a = -cw + 2; a <= cw - 2; a += 2.6)
@@ -1962,14 +1962,14 @@ SCF.ruins = (RG, sd, am) => {
       for (const i of c) mm[i] = 1;
       for (const i of c) {
         e[i] = b1 - 2 > wmax() ? 0 : Math.min(0, b1 - 1);
-        t[i] = 3;
+        t[i] = WATER;
         S.r[i] = 0;
         K.push(i);
       }
     }
     Z.each((i, u, v, x, y) => {
-      if (inn[i] && t[i] < 3 && !S.f[i] && vn(x * 0.4, y * 0.4, sd + 646) > 0.42)
-        S.r[i] = vn(x * 0.5, y * 0.5, sd + 647) > 0.6 ? 5 : 2;
+      if (inn[i] && t[i] < WATER && !S.f[i] && vn(x * 0.4, y * 0.4, sd + 646) > 0.42)
+        S.r[i] = vn(x * 0.5, y * 0.5, sd + 647) > 0.6 ? R_THORN : R_GRASS;
     });
     // wings: rooms of different widths side by side, a door from each to the walk; side f has come down
     const wing = (ax, s) => {
@@ -2004,8 +2004,8 @@ SCF.ruins = (RG, sd, am) => {
             const [u, v] = Z.loc((i % W) + 0.5, ((i / W) | 0) + 0.5),
               z = Math.abs(u - u0) - cw;
             S.f[i] = 0;
-            t[i] = 1;
-            S.r[i] = 8;
+            t[i] = DIRT;
+            S.r[i] = R_RUBBLE;
             e[i] =
               b1 +
               Math.round(
@@ -2032,7 +2032,7 @@ SCF.ruins = (RG, sd, am) => {
             y = (i / W) | 0,
             j = (y + dy) * W + x + dx;
           if (!cs.includes(j)) {
-            sEdge(x, y, dx, dy, b() < 0.3 ? 67 : 131);
+            sEdge(x, y, dx, dy, b() < 0.3 ? W_BROKEN | M_STONE : W_FENCE | M_STONE);
           }
         }
       const clr = Z.noWall;
@@ -2045,8 +2045,8 @@ SCF.ruins = (RG, sd, am) => {
       for (const o of [-0.5, 0.5]) clr(ru + o, rv - g * 0.5, 0, g);
       for (const i of cs) {
         e[i] = H_;
-        S.f[i] = 2;
-        t[i] = 2;
+        S.f[i] = F_STONE;
+        t[i] = STONE;
         S.r[i] = 0;
       }
     }
@@ -2071,9 +2071,9 @@ SCF.ruins = (RG, sd, am) => {
         [u0 + f * 7, y + g * 2.6, 1.6]
       ]);
       Z.each((i, u, v, x, y2) => {
-        if (m2[i] && t[i] < 3) {
+        if (m2[i] && t[i] < WATER) {
           K.push(i);
-          if (vn(x * 0.3, y2 * 0.3, sd + 649) > 0.4) S.r[i] = 2;
+          if (vn(x * 0.3, y2 * 0.3, sd + 649) > 0.4) S.r[i] = R_GRASS;
         }
       });
     }
@@ -2108,9 +2108,9 @@ SCF.ruins = (RG, sd, am) => {
     ground(A2, b1);
     // the walk round the pool, the pool below it, green water standing in its middle
     for (let i = 0; i < N; i++)
-      if (m[i] && t[i] < 3) {
-        S.f[i] = vn((i % W) * 0.4, ((i / W) | 0) * 0.4, sd + 651) > 0.76 ? 3 : 2;
-        t[i] = 2;
+      if (m[i] && t[i] < WATER) {
+        S.f[i] = vn((i % W) * 0.4, ((i / W) | 0) * 0.4, sd + 651) > 0.76 ? F_FLAGS : F_STONE;
+        t[i] = STONE;
         S.r[i] = 0;
       }
     const pool = Z.rect(u0 - pw, v0 - ph, 2 * pw, 2 * ph),
@@ -2118,14 +2118,14 @@ SCF.ruins = (RG, sd, am) => {
     Z.each((i, u, v, x, y) => {
       if (!pool[i]) return;
       const c = Math.hypot((u - u0 - g * 1.5) / (pw * 0.66), (v - v0) / (ph * 0.62)) + 0.3 * Z.n(x, y, 0.4, 652);
-      S.f[i] = c < 1 ? 0 : 2;
+      S.f[i] = c < 1 ? 0 : F_STONE;
       e[i] = c < 1 ? Math.min(fl - (fl > -1 ? 1 : 0), 0) : fl;
-      t[i] = c < 1 && e[i] <= wmax() ? 3 : 2;
+      t[i] = c < 1 && e[i] <= wmax() ? WATER : STONE;
       S.r[i] = 0;
       if (c >= 1 && c < 1.25) {
         S.f[i] = 0;
-        S.r[i] = 3;
-        t[i] = 1;
+        S.r[i] = R_MUD;
+        t[i] = DIRT;
       }
       K.push(i);
     });
@@ -2156,8 +2156,8 @@ SCF.ruins = (RG, sd, am) => {
         if (z < e[i]) {
           e[i] = z;
           S.f[i] = 0;
-          t[i] = 2;
-          S.r[i] = y < hv + 2 ? 3 : 1;
+          t[i] = STONE;
+          S.r[i] = y < hv + 2 ? R_MUD : R_ROCKS;
           K.push(i);
           cells.push(i);
         }
@@ -2167,8 +2167,8 @@ SCF.ruins = (RG, sd, am) => {
       const br = Z.box(Math.round(dx0) - 1, s1 > 0 ? v0 - hv + 1 : v0 + hv - 2, 2, 1);
       for (const i of br) {
         e[i] = b1;
-        S.f[i] = 2;
-        t[i] = 2;
+        S.f[i] = F_STONE;
+        t[i] = STONE;
         S.r[i] = 0;
       }
     }
@@ -2185,7 +2185,7 @@ SCF.ruins = (RG, sd, am) => {
         if (b() < 0.55) Z.put(b, ...a, {t: 'Q', v: 4, s: 1.15, a: b() * 6});
         else {
           Z.put(b, ...a, {t: 'r', s: 1.3});
-          S.r[i] = 8;
+          S.r[i] = R_RUBBLE;
         }
       }
     }
@@ -2227,8 +2227,8 @@ SCF.ruins = (RG, sd, am) => {
       Z.raise(cs, H_, 2);
       for (const i of Z.box(c + 1, y0 + 1, cw - 2, ch - 2)) {
         if (vn((i % W) * 0.5, ((i / W) | 0) * 0.5, sd + 654) > 0.55) {
-          S.f[i] = 3;
-          S.r[i] = 2;
+          S.f[i] = F_FLAGS;
+          S.r[i] = R_GRASS;
         }
       }
       Z.stair(c + cw / 2 + 0.01, s1 > 0 ? y0 + ch + 0.5 : y0 - 0.5, 0, -s1);
@@ -2239,7 +2239,7 @@ SCF.ruins = (RG, sd, am) => {
             y = (i / W) | 0,
             j = (y + dy) * W + x + dx;
           if (!cs.includes(j) && !ST.some(q => q.x === x + dx && q.y === y + dy) && b() < 0.7)
-            sEdge(x, y, dx, dy, b() < 0.3 ? 67 : 131);
+            sEdge(x, y, dx, dy, b() < 0.3 ? W_BROKEN | M_STONE : W_FENCE | M_STONE);
         }
       const ax = c + cw / 2 + (g > 0 ? cw / 2 : -cw / 2);
       for (let d = 2.5; d < U * 0.6; d += 4.4) {
@@ -2247,7 +2247,7 @@ SCF.ruins = (RG, sd, am) => {
           v = v0 + d * 0.12 * s1;
         if (b() < 0.7)
           Z.raise(
-            Z.box(Math.round(u) - 1, Math.round(v) - 1, 2, 2).filter(i => t[i] < 3),
+            Z.box(Math.round(u) - 1, Math.round(v) - 1, 2, 2).filter(i => t[i] < WATER),
             b1 + (b() < 0.5 ? cl(hgt(4), 3, 8) : 3),
             2
           );

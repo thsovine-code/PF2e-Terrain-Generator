@@ -4,9 +4,9 @@ function cliffGeo(J, nit, LX, LY, LK, RDn) {
   const F = cliffGeo,
     {e, t} = S;
   let h = 0;
-  for (let i = 0; i < e.length; i++) h = (h * 31 + e[i] * 3 + (t[i] === 3 ? 1 : 0) + 9) | 0;
+  for (let i = 0; i < e.length; i++) h = (h * 31 + e[i] * 3 + (t[i] === WATER ? 1 : 0) + 9) | 0;
   let hb = 0;
-  for (let i = 0; i < e.length; i++) hb = (hb * 31 + t[i] * 3 + S.b[i] + S.f[i] * 7 + (S.c[i] & 64) + 1) | 0;
+  for (let i = 0; i < e.length; i++) hb = (hb * 31 + t[i] * 3 + S.b[i] + S.f[i] * 7 + (S.c[i] & C_REVET) + 1) | 0;
   for (const q of ST) hb = (hb * 31 + q.y * W + q.x) | 0;
   const key = [h, hb, th.k, W, H, J, nit, LX.toFixed(3), LY.toFixed(3), LK, RDn].join();
   if (F.k === key) return F.v;
@@ -25,10 +25,10 @@ function cliffGeo(J, nit, LX, LY, LK, RDn) {
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const j = ny * W + nx,
           d = e[j] - e[i];
-        if (d > -CLF || (S.f[i] && S.f[i] < 3)) continue;
-        const MW = S.c[i] & 64 ? 1 : 0;
+        if (d > -CLF || (S.f[i] && S.f[i] < F_FLAGS)) continue;
+        const MW = S.c[i] & C_REVET ? 1 : 0;
         if (MW && STC.has(j)) continue; // raised floors get a straight face (drawBuilt); retaining walls are chained and smoothed like cliffs but faced in stone; stairs carry their own edge
-        if ((t[i] === 3 && e[i] > 0) || (t[j] === 3 && e[j] < 0)) continue;
+        if ((t[i] === WATER && e[i] > 0) || (t[j] === WATER && e[j] < 0)) continue;
         const T = d <= -6 ? 2 : d <= -4 ? 1 : 0,
           BN = cl(Math.floor((e[i] / mxE) * NB), 0, NB - 1);
         ns.push(
@@ -891,7 +891,7 @@ function cliffGroundPats(c) {
     d = id.data,
     hd = new Uint8ClampedArray(d),
     {e, t} = S,
-    up = (i, j) => t[j] < 4 && e[j] - e[i] >= CLF;
+    up = (i, j) => t[j] < ROCK && e[j] - e[i] >= CLF;
   for (let cy = 0; cy < H; cy++)
     for (let cx = 0; cx < W; cx++) {
       const i = cy * W + cx,

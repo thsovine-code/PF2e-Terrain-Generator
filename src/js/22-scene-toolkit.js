@@ -64,12 +64,12 @@ function rampAt(x, y, dx, dy, w) {
         py = y + dy * k + (dx ? o : 0);
       if (px < 0 || py < 0 || px >= W || py >= H || !inReg(px, py)) continue;
       const p = py * W + px;
-      if (S.l[p] || S.t[p] >= 4 || S.f[p] || ((LAY ? LAY.steep : GEN.sw) && S.t[p] === 3)) continue;
+      if (S.l[p] || S.t[p] >= ROCK || S.f[p] || ((LAY ? LAY.steep : GEN.sw) && S.t[p] === WATER)) continue;
       const v = Math.round(top - (drop * k) / L);
       if (e[p] < v) {
         e[p] = v;
         ok = true;
-        if (S.t[p] === 3 && v > wmax()) S.t[p] = 0;
+        if (S.t[p] === WATER && v > wmax()) S.t[p] = GRASS;
       }
     }
   return ok;
@@ -83,7 +83,7 @@ function connect(RG, sd) {
     sw = LAY ? LAY.steep : GEN.sw,
     wl = new Uint8Array(N);
   for (const p of GEN.wo || []) for (const i of p.c) wl[i] = 1;
-  const pass = i => (t[i] < 3 || S.f[i]) && !wl[i],
+  const pass = i => (t[i] < WATER || S.f[i]) && !wl[i],
     stm = new Uint8Array(N);
   for (const s of ST) if (s.x >= 0 && s.y >= 0 && s.x < W && s.y < H) stm[s.y * W + s.x] = 1;
   for (let it = 0; it < 8; it++) {
@@ -128,7 +128,7 @@ function connect(RG, sd) {
           D.some(([dx, dy]) => {
             const x = (i % W) + dx,
               y = ((i / W) | 0) + dy;
-            return x >= 0 && y >= 0 && x < W && y < H && t[y * W + x] === 3;
+            return x >= 0 && y >= 0 && x < W && y < H && t[y * W + x] === WATER;
           })
         )
       )
@@ -171,7 +171,7 @@ function connect(RG, sd) {
             for (let k = 1; k <= n; k++) {
               const x1 = (h % W) + dx * s * k,
                 y1 = ((h / W) | 0) + dy * s * k;
-              if (x1 < 0 || y1 < 0 || x1 >= W || y1 >= H || t[y1 * W + x1] >= 3) d += 4;
+              if (x1 < 0 || y1 < 0 || x1 >= W || y1 >= H || t[y1 * W + x1] >= WATER) d += 4;
             }
           }
           if (d < bd) {
@@ -196,7 +196,7 @@ function route(s0, isGoal, sd, avoid, cc) {
     Dd = new Float64Array(N).fill(1e9),
     from = new Int32Array(N).fill(-1),
     hp = minHeap(),
-    ok = j => (S.t[j] < 3 || S.f[j]) && !(avoid && avoid[j]);
+    ok = j => (S.t[j] < WATER || S.f[j]) && !(avoid && avoid[j]);
   if (s0 < 0 || s0 >= N) return null;
   Dd[s0] = 0;
   hp.push(s0, 0);
@@ -271,10 +271,10 @@ function markRoute(path, bit) {
         Y = y + dy;
       if (X >= W || Y >= H || !inReg(X, Y)) continue;
       const j = Y * W + X;
-      if (S.l[j] || S.f[j] || S.t[j] >= 3) continue;
+      if (S.l[j] || S.f[j] || S.t[j] >= WATER) continue;
       S.c[j] |= bit;
       setRough(j, 0);
-      if (bit === 32) S.t[j] = 1;
+      if (bit === 32) S.t[j] = DIRT;
     }
   }
   PR = PR.filter(p => p.o || !(S.c[(p.y | 0) * W + (p.x | 0)] & bit));

@@ -43,16 +43,16 @@ SCF.seafort = (RG, sd, am) => {
         m = ml(u + 0.5);
       S.r[i] = 0;
       if (w < m) {
-        t[i] = 3;
+        t[i] = WATER;
         e[i] = w > m - 3 ? -1 : w < m - 12 ? -3 : -2;
       } else if (w < m + bw(u + 0.5)) {
-        t[i] = 0;
+        t[i] = GRASS;
         e[i] = 1;
-        S.b[i] = 6;
-        S.g[i] |= 1024;
+        S.b[i] = B_DESERT;
+        S.g[i] |= G_BIOME;
         K.push(i);
       } else {
-        t[i] = 0;
+        t[i] = GRASS;
         e[i] = cl(2 + Math.round(fbm(u / 14, v / 14, sd + 715) * 2 * sm(0, 6, w - m)), -8, 24);
       }
     }
@@ -153,18 +153,18 @@ SCF.seafort = (RG, sd, am) => {
         if (Math.abs(du) < n) {
           const k = sm(m + 7, m - 1, w);
           if (w < m + 7) {
-            t[i] = 0;
+            t[i] = GRASS;
             S.b[i] = 0;
-            S.g[i] &= ~1024;
+            S.g[i] &= ~G_BIOME;
             e[i] = Math.max(e[i] > 0 ? e[i] : 1, Math.round(2 + (hb - 2) * k));
           }
         }
         // the beach below, on one side of the neck and on past the castle's flank
         else if (w < m + 1 && s > 0 && s < n + 4.5 + 2 * vn(w * 0.17, 6, sd + 718)) {
-          t[i] = 0;
+          t[i] = GRASS;
           e[i] = 1;
-          S.b[i] = 6;
-          S.g[i] |= 1024;
+          S.b[i] = B_DESERT;
+          S.g[i] |= G_BIOME;
           K.push(i);
         }
       }
@@ -181,7 +181,7 @@ SCF.seafort = (RG, sd, am) => {
   for (let y = RG[1]; y <= RG[3]; y++)
     for (let x = RG[0]; x <= RG[2]; x++) {
       const i = y * W + x;
-      if (t[i] !== 3 || S.f[i] || S.l[i] || C.role[i] || !inReg(x, y)) continue;
+      if (t[i] !== WATER || S.f[i] || S.l[i] || C.role[i] || !inReg(x, y)) continue;
       const d = C.dist(...C.loc(x + 0.5, y + 0.5));
       if (d > 12) continue;
       const a = Math.atan2(y + 0.5 - L.cy, x + 0.5 - L.cx),
@@ -196,17 +196,17 @@ SCF.seafort = (RG, sd, am) => {
             : 0
           : 3.2 + 4.5 * sm(0.62, 0.2, da);
       if (d < lob) {
-        t[i] = n > 0.55 ? 2 : 0;
-        if (hl) t[i] = n > 0.62 ? 2 : 0;
+        t[i] = n > 0.55 ? STONE : GRASS;
+        if (hl) t[i] = n > 0.62 ? STONE : GRASS;
         e[i] = d < 2.9 || hl ? hb : Math.max(1, hb - Math.round((d - 2.4) * 0.6));
-        if (hb <= 3 && d > lob - 1 && n > 0.5) S.r[i] = 1;
+        if (hb <= 3 && d > lob - 1 && n > 0.5) S.r[i] = R_ROCKS;
         isle[i] = 1;
         K.push(i);
       } else if (d < bch && (hl || da < 0.6)) {
-        t[i] = 0;
+        t[i] = GRASS;
         e[i] = 1;
-        S.b[i] = 6;
-        S.g[i] |= 1024;
+        S.b[i] = B_DESERT;
+        S.g[i] |= G_BIOME;
         isle[i] = 2;
         K.push(i);
       }
@@ -214,8 +214,8 @@ SCF.seafort = (RG, sd, am) => {
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H || !inReg(x, y) ? -1 : y * W + x),
     plank = (i, h) => {
       e[i] = h;
-      t[i] = 1;
-      S.f[i] = 1;
+      t[i] = DIRT;
+      S.f[i] = F_WOOD;
       S.r[i] = 0;
       K.push(i);
     },
@@ -226,7 +226,7 @@ SCF.seafort = (RG, sd, am) => {
           [-dy, -dx]
         ]) {
           const j = at(x + a, y + b);
-          if (j >= 0 && t[j] === 3 && !S.f[j]) sEdge(x, y, a, b, 2);
+          if (j >= 0 && t[j] === WATER && !S.f[j]) sEdge(x, y, a, b, M_WOOD);
         }
     },
     // a bridge straight on from two squares until it reaches ground; returns where it lands
@@ -238,7 +238,7 @@ SCF.seafort = (RG, sd, am) => {
           const i = at(px + dx * k, py + dy * k);
           if (i < 0) continue;
           sEdge(px + dx * k, py + dy * k, -dx, -dy, 0);
-          if (t[i] !== 3 || S.l[i]) continue;
+          if (t[i] !== WATER || S.l[i]) continue;
           wet++;
           plank(i, h);
           on.push([px + dx * k, py + dy * k]);
@@ -265,13 +265,13 @@ SCF.seafort = (RG, sd, am) => {
       for (let w = Math.floor(nw - Rw - 2); w <= nw + Rw + 2; w++) {
         if (u < U0 || u > U1 || w < 0 || w >= Vn) continue;
         const i = ix(u, vOf(w));
-        if (!inR(u, vOf(w)) || S.l[i] || t[i] !== 3 || S.f[i]) continue;
+        if (!inR(u, vOf(w)) || S.l[i] || t[i] !== WATER || S.f[i]) continue;
         const n = vn(u * 0.4, w * 0.4, sd + 721),
           d = Math.hypot((u + 0.5 - nu) / Rx, (w + 0.5 - nw) / Rw) + (n - 0.5) * 0.5;
         if (d < 1) {
-          t[i] = n > 0.5 ? 2 : 0;
+          t[i] = n > 0.5 ? STONE : GRASS;
           e[i] = 2;
-          if (d > 0.8 && n > 0.6) S.r[i] = 1;
+          if (d > 0.8 && n > 0.6) S.r[i] = R_ROCKS;
           K.push(i);
           isle[i] = 1;
         }
@@ -281,14 +281,14 @@ SCF.seafort = (RG, sd, am) => {
       let q = a[2];
       for (let k = 0; k < 14; k++) {
         const c = q.map(([x, y]) => at(x + G.dx * k, y + G.dy * k));
-        if (c.some(i => i < 0) || c.every(i => t[i] === 3)) {
+        if (c.some(i => i < 0) || c.every(i => t[i] === WATER)) {
           q = q.map(([x, y]) => [x + G.dx * (k - 1), y + G.dy * (k - 1)]);
           break;
         }
         for (const i of c)
-          if (t[i] !== 3) {
-            S.c[i] |= 32;
-            t[i] = 1;
+          if (t[i] !== WATER) {
+            S.c[i] |= C_ROAD;
+            t[i] = DIRT;
             S.r[i] = 0;
             e[i] = 2;
           }
@@ -309,10 +309,10 @@ SCF.seafort = (RG, sd, am) => {
       su += (r() - 0.5) * 1.7;
       const p = P(su, w),
         i = at(p.x | 0, p.y | 0);
-      if (i < 0 || t[i] !== 3) break;
+      if (i < 0 || t[i] !== WATER) break;
       for (const j of [i, i + 1, i + W].slice(0, 1 + Math.floor(r() * 3)))
-        if (t[j] === 3 && !S.f[j] && !S.l[j]) {
-          t[j] = 2;
+        if (t[j] === WATER && !S.f[j] && !S.l[j]) {
+          t[j] = STONE;
           e[j] = 0;
           K.push(j);
         }
@@ -345,16 +345,16 @@ SCF.seafort = (RG, sd, am) => {
             d = Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y);
           if (i < 0 || S.f[i] || C.role[i] || S.l[i]) continue;
           if (d < 1.15) {
-            if (t[i] === 3 || e[i] < 2) e[i] = 2;
-            t[i] = 1;
-            S.c[i] |= 32;
+            if (t[i] === WATER || e[i] < 2) e[i] = 2;
+            t[i] = DIRT;
+            S.c[i] |= C_ROAD;
             S.r[i] = 0;
             S.b[i] = 0;
             K.push(i);
-          } else if (d < 2 && t[i] === 3) {
-            t[i] = 2;
+          } else if (d < 2 && t[i] === WATER) {
+            t[i] = STONE;
             e[i] = 1;
-            S.r[i] = hash(i, 5, sd) < 0.35 ? 8 : 0;
+            S.r[i] = hash(i, 5, sd) < 0.35 ? R_RUBBLE : 0;
             K.push(i);
           }
         }
@@ -374,12 +374,12 @@ SCF.seafort = (RG, sd, am) => {
             x = Math.floor(p.x) + a,
             y = Math.floor(p.y) + b,
             i = at(x, y);
-          if (i < 0 || t[i] !== 3 || S.f[i] || S.l[i] || Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) > R) continue;
-          t[i] = 0;
+          if (i < 0 || t[i] !== WATER || S.f[i] || S.l[i] || Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) > R) continue;
+          t[i] = GRASS;
           e[i] = 0;
-          S.b[i] = 6;
-          S.g[i] |= 1024;
-          S.r[i] = 10;
+          S.b[i] = B_DESERT;
+          S.g[i] |= G_BIOME;
+          S.r[i] = R_SAND;
           K.push(i);
         }
     }
@@ -399,18 +399,18 @@ SCF.seafort = (RG, sd, am) => {
               a = Math.atan2(y + 0.5 - c[1], x + 0.5 - c[0]);
             if (i < 0 || S.f[i] || C.role[i] || S.l[i]) continue;
             if (d < R - 0.7) {
-              if (C.dist(...C.loc(x + 0.5, y + 0.5)) > 3.2 && t[i] !== 3 && !(S.c[i] & 32)) {
-                t[i] = 3;
+              if (C.dist(...C.loc(x + 0.5, y + 0.5)) > 3.2 && t[i] !== WATER && !(S.c[i] & C_ROAD)) {
+                t[i] = WATER;
                 e[i] = -1;
                 S.r[i] = 0;
                 isle[i] = 0;
               }
             } else if (
               d < R + 0.75 &&
-              t[i] === 3 &&
+              t[i] === WATER &&
               Math.abs(Math.atan2(Math.sin(a - gapA), Math.cos(a - gapA))) > 0.32
             ) {
-              t[i] = 2;
+              t[i] = STONE;
               e[i] = 2;
               S.r[i] = 0;
               K.push(i);
@@ -423,7 +423,7 @@ SCF.seafort = (RG, sd, am) => {
           const x = c[0] + ny * a * 1.2 - nx * (b - 3),
             y = c[1] + nx * a * 1.2 - ny * (b - 3),
             i = at(x | 0, y | 0);
-          if (i >= 0 && t[i] === 3 && !S.f[i] && sFree(x, y, 0.9))
+          if (i >= 0 && t[i] === WATER && !S.f[i] && sFree(x, y, 0.9))
             put({x, y, t: 'A', s: 0.9, a: Math.atan2(ny, nx) + (r() - 0.5) * 0.4});
         }
       }
@@ -440,7 +440,7 @@ SCF.seafort = (RG, sd, am) => {
     for (let w = Math.round(ml(cu) - 5); w < ml(cu) + 3; w++) {
       const uu = Math.floor(cu + flank * (nk(w + 0.5) - 1)),
         i = ix(cl(uu, U0, U1), vOf(cl(w, 0, Vn - 1)));
-      if (t[i] === 3 || C.role[i]) continue;
+      if (t[i] === WATER || C.role[i]) continue;
       const [dx, dy] = F.hz ? [flank, 0] : [0, flank];
       let x = i % W,
         y = (i / W) | 0,
@@ -460,7 +460,7 @@ SCF.seafort = (RG, sd, am) => {
     for (let k = 0; k < 4; k++) {
       const o = {x: n.x + (r() - 0.5) * 2, y: n.y + (r() - 0.5) * 2, t: r() < 0.5 ? 'X' : 'B', s: 0.85, a: r() * 6.283},
         i = at(o.x | 0, o.y | 0);
-      if (i >= 0 && t[i] < 3 && !(S.c[i] & 32) && sFree(o.x, o.y, 0.4)) put(o);
+      if (i >= 0 && t[i] < WATER && !(S.c[i] & C_ROAD) && sFree(o.x, o.y, 0.4)) put(o);
     }
   }
   // ---- a jetty under the postern (or off the back of the rock when the postern stands slantwise), boats alongside
@@ -483,7 +483,7 @@ SCF.seafort = (RG, sd, am) => {
           const x = q.x + nx * k + (ny ? s : 0),
             y = q.y + ny * k + (nx ? s : 0),
             i = at(x, y);
-          if (i >= 0 && t[i] === 3 && !S.l[i]) {
+          if (i >= 0 && t[i] === WATER && !S.l[i]) {
             plank(i, hb);
             on.push([x, y]);
           }
@@ -499,7 +499,7 @@ SCF.seafort = (RG, sd, am) => {
             a: Math.atan2(ny, nx) + (r() - 0.5) * 0.25
           },
           i = at(o.x | 0, o.y | 0);
-        if (i >= 0 && t[i] === 3 && !S.f[i] && sFree(o.x, o.y, 0.9)) put(o);
+        if (i >= 0 && t[i] === WATER && !S.f[i] && sFree(o.x, o.y, 0.9)) put(o);
       }
     }
   }
@@ -507,7 +507,8 @@ SCF.seafort = (RG, sd, am) => {
   {
     const lo = [];
     for (let i = 0; i < W * H; i++) {
-      if (t[i] >= 3 || S.f[i] || S.l[i] || C.role[i] || S.c[i] & 48 || e[i] < 2 || S.b[i] === 6) continue;
+      if (t[i] >= WATER || S.f[i] || S.l[i] || C.role[i] || S.c[i] & C_PATH || e[i] < 2 || S.b[i] === B_DESERT)
+        continue;
       const x = i % W,
         y = (i / W) | 0,
         R = e[i] > 3 && vn(x * 0.23, y * 0.23, sd + 724) > 0.55 ? 2 : 1;
@@ -515,7 +516,7 @@ SCF.seafort = (RG, sd, am) => {
       for (let dy = -R; dy <= R && !w; dy++)
         for (let dx = -R; dx <= R; dx++) {
           const j = at(x + dx, y + dy);
-          if (j >= 0 && t[j] === 3 && !S.f[j]) {
+          if (j >= 0 && t[j] === WATER && !S.f[j]) {
             w = 1;
             break;
           }
@@ -525,18 +526,18 @@ SCF.seafort = (RG, sd, am) => {
     for (const i of lo) {
       const hi = e[i] > 3;
       e[i] = 1;
-      t[i] = 2;
-      S.r[i] = hash(i, 3, sd + 725) < (hi ? 0.45 : 0.2) ? 1 : 0;
+      t[i] = STONE;
+      S.r[i] = hash(i, 3, sd + 725) < (hi ? 0.45 : 0.2) ? R_ROCKS : 0;
       K.push(i);
     }
   }
   // the sea shelves up to every shore, so it never meets low ground at a drop
   {
     const M = new Uint8Array(W * H);
-    for (let i = 0; i < W * H; i++) if (t[i] !== 3 || S.f[i]) M[i] = 1;
+    for (let i = 0; i < W * H; i++) if (t[i] !== WATER || S.f[i]) M[i] = 1;
     const d = distTo(M, 9);
     for (let i = 0; i < W * H; i++)
-      if (t[i] === 3 && !S.f[i] && !S.l[i] && inReg(i % W, (i / W) | 0))
+      if (t[i] === WATER && !S.f[i] && !S.l[i] && inReg(i % W, (i / W) | 0))
         e[i] = Math.max(e[i], d[i] < 2.1 ? -1 : d[i] < 4.5 ? -2 : -3);
   }
   // ---- rocks breaking the water: off the points of the isle, and a reef or two on the way in from the shore
@@ -556,14 +557,14 @@ SCF.seafort = (RG, sd, am) => {
           Y = Math.sin(a);
         let x = L.cx,
           y = L.cy;
-        for (let j = 0; j < 70 && at(x | 0, y | 0) >= 0 && t[at(x | 0, y | 0)] !== 3; j++) {
+        for (let j = 0; j < 70 && at(x | 0, y | 0) >= 0 && t[at(x | 0, y | 0)] !== WATER; j++) {
           x += X * 0.5;
           y += Y * 0.5;
         }
         p = {x: x + X * d, y: y + Y * d};
       }
       const i = at(p.x | 0, p.y | 0);
-      if (i < 0 || t[i] !== 3 || S.f[i] || !sFree(p.x, p.y, 0.6)) continue;
+      if (i < 0 || t[i] !== WATER || S.f[i] || !sFree(p.x, p.y, 0.6)) continue;
       put({...p, t: 'r', s: 0.6 + 0.75 * r()});
     }
   }
@@ -582,7 +583,7 @@ SCF.seafort = (RG, sd, am) => {
     const u = U0 + 3 + r() * (U1 - U0 - 6),
       p = P(u, ml(u) + 0.4 + r() * 0.8),
       i = at(p.x | 0, p.y | 0);
-    if (i >= 0 && !(S.c[i] & 48) && e[i] <= 2 && sFree(p.x, p.y, 1))
+    if (i >= 0 && !(S.c[i] & C_PATH) && e[i] <= 2 && sFree(p.x, p.y, 1))
       put({...p, t: 'A', s: 0.9, a: F.ang + Math.PI + (r() - 0.5) * 0.8});
   }
   for (let k = 0; k < 14 + am * 2; k++) {
@@ -590,7 +591,7 @@ SCF.seafort = (RG, sd, am) => {
       w = ml(u) + 0.5 + (bw(u) - 0.6) * r(),
       p = P(u, w),
       i = at(p.x | 0, p.y | 0);
-    if (i < 0 || t[i] >= 3 || S.c[i] & 48 || S.f[i] || e[i] > 2 || !sFree(p.x, p.y, 1.1)) continue;
+    if (i < 0 || t[i] >= WATER || S.c[i] & C_PATH || S.f[i] || e[i] > 2 || !sFree(p.x, p.y, 1.1)) continue;
     put({...p, t: 't', s: 0.8 + 0.35 * r()});
   }
 };
@@ -693,16 +694,16 @@ SCF.pfort = (RG, sd, am) => {
       for (let i = 0; i < W * H; i++) {
         const x = i % W,
           y = (i / W) | 0;
-        if (hi[i] || S.l[i] || S.f[i] || C.role[i] || t[i] >= 3 || !inReg(x, y)) continue;
+        if (hi[i] || S.l[i] || S.f[i] || C.role[i] || t[i] >= WATER || !inReg(x, y)) continue;
         const n = n2(x, y, 734, 0.09),
           w = n > 0.05 ? 2.2 + 3 * n : 0;
         if (d[i] <= w) {
           e[i] = C.base - st;
-          t[i] = n2(x, y, 735, 0.35) > 0.1 ? 2 : 0;
-          S.r[i] = n2(x, y, 736, 0.3) > 0.45 ? 8 : 0;
-          S.b[i] = 3;
-          S.g[i] |= 1024;
-        } else if (d[i] < w + 2.3 && hash(x, y, sd + 737) < 0.45) S.r[i] = 1;
+          t[i] = n2(x, y, 735, 0.35) > 0.1 ? STONE : GRASS;
+          S.r[i] = n2(x, y, 736, 0.3) > 0.45 ? R_RUBBLE : 0;
+          S.b[i] = B_MOUNTAIN;
+          S.g[i] |= G_BIOME;
+        } else if (d[i] < w + 2.3 && hash(x, y, sd + 737) < 0.45) S.r[i] = R_ROCKS;
       }
     }
     if (C.gate) {
@@ -737,10 +738,10 @@ SCF.pfort = (RG, sd, am) => {
             C.role[i] ||
             C.role[j] ||
             S.f[i] ||
-            S.c[i] & 48 ||
+            S.c[i] & C_PATH ||
             Math.min(e[i], e[j]) < C.base - 2 ||
             Math.abs(e[i] - e[j]) >= CLF ||
-            t[i] >= 3
+            t[i] >= WATER
           )
             break;
           l.push([i, j]);
@@ -753,7 +754,7 @@ SCF.pfort = (RG, sd, am) => {
           if (k >= g && k < g + 2) {
             for (const q of [i, j])
               if (rw() < 0.85) {
-                S.r[q] = 8;
+                S.r[q] = R_RUBBLE;
                 K.push(q);
               }
             return;
@@ -783,7 +784,7 @@ SCF.pfort = (RG, sd, am) => {
             i < 0 ||
             C.role[i] ||
             S.f[i] ||
-            t[i] >= 3 ||
+            t[i] >= WATER ||
             Math.abs(e[i] - C.base) > 1 ||
             ST.some(a => a.x === (X | 0) && a.y === (Y | 0)) ||
             !sFree(X, Y, 0.45)
@@ -825,9 +826,9 @@ SCF.pfort = (RG, sd, am) => {
                 continue;
               }
               e[i] = h;
-              t[i] = 1;
+              t[i] = DIRT;
               S.r[i] = 0;
-              S.c[i] |= 32;
+              S.c[i] |= C_ROAD;
               K.push(i);
             }
           const a = at(x - dx * 6, y - dy * 6),
@@ -837,7 +838,7 @@ SCF.pfort = (RG, sd, am) => {
               route(
                 a,
                 i =>
-                  (S.c[i] & 32 && Math.hypot((i % W) - x, ((i / W) | 0) - y) > 9 && e[i] > C.base - 3) ||
+                  (S.c[i] & C_ROAD && Math.hypot((i % W) - x, ((i / W) | 0) - y) > 9 && e[i] > C.base - 3) ||
                   rimGoal(RG)(i),
                 sd + 738
               ),
@@ -884,11 +885,11 @@ SCF.pfort = (RG, sd, am) => {
       const i = sq(lx, ly);
       if (i < 0 || C.role[i]) return -1;
       e[i] = h;
-      t[i] = ty ?? 1;
+      t[i] = ty ?? DIRT;
       S.r[i] = 0;
       S.f[i] = 0;
       S.b[i] = 0;
-      S.g[i] &= ~1024;
+      S.g[i] &= ~G_BIOME;
       K.push(i);
       return i;
     },
@@ -905,7 +906,7 @@ SCF.pfort = (RG, sd, am) => {
       const [X, Y] = C.loc(x + 0.5, y + 0.5),
         d = C.dist(X, Y),
         n = n2(x, y, 732, 0.2),
-        rub = S.r[i] === 8;
+        rub = S.r[i] === R_RUBBLE;
       let Tw = 4,
         de;
       if (kind === 'switchback') {
@@ -927,23 +928,23 @@ SCF.pfort = (RG, sd, am) => {
       }
       if (de < 0) {
         e[i] = PT;
-        t[i] = rub ? 1 : de > -1.1 ? 2 : n2(x, y, 733, 0.3) > 0.45 ? 1 : 0;
+        t[i] = rub ? DIRT : de > -1.1 ? STONE : n2(x, y, 733, 0.3) > 0.45 ? DIRT : GRASS;
         if (!rub) S.r[i] = 0;
-        S.c[i] &= ~48;
+        S.c[i] &= ~C_PATH;
         K.push(i);
       } else if (de < Tw) {
         e[i] = TT;
-        t[i] = n > -0.1 ? 2 : 0;
-        S.r[i] = n < -0.5 ? 8 : 0;
-        S.b[i] = 3;
-        S.g[i] |= 1024;
+        t[i] = n > -0.1 ? STONE : GRASS;
+        S.r[i] = n < -0.5 ? R_RUBBLE : 0;
+        S.b[i] = B_MOUNTAIN;
+        S.g[i] |= G_BIOME;
         K.push(i);
       } else {
         e[i] = Math.round(b0 + (e[i] - b0) * sm(Tw, Tw + 7, de));
-        if (t[i] === 3 && de < Tw + 4) t[i] = 0;
-        if (de < Tw + 2.3 && n2(x, y, 742, 0.35) > 0.05) S.r[i] = de < Tw + 1.2 ? 8 : 1;
+        if (t[i] === WATER && de < Tw + 4) t[i] = GRASS;
+        if (de < Tw + 2.3 && n2(x, y, 742, 0.35) > 0.05) S.r[i] = de < Tw + 1.2 ? R_RUBBLE : R_ROCKS;
         if (kind === 'split' && Math.abs(Y - rift(X)) < 2.4 && Math.abs(X) < A + 6) {
-          t[i] = 1;
+          t[i] = DIRT;
           K.push(i);
         }
       }
@@ -954,14 +955,14 @@ SCF.pfort = (RG, sd, am) => {
     for (let ly = -B1 - 3; ly >= -B1 - front - 2; ly--)
       for (const lx of [gx, gx + 1]) {
         const i = lay(lx, ly, PT);
-        if (i >= 0) S.c[i] |= 32;
+        if (i >= 0) S.c[i] |= C_ROAD;
       }
     const x0 = ts > 0 ? gx + 1 : gx,
       yr = -B1 - front;
     for (let k = 1; k <= st; k++)
       for (const ly of [yr - 1, yr - 2]) {
         const i = lay(x0 + ts * k, ly, PT - k);
-        if (i >= 0) S.c[i] |= 32;
+        if (i >= 0) S.c[i] |= C_ROAD;
       }
     for (let k = st + 1; k <= st + 7; k++)
       for (let ly = yr - 1; ly >= yr - 7; ly--) {
@@ -969,14 +970,14 @@ SCF.pfort = (RG, sd, am) => {
         if (k > st + 5 && ly < yr - 5) continue;
         const i = lay(lx, ly, TT, 2);
         if (i >= 0) {
-          t[i] = (ly >= yr - 2 && k < st + 6) || (k > st + 3 && k < st + 6) ? 1 : 0;
-          if (t[i] === 1) S.c[i] |= 32;
+          t[i] = (ly >= yr - 2 && k < st + 6) || (k > st + 3 && k < st + 6) ? DIRT : GRASS;
+          if (t[i] === DIRT) S.c[i] |= C_ROAD;
         }
       }
     for (let k = 0; k <= st + 1; k++)
       for (const ly of [yr - 6, yr - 7]) {
         const i = lay(x0 + ts * (st + 4 - k), ly, TT - Math.round(st * Math.min(1, k / st)));
-        if (i >= 0) S.c[i] |= 32;
+        if (i >= 0) S.c[i] |= C_ROAD;
       }
     // the terrace gate: a wall from the rock out to the edge, doors where the road goes through, a tower beside it
     {
@@ -996,9 +997,9 @@ SCF.pfort = (RG, sd, am) => {
         i = at(tx | 0, ty | 0);
       if (i >= 0) {
         sDisk(tx, ty, 3.6, (j, x, y, d) => {
-          if (C.role[j] || S.c[j] & 32 || e[j] >= PT - 1) return;
+          if (C.role[j] || S.c[j] & C_ROAD || e[j] >= PT - 1) return;
           e[j] = TT;
-          t[j] = d < 2.6 ? 2 : 0;
+          t[j] = d < 2.6 ? STONE : GRASS;
           S.r[j] = 0;
           K.push(j);
         });
@@ -1017,15 +1018,15 @@ SCF.pfort = (RG, sd, am) => {
           if (i < 0 || C.role[i]) continue;
           if (e[i] < PT - 1) {
             e[i] = PT;
-            t[i] = 1;
-            S.f[i] = 1;
+            t[i] = DIRT;
+            S.f[i] = F_WOOD;
             S.r[i] = 0;
             S.b[i] = 0;
             K.push(i);
             on.push([lx, ly]);
           } else if (v) {
-            S.c[i] |= 32;
-            t[i] = 1;
+            S.c[i] |= C_ROAD;
+            t[i] = DIRT;
             S.r[i] = 0;
           }
         }
@@ -1033,7 +1034,7 @@ SCF.pfort = (RG, sd, am) => {
         for (const s of [-1, 1]) {
           const i = sq(lx, ly),
             j = sq(lx + s, ly);
-          if (i < 0 || j < 0 || S.f[j] === 1 || (!v && hash(lx * s, ly, sd + 743) < 0.3)) continue;
+          if (i < 0 || j < 0 || S.f[j] === F_WOOD || (!v && hash(lx * s, ly, sd + 743) < 0.3)) continue;
           (Math.abs(i - j) === 1 ? genVW : genHW)(Math.max(i % W, j % W), Math.max((i / W) | 0, (j / W) | 0), 2);
         }
     };
@@ -1092,14 +1093,14 @@ SCF.pfort = (RG, sd, am) => {
             if (p < 0 || S.l[p]) continue;
             const h = Math.round(PT - (2 * st * q) / n);
             if (e[p] > h && q < 3 && e[p] === PT) {
-              S.c[p] |= 32;
+              S.c[p] |= C_ROAD;
               continue;
             }
             e[p] = h;
-            t[p] = 1;
+            t[p] = DIRT;
             S.r[p] = 0;
             S.f[p] = 0;
-            S.c[p] |= 32;
+            S.c[p] |= C_ROAD;
             K.push(p);
             foot = p;
           }
@@ -1107,7 +1108,7 @@ SCF.pfort = (RG, sd, am) => {
         const g0 = sq(gx, Math.round(rift(gx)) - 4);
         if (g0 >= 0)
           markRoute(
-            route(i, q => q === g0 || (S.c[q] & 32 && S.f[q] === 1), sd + 745),
+            route(i, q => q === g0 || (S.c[q] & C_ROAD && S.f[q] === F_WOOD), sd + 745),
             32
           );
       }
@@ -1125,7 +1126,7 @@ SCF.pfort = (RG, sd, am) => {
       for (let b = -1; b < 4 && ok; b++)
         for (let a = -1; a < 5; a++) {
           const i = sq(X + a, Y + b);
-          if (i < 0 || e[i] !== PT || S.f[i] || S.c[i] & 48 || S.hw[i] || S.vw[((i / W) | 0) * (W + 1) + (i % W)]) {
+          if (i < 0 || e[i] !== PT || S.f[i] || S.c[i] & C_PATH || S.hw[i] || S.vw[((i / W) | 0) * (W + 1) + (i % W)]) {
             ok = 0;
             break;
           }
@@ -1149,7 +1150,7 @@ SCF.pfort = (RG, sd, am) => {
       for (let q = 0; q < 14; q++) {
         const [x, y] = C.at(wx + (r() - 0.5) * wardW * 1.5, wardY - 1 - r() * (wardL - 3)),
           i = at(x | 0, y | 0);
-        if (i < 0 || e[i] !== PT || S.f[i] || S.c[i] & 48 || !sFree(x, y, ty === 'C' ? 1 : 0.6)) continue;
+        if (i < 0 || e[i] !== PT || S.f[i] || S.c[i] & C_PATH || !sFree(x, y, ty === 'C' ? 1 : 0.6)) continue;
         put({x, y, t: ty, s: 0.85, a: r() * 6.283});
         break;
       }

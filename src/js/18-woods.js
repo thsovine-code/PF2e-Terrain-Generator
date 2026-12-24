@@ -45,7 +45,7 @@ function carveRiver(rv) {
     cap = [L, L + 1, L + 3, L + 6];
   for (let i = 0; i < W * H; i++) {
     const d = dist[i];
-    if (d > 3 || S.l[i] || S.t[i] >= 4 || !inReg(i % W, (i / W) | 0)) continue;
+    if (d > 3 || S.l[i] || S.t[i] >= ROCK || !inReg(i % W, (i / W) | 0)) continue;
     if (e[i] > cap[d]) e[i] = cap[d];
     else if (d === 0) e[i] = Math.min(e[i], L);
   }
@@ -112,7 +112,7 @@ function gen(ty, sc, am, sd, quiet) {
       const n = fbm(x / sc, y / sc, sd);
       if (ty === 'hills') {
         S.e[i] = cl(Math.round((n - 0.35) * am * 2.5 * HK), 0, Math.round(am * HK));
-        S.g[i] = (S.g[i] & ~71) | 1;
+        S.g[i] = (S.g[i] & ~(G_LAND | G_RAVINE)) | G_HILLS;
       } else if (ty === 'ledge') {
         const w = fbm(
             x / sc + 1.7 * fbm(x / (sc * 2), y / (sc * 2), sd + 41),
@@ -121,78 +121,79 @@ function gen(ty, sc, am, sd, quiet) {
           ),
           K = Math.max(2, Math.min(4, 1 + Math.round(am / 2)));
         S.e[i] = ev2(Math.floor(cl((w - 0.28) / 0.46, 0, 0.999) * K) * 4);
-        S.g[i] = (S.g[i] & ~71) | 2;
+        S.g[i] = (S.g[i] & ~(G_LAND | G_RAVINE)) | G_LEDGES;
       } else if (ty === 'plat') {
         const T = Math.min(6, am),
           h = cl(((n - 0.3) / 0.45) * (T + 1), 0, T),
           m = cl((fbm(x / (sc * 1.6), y / (sc * 1.6), sd + 99) - 1 + +$('#gr').value) * 8, 0, 1);
         S.e[i] = ev2(Math.round(Math.floor(h) * 2 * (1 - m) + h * 2 * m));
-        S.g[i] = (S.g[i] & ~71) | 2;
+        S.g[i] = (S.g[i] & ~(G_LAND | G_RAVINE)) | G_LEDGES;
       } else if (ty === 'rav') {
         const d = Math.abs(y - (rc + (fbm(x / sc, 3, sd) - 0.5) * rh * 0.9)),
           w = am * 0.5 + 1;
         if (d < w) {
           S.e[i] = d < w * 0.45 ? -4 : -2;
-          S.t[i] = 2;
-          S.g[i] = (S.g[i] & ~71) | 4;
+          S.t[i] = STONE;
+          S.g[i] = (S.g[i] & ~(G_LAND | G_RAVINE)) | G_RAVINE;
         }
       } else if (ty === 'rivr') {
-        if (rv[i] && S.t[i] < 4 && S.e[i] <= wmax()) {
-          S.t[i] = 3;
-          S.g[i] |= 16;
+        if (rv[i] && S.t[i] < ROCK && S.e[i] <= wmax()) {
+          S.t[i] = WATER;
+          S.g[i] |= G_RIVER;
         }
       } else if (ty === 'lake') {
-        if (n < Math.max(0.06, 0.16 + 0.04 * am + (WK - 1) * 0.1) && S.t[i] < 4 && S.e[i] <= wmax()) {
-          S.t[i] = 3;
-          S.g[i] |= 32;
+        if (n < Math.max(0.06, 0.16 + 0.04 * am + (WK - 1) * 0.1) && S.t[i] < ROCK && S.e[i] <= wmax()) {
+          S.t[i] = WATER;
+          S.g[i] |= G_LAKE;
         }
       } else if (ty === 'mount') {
         const r1 = 1 - Math.abs(2 * n - 1),
           mk = cl((fbm(x / (sc * 2), y / (sc * 2), sd + 3) - 0.4) / 0.2, 0, 1),
           hg = Math.pow(r1, 4) * mk;
         S.e[i] = cl(Math.round(hg * am * 3.4 * HK), 0, 24);
-        S.g[i] = (S.g[i] & ~71) | 64;
+        S.g[i] = (S.g[i] & ~(G_LAND | G_RAVINE)) | G_MOUNT;
       } else if (ty === 'flat') {
         S.e[i] = 0;
-        S.g[i] &= ~71;
+        S.g[i] &= ~(G_LAND | G_RAVINE);
       } else if (ty === 'mterr') {
-        if (S.t[i] < 3) S.t[i] = S.e[i] >= 14 * Math.max(0.3, HK) ? 2 : S.e[i] >= 7 * Math.max(0.3, HK) ? 1 : 0;
+        if (S.t[i] < WATER)
+          S.t[i] = S.e[i] >= 14 * Math.max(0.3, HK) ? STONE : S.e[i] >= 7 * Math.max(0.3, HK) ? DIRT : GRASS;
       }
       // boggy ground gathers where water would: by water, in hollows and across open flats; the wettest of it turns to mud
       else if (ty === 'mud') {
-        if (S.t[i] === 0) {
+        if (S.t[i] === GRASS) {
           const w =
             WM[i] * (1.6 * vn((x / sc) * 0.9, (y / sc) * 0.9, sd + 21) - 0.1) +
             (vn(x * 0.45, y * 0.45, sd + 22) - 0.5) * 0.2;
           if (w > 0.55 - 0.08 * (DK - 1)) {
-            S.t[i] = 1;
-            if (w > 0.95 - 0.1 * (DK - 1) && !S.r[i]) setRough(i, 3);
+            S.t[i] = DIRT;
+            if (w > 0.95 - 0.1 * (DK - 1) && !S.r[i]) setRough(i, R_MUD);
           }
         }
       } else if (ty === 'cave') {
         const w = cv2[(y - RG[1]) * rw2 + (x - RG[0])];
-        S.t[i] = w ? 4 : hash(x, y, sd + 3) > 0.72 ? 1 : 2;
+        S.t[i] = w ? ROCK : hash(x, y, sd + 3) > 0.72 ? DIRT : STONE;
         S.e[i] = 0;
         S.r[i] = 0;
-        S.g[i] = (S.g[i] & ~71) | 128;
+        S.g[i] = (S.g[i] & ~(G_LAND | G_RAVINE)) | G_CAVE;
       } else if (ty === 'chasm') {
         if (n < 0.2 + 0.03 * am) {
-          S.t[i] = 5;
+          S.t[i] = CHASM;
           S.e[i] = -6;
-          S.g[i] = (S.g[i] & ~71) | 256;
+          S.g[i] = (S.g[i] & ~(G_LAND | G_RAVINE)) | G_CHASM;
         }
       } else if (
         ty === 'scat' &&
         vn((x / sc) * 2, (y / sc) * 2, sd + 5) > 1 - 0.07 * am * DK &&
-        S.t[i] < 4 &&
+        S.t[i] < ROCK &&
         !S.r[i] &&
         hash(x, y, sd) > 0.3
       ) {
-        S.r[i] = 1;
-        S.g[i] |= 8;
+        S.r[i] = R_ROCKS;
+        S.g[i] |= G_SCAT;
       }
     }
-  for (let i = 0; i < W * H; i++) if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;
+  for (let i = 0; i < W * H; i++) if (S.t[i] === WATER && S.e[i] > wmax()) S.t[i] = GRASS;
   if (ty === 'mount') mountRamps(sd);
   if (ty === 'ledge' || ty === 'plat') despeckle(2);
   if (ty === 'prp') groves(RG, sd, am, sc);
@@ -446,7 +447,7 @@ function house(x0, y0, x1, y1, o) {
       if (!run.length) return;
       const k = Math.floor(r() * run.length);
       run.forEach((E, j) => {
-        putE(E, j === k ? 4 | im | hinge(vt ? 3 : 0) : im);
+        putE(E, j === k ? W_DOOR | im | hinge(vt ? 3 : 0) : im);
         inner.push(E);
       });
       run = [];
@@ -508,7 +509,7 @@ function house(x0, y0, x1, y1, o) {
         const X = x + DX[s],
           Y = y + DY[s];
         if (M(X, Y) && seen.get(X + ',' + Y) !== 0) {
-          putE(edge(x, y, s), 4 | im | hinge(s));
+          putE(edge(x, y, s), W_DOOR | im | hinge(s));
           done = true;
         }
       }
@@ -544,7 +545,7 @@ function house(x0, y0, x1, y1, o) {
         }
       }
       if (best) {
-        putE(best[3], 4 | mat | hinge(sd_));
+        putE(best[3], W_DOOR | mat | hinge(sd_));
         best.door = 1;
       }
       return best;
@@ -563,7 +564,7 @@ function house(x0, y0, x1, y1, o) {
         py = DX[s],
         nb = [key(edge(x + px, y + py, s)), key(edge(x - px, y - py, s))];
       if (nb.some(k => dr.has(k) || isW.has(k)) || r() >= o.win) continue;
-      putE(E, mat | 32);
+      putE(E, mat | W_WINDOW);
       isW.add(key(E));
     }
   }
@@ -572,7 +573,7 @@ function house(x0, y0, x1, y1, o) {
     for (const E of [...ext.map(c => c[3]), ...inner]) {
       const v = getE(E);
       if (!v || v & 4 || r() >= o.brk) continue;
-      putE(E, r() < 0.4 ? 0 : (v & 3) | 64);
+      putE(E, r() < 0.4 ? 0 : (v & W_MAT) | W_BROKEN);
     }
   const rooms = reach(true).comps,
     out = fd ? [fd[0] + DX[fd[2]], fd[1] + DY[fd[2]], fd[2]] : null;
@@ -587,7 +588,7 @@ function footpath(sx, sy, RG, sd) {
     from = new Int32Array(N).fill(-1),
     done = new Uint8Array(N),
     s0 = sy * W + sx;
-  if (S.f[s0] || S.c[s0] & 32) return;
+  if (S.f[s0] || S.c[s0] & C_ROAD) return;
   D_[s0] = 0;
   const open = [s0];
   let goal = -1;
@@ -599,7 +600,7 @@ function footpath(sx, sy, RG, sd) {
     open.pop();
     if (done[i]) continue;
     done[i] = 1;
-    if (S.c[i] & 32) {
+    if (S.c[i] & C_ROAD) {
       goal = i;
       break;
     }
@@ -612,7 +613,7 @@ function footpath(sx, sy, RG, sd) {
           Y = y + dy;
         if (X < RG[0] || Y < RG[1] || X > RG[2] || Y > RG[3]) continue;
         const j = Y * W + X;
-        if (done[j] || S.f[j] || S.t[j] >= 3 || S.l[j]) continue;
+        if (done[j] || S.f[j] || S.t[j] >= WATER || S.l[j]) continue;
         if (dx && dy && (S.f[y * W + X] || S.f[Y * W + x])) continue;
         const c = (dx && dy ? 1.41 : 1) * (1 + 0.9 * vn(X * 0.6, Y * 0.6, sd)),
           nd = D_[i] + c;
@@ -624,5 +625,5 @@ function footpath(sx, sy, RG, sd) {
       }
   }
   if (goal < 0 || D_[goal] > 24) return;
-  for (let i = from[goal]; i >= 0; i = from[i]) S.c[i] |= 16;
+  for (let i = from[goal]; i >= 0; i = from[i]) S.c[i] |= C_TRAIL;
 }

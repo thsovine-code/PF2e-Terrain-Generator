@@ -12,7 +12,7 @@ function bKit(RG, sd, sc) {
   Z.ground = (amp, s) =>
     Z.each((i, u, v, x, y) => {
       e[i] = Math.round(fbm(x / (s || 16), y / (s || 16), sd + 3) * amp * Math.min(1.5, hK()));
-      t[i] = 0;
+      t[i] = GRASS;
       S.r[i] = 0;
     });
   Z.mask = f => {
@@ -37,9 +37,9 @@ function bKit(RG, sd, sc) {
     for (const i of c) {
       e[i] = cl(Math.round(h), -8, 24);
       S.f[i] = f || 0;
-      t[i] = g != null ? g : f === 1 ? 1 : f ? 2 : t[i] < 3 ? t[i] : 0;
+      t[i] = g != null ? g : f === 1 ? DIRT : f ? STONE : t[i] < WATER ? t[i] : GRASS;
       S.r[i] = 0;
-      S.c[i] &= ~51;
+      S.c[i] &= ~(C_PATH | C_LITTER);
       K.push(i);
     }
     PR = PR.filter(p => !p.g || p.bid || !c.includes((p.y | 0) * W + (p.x | 0)));
@@ -54,7 +54,7 @@ function bKit(RG, sd, sc) {
       0,
       61,
       (i, d) => {
-        if (t[i] >= 3 || S.f[i]) return;
+        if (t[i] >= WATER || S.f[i]) return;
         const q = d * (R + (o || 3));
         e[i] = Math.round(h + (e[i] - h) * sm(R, R + (o || 3), q));
       },
@@ -129,7 +129,7 @@ function bKit(RG, sd, sc) {
           gone.push([x, y, dx, dy, u, w]);
           continue;
         }
-        sEdge(x, y, dx, dy, o.low && o.low(u, w) ? (v & 3) | 64 : v);
+        sEdge(x, y, dx, dy, o.low && o.low(u, w) ? (v & W_MAT) | W_BROKEN : v);
       }
     }
     return gone;
@@ -137,14 +137,14 @@ function bKit(RG, sd, sc) {
   // a stair on the square (u,v) climbing toward (du,dv)
   Z.stair = (u, v, du, dv) => {
     const i = Z.iu(u, v);
-    if (i < 0 || t[i] > 2 || S.f[i] === 1) return null;
+    if (i < 0 || t[i] > STONE || S.f[i] === F_WOOD) return null;
     const [dx, dy] = Z.dir(du, dv),
       st = {x: i % W, y: (i / W) | 0, d: sdir(dx, dy)};
     if (ST.some(q => q.x === st.x && q.y === st.y)) return null;
     ST.push(st);
     GEN.st.push(st);
     S.r[i] = 0;
-    S.c[i] &= ~48;
+    S.c[i] &= ~C_PATH;
     K.push(i);
     return st;
   };
@@ -169,7 +169,7 @@ function bKit(RG, sd, sc) {
         if (!c4(X, Y) || own.has(j) || j === sk) continue;
         const old =
           dy < 0 ? S.hw[i] : dy > 0 ? S.hw[i + W] : dx < 0 ? S.vw[y * (W + 1) + x] : S.vw[y * (W + 1) + x + 1];
-        if (!old) sEdge(x, y, dx, dy, o.rail || 130);
+        if (!old) sEdge(x, y, dx, dy, o.rail || W_FENCE | M_WOOD);
       }
     return {c, st};
   };
@@ -188,7 +188,7 @@ function bKit(RG, sd, sc) {
         d = Math.abs(F.d[i]) + 0.35 * Z.n(x, y, 0.45, 64),
         a = wf(s);
       if (d < a) {
-        t[i] = 3;
+        t[i] = WATER;
         e[i] = h;
         S.r[i] = 0;
       } else if (!(o.bank && o.bank(s, F.d[i] < 0 ? -1 : 1)))
@@ -204,16 +204,16 @@ function bKit(RG, sd, sc) {
       c = Z.road(pts, w, '', {bank: 1, h0, h1, g: g || 1, over: 1});
     for (const i of c)
       if (e[i] - was[i] >= 2) {
-        S.f[i] = 1;
-        t[i] = 1;
+        S.f[i] = F_WOOD;
+        t[i] = DIRT;
         S.r[i] = 0;
       }
     for (const i of c)
-      if (S.f[i] === 1)
+      if (S.f[i] === F_WOOD)
         for (const [dx, dy] of D) {
           const X = (i % W) + dx,
             Y = ((i / W) | 0) + dy;
-          if (c4(X, Y) && e[i] - e[Y * W + X] >= CLF) sEdge(i % W, (i / W) | 0, dx, dy, 130);
+          if (c4(X, Y) && e[i] - e[Y * W + X] >= CLF) sEdge(i % W, (i / W) | 0, dx, dy, W_FENCE | M_WOOD);
         }
     return c;
   };
@@ -234,8 +234,8 @@ function bKit(RG, sd, sc) {
     Z.raise(c, H, 2);
     for (const i of c)
       if (o.worn !== 0 && vn((i % W) * 0.4, ((i / W) | 0) * 0.4, sd + q) > 0.72) {
-        S.f[i] = vn((i % W) * 0.8, ((i / W) | 0) * 0.8, sd + q) > 0.5 ? 3 : 0;
-        t[i] = S.f[i] ? 2 : 0;
+        S.f[i] = vn((i % W) * 0.8, ((i / W) | 0) * 0.8, sd + q) > 0.5 ? F_FLAGS : 0;
+        t[i] = S.f[i] ? STONE : GRASS;
       }
     for (const [du, dv, at, op] of o.doors || []) {
       const uu = du ? (du > 0 ? a + w - 0.5 : a + 0.5) : a + at + 0.5,
@@ -272,7 +272,13 @@ function bKit(RG, sd, sc) {
           down.push([x, y, dx, dy]);
           continue;
         }
-        sEdge(x, y, dx, dy, n > z ? mat | 64 : hash(x + dx * 7, y + dy * 7, sd + q) < 0.09 ? mat | 32 : mat);
+        sEdge(
+          x,
+          y,
+          dx,
+          dy,
+          n > z ? mat | W_BROKEN : hash(x + dx * 7, y + dy * 7, sd + q) < 0.09 ? mat | W_WINDOW : mat
+        );
       }
     for (const [x, y, dx, dy] of down) {
       for (const [p, s] of [
@@ -284,11 +290,12 @@ function bKit(RG, sd, sc) {
           Y = y + dy * p;
         if (!c4(X, Y)) continue;
         const j = Y * W + X;
-        if (hash(X, Y, sd + q + 3) < s && t[j] < 3 && !(S.c[j] & 48) && Math.abs(e[j] - H) < CLF) S.r[j] = 8;
+        if (hash(X, Y, sd + q + 3) < s && t[j] < WATER && !(S.c[j] & C_PATH) && Math.abs(e[j] - H) < CLF)
+          S.r[j] = R_RUBBLE;
       }
       if (r() < 0.3 && sFree(x + 0.5 + dx * 1.2, y + 0.5 + dy * 1.2, 0.4)) {
         const i = (y + dy) * W + x + dx;
-        if (c4(x + dx, y + dy) && t[i] < 3 && !(S.c[i] & 48))
+        if (c4(x + dx, y + dy) && t[i] < WATER && !(S.c[i] & C_PATH))
           sPut(r, {x: x + 0.5 + dx * 1.2, y: y + 0.5 + dy * 1.2, t: 'r', s: 0.55 + 0.5 * r()});
       }
     }
@@ -319,7 +326,7 @@ function bKit(RG, sd, sc) {
           Y = y + dy;
         if (!c4(X, Y)) continue;
         const j = Y * W + X;
-        if (m[j] || S.f[j] || t[j] >= 3 || S.c[i] & 48 || S.c[j] & 48 || taken[j]) continue;
+        if (m[j] || S.f[j] || t[j] >= WATER || S.c[i] & C_PATH || S.c[j] & C_PATH || taken[j]) continue;
         const px = x + 0.5 + dx * 0.5,
           py = y + 0.5 + dy * 0.5,
           [u, v] = Z.loc(px, py);
@@ -337,7 +344,14 @@ function bKit(RG, sd, sc) {
         } else {
           const o =
             dy < 0 ? S.hw[i] : dy > 0 ? S.hw[i + W] : dx < 0 ? S.vw[y * (W + 1) + x] : S.vw[y * (W + 1) + x + 1];
-          if (!o && (ty !== 'stone' || r() > 0.07)) sEdge(x, y, dx, dy, ty === 'stone' ? (r() < 0.12 ? 67 : 131) : 130);
+          if (!o && (ty !== 'stone' || r() > 0.07))
+            sEdge(
+              x,
+              y,
+              dx,
+              dy,
+              ty === 'stone' ? (r() < 0.12 ? W_BROKEN | M_STONE : W_FENCE | M_STONE) : W_FENCE | M_WOOD
+            );
         }
       }
     }
@@ -350,8 +364,8 @@ function bKit(RG, sd, sc) {
       if (
         S.f[i] ||
         S.l[i] ||
-        t[i] >= 3 ||
-        S.c[i] & 48 ||
+        t[i] >= WATER ||
+        S.c[i] & C_PATH ||
         taken[i] ||
         BL.some(b => i % W >= b.x0 - 1 && i % W <= b.x1 + 1 && ((i / W) | 0) >= b.y0 - 1 && ((i / W) | 0) <= b.y1 + 1)
       ) {
@@ -373,14 +387,14 @@ function bKit(RG, sd, sc) {
       K.push(i);
       S.r[i] = 0;
       if (ty === 'crop') {
-        t[i] = 0;
-        S.r[i] = 11;
-      } else if (ty === 'plough') t[i] = 1;
+        t[i] = GRASS;
+        S.r[i] = R_CROP;
+      } else if (ty === 'plough') t[i] = DIRT;
       else if (ty === 'grass') {
-        t[i] = 0;
-        if (vn(x * 0.3, y * 0.3, sd + 622) > 0.3) S.r[i] = 2;
+        t[i] = GRASS;
+        if (vn(x * 0.3, y * 0.3, sd + 622) > 0.3) S.r[i] = R_GRASS;
       } else if (ty === 'orchard') {
-        t[i] = 0;
+        t[i] = GRASS;
         if (
           ((a % 3) + 3) % 3 === 1 &&
           ((b % 3) + 3) % 3 === 1 &&
@@ -392,7 +406,7 @@ function bKit(RG, sd, sc) {
         )
           sPut(r, {x: x + 0.5 + (r() - 0.5) * 0.3, y: y + 0.5 + (r() - 0.5) * 0.3, t: 't', s: 0.66 + 0.14 * r()});
       } else if (ty === 'garden') {
-        t[i] = 1;
+        t[i] = DIRT;
         if (b & 1 && r() < 0.75) sPut(r, {x: x + 0.5, y: y + 0.5, t: 'h', s: 0.7 + 0.25 * r()});
       } else if (ty === 'pasture' && r() < 0.012) sPut(r, {x: x + 0.5, y: y + 0.5, t: 'Y', s: 0.75 + 0.2 * r()});
     }
@@ -403,30 +417,30 @@ function bKit(RG, sd, sc) {
   Z.pave = (m, p) => {
     const d = distTo(Z.inv(m), 6);
     for (let i = 0; i < N; i++) {
-      if (!m[i] || S.f[i] || t[i] >= 3 || S.l[i]) continue;
+      if (!m[i] || S.f[i] || t[i] >= WATER || S.l[i]) continue;
       const x = i % W,
         y = (i / W) | 0,
         n = vn(x * 0.32, y * 0.32, sd + 631) * 0.75 + hash(x, y, sd + 632) * 0.25;
       if (n < p * Math.min(1, 0.55 + d[i] * 0.2)) {
-        S.f[i] = 3;
-        t[i] = 2;
+        S.f[i] = F_FLAGS;
+        t[i] = STONE;
         S.r[i] = 0;
         K.push(i);
-      } else if (n < p + 0.15) t[i] = 1;
+      } else if (n < p + 0.15) t[i] = DIRT;
     }
   };
   // what has grown over a ruin since: brambles, saplings and a tree or two where m(u,v) is above 0 and nothing stands
   Z.over = (r, fn, n) => {
     Z.each((i, u, v, x, y) => {
       if (
-        t[i] < 2 &&
+        t[i] < STONE &&
         !S.f[i] &&
         !S.r[i] &&
-        !(S.c[i] & 48) &&
+        !(S.c[i] & C_PATH) &&
         fn(u, v) > 0 &&
         vn(x * 0.35, y * 0.35, sd + 633) * dK() > 0.68
       )
-        S.r[i] = 5;
+        S.r[i] = R_THORN;
     });
     for (let j = 0, k = 0; j < n * 12 && k < n; j++) {
       const u = (r() * 2 - 1) * Z.U,
@@ -435,9 +449,9 @@ function bKit(RG, sd, sc) {
       if (
         i < 0 ||
         fn(u, v) <= r() * 0.8 ||
-        t[i] > 2 ||
-        (S.f[i] && S.f[i] !== 3) ||
-        S.c[i] & 48 ||
+        t[i] > STONE ||
+        (S.f[i] && S.f[i] !== F_FLAGS) ||
+        S.c[i] & C_PATH ||
         !sFree(...Z.P(u, v), 0.7)
       )
         continue;
@@ -460,9 +474,9 @@ function bKit(RG, sd, sc) {
         const i = Z.iu(a + p * z, b + q * z);
         if (
           i < 0 ||
-          t[i] >= 3 ||
+          t[i] >= WATER ||
           S.f[i] ||
-          S.c[i] & 48 ||
+          S.c[i] & C_PATH ||
           Math.abs(e[i] - e[i0]) > 1 ||
           BL.some(q => i % W >= q.x0 && i % W <= q.x1 && ((i / W) | 0) >= q.y0 && ((i / W) | 0) <= q.y1)
         )
@@ -533,13 +547,13 @@ function bKit(RG, sd, sc) {
     Z.each((i, a, b, x, y) => {
       const p = (a - u) * du + (b - v) * dv,
         s = Math.abs((a - u) * dv + (b - v) * du) - w / 2;
-      if (p < 0 || p > 12 || s > 1 || S.f[i] === 1 || t[i] >= 3 || S.l[i]) return;
+      if (p < 0 || p > 12 || s > 1 || S.f[i] === F_WOOD || t[i] >= WATER || S.l[i]) return;
       const z = Math.round(h - 1 - g * (p - 0.3) - (s > 0 ? 2.2 + vn(x * 0.6, y * 0.6, sd + 634) : 0));
       if (z <= e[i]) return;
       e[i] = z;
       S.f[i] = 0;
-      t[i] = 1;
-      S.r[i] = hash(x, y, sd + 635) < 0.8 ? 8 : 1;
+      t[i] = DIRT;
+      S.r[i] = hash(x, y, sd + 635) < 0.8 ? R_RUBBLE : R_ROCKS;
       K.push(i);
       c.push(i);
     });

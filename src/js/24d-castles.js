@@ -762,7 +762,7 @@ function castleAt(RG, sd, am, op) {
     for (let i = 0; i < W * H; i++)
       if (lift[i]) {
         e[i] = cl(Math.min(e[i], wmax() + 3) + drop, -8, 24);
-        if (t[i] === 3) t[i] = 0;
+        if (t[i] === WATER) t[i] = GRASS;
       }
   }
   const yd = base,
@@ -783,39 +783,39 @@ function castleAt(RG, sd, am, op) {
       if (drop && d0 > 2.6 && e[i] < base - 2) continue;
       keepS.add(i);
       S.r[i] = 0;
-      S.c[i] &= ~48;
+      S.c[i] &= ~C_PATH;
       S.f[i] = 0;
       if (op.sea && d0 < m0) {
         S.b[i] = 0;
-        S.g[i] &= ~1024;
+        S.g[i] &= ~G_BIOME;
       }
       if (d0 < 0) {
         e[i] = yd;
-        t[i] = vn(x * 0.3, y * 0.3, sd + 635) > 0.62 ? 0 : 1;
+        t[i] = vn(x * 0.3, y * 0.3, sd + 635) > 0.62 ? GRASS : DIRT;
       } else if (d < m0) {
         e[i] = base;
-        t[i] = op.sea && vn(x * 0.4, y * 0.4, sd + 636) > 0.5 ? 2 : 0;
+        t[i] = op.sea && vn(x * 0.4, y * 0.4, sd + 636) > 0.5 ? STONE : GRASS;
       } else if (op.sea) {
-        if (t[i] === 3) moat[i] = 1;
+        if (t[i] === WATER) moat[i] = 1;
         else if (op.neck && d < m1) {
           moat[i] = 1;
           e[i] = base - Math.min(4, base);
-          t[i] = 1;
-          S.r[i] = 1;
+          t[i] = DIRT;
+          S.r[i] = R_ROCKS;
         }
       } else if (d < m1 && !op.noMoat) {
         moat[i] = 1;
         if (wet && !drop) {
           e[i] = base - 1;
-          t[i] = 3;
+          t[i] = WATER;
         } else {
           e[i] = base - 2;
-          t[i] = 1;
-          if (vn(x * 0.5, y * 0.5, sd + 634) > 0.5) S.r[i] = 1;
+          t[i] = DIRT;
+          if (vn(x * 0.5, y * 0.5, sd + 634) > 0.5) S.r[i] = R_ROCKS;
         }
       } else if (!op.pf) {
         e[i] = Math.round(base + (e[i] - base) * sm(kz, kz + 3, d));
-        if (t[i] >= 3) t[i] = 0;
+        if (t[i] >= WATER) t[i] = GRASS;
       }
     }
   for (const i of keepS) GEN.keep.push(i);
@@ -830,7 +830,7 @@ function castleAt(RG, sd, am, op) {
     }
     const fl = (h, f) => {
       e[i] = h;
-      t[i] = 2;
+      t[i] = STONE;
       S.f[i] = f;
       S.r[i] = 0;
       keepS.has(i) || GEN.keep.push(i);
@@ -841,14 +841,14 @@ function castleAt(RG, sd, am, op) {
     else if (q === 5) fl(yd + 1, 2);
     else if (q === 6) {
       e[i] = yd + 2;
-      t[i] = 1;
-      S.r[i] = 8;
+      t[i] = DIRT;
+      S.r[i] = R_RUBBLE;
       S.f[i] = 0;
     } else if (q === 9) {
       const d = mnd(lx + 0.5, ly + 0.5);
       S.f[i] = 0;
       S.r[i] = 0;
-      t[i] = d < mound.rt ? 0 : vn(lx * 0.6, ly * 0.6, sd + 643) > 0.55 ? 1 : 0;
+      t[i] = d < mound.rt ? GRASS : vn(lx * 0.6, ly * 0.6, sd + 643) > 0.55 ? DIRT : GRASS;
       e[i] = d < mound.rt ? yd + mound.h : yd + mound.h / 2;
     }
   });
@@ -869,8 +869,8 @@ function castleAt(RG, sd, am, op) {
     pl.kt = addR(mound.n, mound.x, mound.y, {role: 5, keep: 1, h: yd + mound.h});
     for (const i of pl.kt.cells) {
       e[i] = yd + mound.h;
-      t[i] = 2;
-      S.f[i] = 2;
+      t[i] = STONE;
+      S.f[i] = F_STONE;
     }
     const yt = Math.ceil(mound.y - mound.rt - 0.01);
     for (let k = 1; k < mound.h / 2; k++)
@@ -880,7 +880,7 @@ function castleAt(RG, sd, am, op) {
           role[i] = 9;
           tid[i] = -1;
           e[i] = yd + mound.h - 2 * k;
-          t[i] = 2;
+          t[i] = STONE;
           S.r[i] = 0;
         });
         stair(lx, ly, WS(2));
@@ -892,7 +892,7 @@ function castleAt(RG, sd, am, op) {
           if (role[i] !== 5) {
             role[i] = 9;
             e[i] = yd + mound.h;
-            t[i] = 0;
+            t[i] = GRASS;
           }
         });
     pl.foot = [mound.x - 1, yt - mound.h / 2];
@@ -906,8 +906,8 @@ function castleAt(RG, sd, am, op) {
           if (role[i] === 5 || role[i] === 2 || role[i] === 3) return;
           role[i] = 9;
           e[i] = Math.max(yd, yd + mound.h - 2 * (k + 1));
-          t[i] = 1;
-          S.r[i] = 1;
+          t[i] = DIRT;
+          S.r[i] = R_ROCKS;
           moat[i] = 0;
           S.f[i] = 0;
         });
@@ -918,16 +918,16 @@ function castleAt(RG, sd, am, op) {
   const pave = (lx, ly) => {
     const a = C2(gx, ly),
       b = C2(gx + 1, ly),
-      w = (a >= 0 && (moat[a] || (op.sea && t[a] === 3))) || (b >= 0 && (moat[b] || (op.sea && t[b] === 3)));
+      w = (a >= 0 && (moat[a] || (op.sea && t[a] === WATER))) || (b >= 0 && (moat[b] || (op.sea && t[b] === WATER)));
     map(lx, ly, i => {
       if (op.pf && op.pf(i)) return;
       e[i] = base;
-      t[i] = 1;
+      t[i] = DIRT;
       S.r[i] = 0;
       if (w) {
         role[i] = 7;
-        S.f[i] = 1;
-      } else S.c[i] |= 32;
+        S.f[i] = F_WOOD;
+      } else S.c[i] |= C_ROAD;
     });
   };
   if ((pl.barb || op.barb) && !op.noBarb && !op.pf) {
@@ -944,7 +944,7 @@ function castleAt(RG, sd, am, op) {
           map(lx, ly, i => {
             if (!role[i] && !moat[i]) {
               e[i] = base;
-              if (t[i] >= 3) t[i] = 0;
+              if (t[i] >= WATER) t[i] = GRASS;
               S.r[i] = 0;
             }
           });
@@ -954,8 +954,8 @@ function castleAt(RG, sd, am, op) {
       for (let k = n0; k < TW.length; k++)
         for (const i of TW[k].cells) {
           e[i] = tt;
-          t[i] = 2;
-          S.f[i] = 2;
+          t[i] = STONE;
+          S.f[i] = F_STONE;
           S.r[i] = 0;
           S.c[i] = 0;
         }
@@ -963,8 +963,8 @@ function castleAt(RG, sd, am, op) {
         for (const lx of [gx, gx + 1])
           map(lx, ly, i => {
             e[i] = base;
-            t[i] = 2;
-            S.f[i] = 2;
+            t[i] = STONE;
+            S.f[i] = F_STONE;
             S.r[i] = 0;
             S.c[i] = 0;
           });
@@ -1006,16 +1006,16 @@ function castleAt(RG, sd, am, op) {
         Y = ly + 0.5 - g.a[1],
         a = Math.abs(X * g.ux + Y * g.uy - s),
         o = X * g.nx + Y * g.ny;
-      if (o < 0 || o > m1 + 1 || a >= q || role[i] || S.l[i] || !moat[i] || t[i] !== 3) return;
+      if (o < 0 || o > m1 + 1 || a >= q || role[i] || S.l[i] || !moat[i] || t[i] !== WATER) return;
       moat[i] = 0;
       S.r[i] = 0;
       if (g.diag) {
-        t[i] = 1;
-        S.r[i] = 1;
+        t[i] = DIRT;
+        S.r[i] = R_ROCKS;
         e[i] = base - 1;
       } else {
-        t[i] = 1;
-        S.f[i] = 1;
+        t[i] = DIRT;
+        S.f[i] = F_WOOD;
         e[i] = base;
       }
     });
@@ -1040,19 +1040,19 @@ function castleAt(RG, sd, am, op) {
       )
         return;
       if (moat[i]) {
-        t[i] = 1;
+        t[i] = DIRT;
         e[i] = base - 1;
-        S.r[i] = 8;
+        S.r[i] = R_RUBBLE;
         moat[i] = 0;
       } else if (d < (out_ ? 3.4 : 2.4)) {
-        S.r[i] = 8;
+        S.r[i] = R_RUBBLE;
         if (d < 1) e[i] = Math.max(e[i], yd + 1);
       }
     });
     for (let k = 0; k < 4 + Math.round(hw * 2); k++) {
       const [x, y] = P2(...eAt(g, s + (rb() - 0.5) * (breach.w + 2), -0.6 - rb() * 3.4)),
         i = (y | 0) * W + (x | 0);
-      if (inB(x | 0, y | 0) && !role[i] && t[i] < 3)
+      if (inB(x | 0, y | 0) && !role[i] && t[i] < WATER)
         PR.push({x, y, t: 'r', s: 0.45 + 0.5 * rb(), sd: (rb() * 1e6) | 0, g: 1, o: 1});
     }
   }
@@ -1379,8 +1379,8 @@ function castleAt(RG, sd, am, op) {
       const T = (pl.kt = addR(best[1], best[2], best[3], {role: 5, keep: 1}));
       for (const i of T.cells) {
         e[i] = yd + 1;
-        t[i] = 2;
-        S.f[i] = 2;
+        t[i] = STONE;
+        S.f[i] = F_STONE;
         S.r[i] = 0;
       }
       for (const i of T.cells) {
@@ -1428,8 +1428,8 @@ function castleAt(RG, sd, am, op) {
           const i = Y * W + X;
           if (S.l[i]) continue;
           e[i] = yd + 1;
-          t[i] = 2;
-          S.f[i] = 2;
+          t[i] = STONE;
+          S.f[i] = F_STONE;
           S.r[i] = 0;
         }
       take(x, y, w, h);
@@ -1448,7 +1448,7 @@ function castleAt(RG, sd, am, op) {
         sd: sd + 639,
         out: i => {
           e[i] = yd;
-          t[i] = 1;
+          t[i] = DIRT;
           S.f[i] = 0;
         }
       });
@@ -1487,7 +1487,7 @@ function castleAt(RG, sd, am, op) {
           const j = Y * W + X;
           if (comp[j] >= 0 || (role[j] !== 2 && role[j] !== 3)) continue;
           const w = dx ? S.vw[y * (W + 1) + Math.max(x, X)] : S.hw[Math.max(y, Y) * W + x];
-          if (w && !(w & 4)) continue;
+          if (w && !(w & W_DOOR)) continue;
           comp[j] = cs.length;
           q.push(j);
         }
@@ -1582,7 +1582,7 @@ function castleAt(RG, sd, am, op) {
             !inB(x + dx, y + dy) ||
             fr.has(j) ||
             (role[j] !== 1 && role[j] !== 4) ||
-            S.f[j] === 1 ||
+            S.f[j] === F_WOOD ||
             (S.f[j] && role[j] === 1)
           )
             continue;
@@ -1596,10 +1596,10 @@ function castleAt(RG, sd, am, op) {
       for (let i = g; i >= 0; i = fr.get(i))
         for (const j of [i, i + 1])
           if (role[j] === 1 && !S.f[j] && !ST.some(a => a.y * W + a.x === j)) {
-            t[j] = 2;
-            S.c[j] |= 32;
+            t[j] = STONE;
+            S.c[j] |= C_ROAD;
             busy[j] = Math.max(busy[j], 2);
-            if (S.r[j] !== 8) S.r[j] = 0;
+            if (S.r[j] !== R_RUBBLE) S.r[j] = 0;
           }
     };
   if (kdoor) {
@@ -1655,10 +1655,10 @@ function castleAt(RG, sd, am, op) {
         for (let X = a; X <= c; X++) {
           const i = Y * W + X;
           if (S.l[i]) continue;
-          t[i] = 1;
-          S.f[i] = 1;
+          t[i] = DIRT;
+          S.f[i] = F_WOOD;
           S.r[i] = 0;
-          S.c[i] &= ~32;
+          S.c[i] &= ~C_ROAD;
         }
       const hs = house(a, b, c, d, {
         door: WS(fr),
@@ -1688,7 +1688,7 @@ function castleAt(RG, sd, am, op) {
               [-1, 0, 1].some(b =>
                 [-1, 0, 1].some(a => {
                   const j = i + a + b * W;
-                  return role[j] !== 1 || (S.f[j] && S.f[j] !== 3) || ST.some(q => q.y * W + q.x === j);
+                  return role[j] !== 1 || (S.f[j] && S.f[j] !== F_FLAGS) || ST.some(q => q.y * W + q.x === j);
                 })
               ))
           )
@@ -1736,7 +1736,7 @@ function castleAt(RG, sd, am, op) {
                     i < 0 ||
                     role[i] !== 1 ||
                     S.f[i] ||
-                    (lx >= x && lx < x + w && ly >= y && ly < y + h && (busy[i] || S.c[i] & 32 || S.r[i]))
+                    (lx >= x && lx < x + w && ly >= y && ly < y + h && (busy[i] || S.c[i] & C_ROAD || S.r[i]))
                   ) {
                     ok = 0;
                     break;
@@ -1754,8 +1754,8 @@ function castleAt(RG, sd, am, op) {
       for (let ly = y; ly < y + h; ly++)
         for (let lx = x; lx < x + w; lx++)
           map(lx, ly, i => {
-            t[i] = 1;
-            S.r[i] = crop ? 11 : 0;
+            t[i] = DIRT;
+            S.r[i] = crop ? R_CROP : 0;
             if (!crop && hash(lx, ly, sd + 654) < 0.55)
               prop(r, {x: (i % W) + 0.3 + 0.4 * r(), y: ((i / W) | 0) + 0.3 + 0.4 * r(), t: 'b', s: 0.45 + 0.2 * r()});
           });
@@ -1797,7 +1797,7 @@ function castleAt(RG, sd, am, op) {
           [-d, -d]
         ].every(([a, b]) => {
           const j = C2(lx + a, ly + b);
-          return j >= 0 && role[j] === 1 && !S.f[j] && !(S.c[j] & 32);
+          return j >= 0 && role[j] === 1 && !S.f[j] && !(S.c[j] & C_ROAD);
         })
       )
         d++;
@@ -1818,7 +1818,7 @@ function castleAt(RG, sd, am, op) {
           const j = C2(lx + a, ly + b);
           if (j < 0) continue;
           if (role[j] === 3 || role[j] === 5 || ST.some(q => q.y * W + q.x === j)) return;
-          if ((!a || !b) && (role[j] === 2 || (S.f[j] === 1 && role[j] === 1))) n = 1;
+          if ((!a || !b) && (role[j] === 2 || (S.f[j] === F_WOOD && role[j] === 1))) n = 1;
         }
       if (n) c.push(i);
     });
@@ -1840,7 +1840,7 @@ function castleAt(RG, sd, am, op) {
       const off = D.reduce(
         (v, [a, b]) => {
           const j = i + a + b * W;
-          return role[j] === 2 || S.f[j] === 1 ? [v[0] - a * 0.22, v[1] - b * 0.22] : v;
+          return role[j] === 2 || S.f[j] === F_WOOD ? [v[0] - a * 0.22, v[1] - b * 0.22] : v;
         },
         [0, 0]
       );
@@ -1876,7 +1876,7 @@ function castleAt(RG, sd, am, op) {
             X = j % W,
             Y = (j / W) | 0;
           if (
-            S.r[j] === 11 ||
+            S.r[j] === R_CROP ||
             role[j] !== 1 ||
             S.hw[j] ||
             S.hw[j + W] ||
@@ -1899,7 +1899,7 @@ function castleAt(RG, sd, am, op) {
         if (
           role[j] !== 1 ||
           S.f[j] ||
-          S.c[j] & 32 ||
+          S.c[j] & C_ROAD ||
           busy[j] === 1 ||
           S.r[j] ||
           ST.some(s => Math.abs(s.x + 0.5 - X) < 1.3 && Math.abs(s.y + 0.5 - Y) < 1.3) ||
@@ -2164,7 +2164,7 @@ function ledgeDown(px, py, nx, ny, base, no) {
         Y = Math.round(y);
       if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1 || !inReg(X, Y)) break;
       const i = Y * W + X;
-      if (no(i) || S.l[i] || (t[i] >= 3 && !S.f[i])) break;
+      if (no(i) || S.l[i] || (t[i] >= WATER && !S.f[i])) break;
       if (cs[cs.length - 1] !== i) {
         const j = cs[cs.length - 1];
         if (j !== undefined && i % W !== j % W && ((i / W) | 0) !== ((j / W) | 0)) {
@@ -2197,9 +2197,9 @@ function ledgeDown(px, py, nx, ny, base, no) {
     if (k >= best.over - 1) h = Math.max(-8, Math.max(h - 2, k === best.cs.length - 1 ? e[i] : -8));
     if (S.f[i]) return;
     e[i] = h;
-    t[i] = 1;
+    t[i] = DIRT;
     S.r[i] = 0;
-    S.c[i] |= 16;
+    S.c[i] |= C_TRAIL;
     (GEN.keep = GEN.keep || []).push(i);
   });
   return best.cs[best.cs.length - 1];
@@ -2227,9 +2227,9 @@ function loneTower(cx, cy, n, h, dx, dy, two) {
     for (let x = Math.floor(sx - r); x < sx + r; x++) {
       const i = y * W + x;
       if (Math.hypot(x + 0.5 - sx, y + 0.5 - sy) >= r) continue;
-      if (t[i] !== 3 || C.has(i)) {
+      if (t[i] !== WATER || C.has(i)) {
         e[i] = base;
-        if (t[i] >= 3) t[i] = 2;
+        if (t[i] >= WATER) t[i] = STONE;
         S.r[i] = 0;
       }
       K.push(i);
@@ -2238,8 +2238,8 @@ function loneTower(cx, cy, n, h, dx, dy, two) {
     b2 = null;
   for (const i of c) {
     e[i] = base + h;
-    t[i] = 2;
-    S.f[i] = 2;
+    t[i] = STONE;
+    S.f[i] = F_STONE;
     S.c[i] = 0;
     const x = i % W,
       y = (i / W) | 0;
@@ -2257,8 +2257,8 @@ function loneTower(cx, cy, n, h, dx, dy, two) {
         q * dy +
         0.3 * ((x + 0.5 - sx) * dx + (y + 0.5 - sy) * dy) -
         0.2 * Math.abs((x + 0.5 - sx) * dy - (y + 0.5 - sy) * dx);
-      if (t[j] !== 3 && (!b || s > b[0])) b = [s, x, y, a, q, j];
-      if (two && t[j] !== 3 && !S.f[j] && (!b2 || -s > b2[0])) b2 = [-s, x, y, a, q, j];
+      if (t[j] !== WATER && (!b || s > b[0])) b = [s, x, y, a, q, j];
+      if (two && t[j] !== WATER && !S.f[j] && (!b2 || -s > b2[0])) b2 = [-s, x, y, a, q, j];
     }
   }
   if (b2 && b && Math.hypot(b2[1] - b[1], b2[2] - b[2]) < R) b2 = null;

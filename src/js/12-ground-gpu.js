@@ -239,7 +239,7 @@ function glGround(o, P) {
       cell[i * 4] = t[i];
       cell[i * 4 + 1] = b[i];
       cell[i * 4 + 2] = e[i] + 16;
-      cell[i * 4 + 3] = o.nw[i] | (o.ww[i] << 1) | (o.cf[i] << 2) | (S.c[i] & 32 ? 8 : 0);
+      cell[i * 4 + 3] = o.nw[i] | (o.ww[i] << 1) | (o.cf[i] << 2) | (S.c[i] & C_ROAD ? 8 : 0);
     }
     const G1 = new Float32Array(CW * CH * 4),
       G2 = new Float32Array(CW * CH * 4);
@@ -442,7 +442,7 @@ function groundFields(o) {
     wd = new Float32Array(W * H),
     q = [];
   for (let i = 0; i < W * H; i++) {
-    if (t[i] === 3) wd[i] = 99;
+    if (t[i] === WATER) wd[i] = 99;
     else {
       wd[i] = 0;
       q.push(i);
@@ -470,7 +470,7 @@ function groundFields(o) {
   // lightening eases off toward at most 18% (it was a straight rise to 32%), so terraces several steps up keep their colour
   {
     const hv = [];
-    for (let i = 0; i < W * H; i++) if (t[i] !== 3) hv.push(S.e[i]);
+    for (let i = 0; i < W * H; i++) if (t[i] !== WATER) hv.push(S.e[i]);
     hv.sort((a, b) => a - b);
     o.eMd = hv.length ? hv[hv.length >> 1] : 0;
   }
@@ -602,7 +602,7 @@ function groundTouch(o) {
     x1 = -1,
     y1 = -1;
   for (let i = 0; i < W * H; i++)
-    if (o.e[i] !== e[i] || o.t[i] !== t[i] || o.b[i] !== b[i] || o.rc[i] !== (S.c[i] & 32)) {
+    if (o.e[i] !== e[i] || o.t[i] !== t[i] || o.b[i] !== b[i] || o.rc[i] !== (S.c[i] & C_ROAD)) {
       const x = i % W,
         y = (i / W) | 0;
       if (x < x0) x0 = x;
@@ -612,7 +612,7 @@ function groundTouch(o) {
       o.e[i] = e[i];
       o.t[i] = t[i];
       o.b[i] = b[i];
-      o.rc[i] = S.c[i] & 32;
+      o.rc[i] = S.c[i] & C_ROAD;
     }
   if (x1 >= 0)
     for (let y = Math.max(0, y0 - 2); y <= Math.min(H - 1, y1 + 2); y++)
@@ -713,7 +713,7 @@ function groundStep() {
 function groundSame(o) {
   const {e, t, b, c} = S;
   for (let i = 0; i < e.length; i++)
-    if (o.e[i] !== e[i] || o.t[i] !== t[i] || o.b[i] !== b[i] || o.rc[i] !== (c[i] & 32)) return false;
+    if (o.e[i] !== e[i] || o.t[i] !== t[i] || o.b[i] !== b[i] || o.rc[i] !== (c[i] & C_ROAD)) return false;
   return true;
 }
 // The draft for ground o, with its own copy of the fields (a stroke patches them in place)
@@ -743,7 +743,7 @@ function groundImg(P, nocs) {
   if (!GI.m) GI.m = new Map();
   const {e, t, b} = S;
   let h = 0;
-  for (let i = 0; i < e.length; i++) h = (h * 31 + e[i] * 7 + t[i] * 131 + b[i] * 977 + (S.c[i] & 32) + 9) | 0;
+  for (let i = 0; i < e.length; i++) h = (h * 31 + e[i] * 7 + t[i] * 131 + b[i] * 977 + (S.c[i] & C_ROAD) + 9) | 0;
   const LA = (+$('#la').value * Math.PI) / 180,
     LK = +$('#lk').value,
     look = [
