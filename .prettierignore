@@ -1,0 +1,9 @@
+# The page's notes and markup are laid out by hand, and the rest is data or generated
+src/page.html
+*.md
+package-lock.json
+tests/tactics-base.json
+tests/out
+tests/ref
+tests/scratch
+dist

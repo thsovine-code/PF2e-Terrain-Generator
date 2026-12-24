@@ -18,12 +18,19 @@ const oi = args.indexOf('--out');
 const out = oi >= 0 ? args[oi + 1] : join(root, 'dist', 'index.html');
 
 const rd = p => readFileSync(join(root, p), 'utf8');
-const order = rd('src/js/ORDER').split('\n').map(s => s.trim()).filter(Boolean);
+const order = rd('src/js/ORDER')
+  .split('\n')
+  .map(s => s.trim())
+  .filter(Boolean);
 const js = order.map(f => (plain ? '' : `// @file js/${f}\n`) + rd(`src/js/${f}`)).join('\n');
 const page = rd('src/page.html');
 for (const m of ['@@STYLES@@', '@@SCRIPTS@@'])
-  if (page.split('\n').filter(l => l === m).length !== 1) throw new Error(`src/page.html needs exactly one line "${m}"`);
-const html = page.split('\n').map(l => l === '@@STYLES@@' ? rd('src/styles.css') : l === '@@SCRIPTS@@' ? js : l).join('\n');
+  if (page.split('\n').filter(l => l === m).length !== 1)
+    throw new Error(`src/page.html needs exactly one line "${m}"`);
+const html = page
+  .split('\n')
+  .map(l => (l === '@@STYLES@@' ? rd('src/styles.css') : l === '@@SCRIPTS@@' ? js : l))
+  .join('\n');
 
 mkdirSync(dirname(out), {recursive: true});
 writeFileSync(out, html);

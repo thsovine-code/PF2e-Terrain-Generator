@@ -11,8 +11,11 @@
     "unbuild": "node tools/unbuild.mjs"
   },
   "devDependencies": {
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "playwright": "^1.63.0",
-    "pngjs": "^7.0.0"
+    "pngjs": "^7.0.0",
+    "prettier": "^3.10.3"
   },
   "private": true,
   "type": "module"
