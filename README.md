@@ -116,7 +116,7 @@ slow save never ends up over a newer one, and that Trees & boulders keeps clear 
 - **Errors.** The scene generates and paints without page errors. It also records how long each scene takes.
 - **Map rules.** Heights stay in range, no props stand on stairs, buildings don't overlap, and each stair square
   leads from ground about level with its foot onto higher ground.
-- **Screenshots.** On the first seed, a screenshot is compared with `tests/ref/<scene>.png`. The test fails if more
+- **Screenshots.** On the first seed, a screenshot of the map (without the buttons over it) is compared with `tests/ref/<scene>.png`. The test fails if more
   than 0.5% of pixels change noticeably, or if the whole picture shifts in colour or tone.
 - **Combined scenes.** Ten pairings and four three-way combinations (side by side and blended) keep the map rules
   and add one undo step. Side by side, no building straddles a winding line; blended, the first scene's water survives

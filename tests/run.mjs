@@ -101,6 +101,9 @@ const RULES = {
   }
 };
 
+// The map without the buttons that lie over it: they look different from one computer's fonts to the next
+const mapShot = async () =>
+  half(PNG.sync.read(await page.locator('#cv').screenshot({style: '#nav { visibility: hidden !important; }'})));
 // Screenshots are kept at half size (2x2 averaged) so the references stay small.
 const half = p => {
   const w = p.width >> 1,
@@ -217,7 +220,7 @@ for (const nm of scenes)
           paint();
         });
         await page.waitForTimeout(150);
-        const shot = half(PNG.sync.read(await page.locator('#cv').screenshot()));
+        const shot = await mapShot();
         const refP = join(REF, `${nm}.png`),
           newP = join(OUT, `${nm}.png`);
         writeFileSync(newP, PNG.sync.write(shot));
@@ -364,7 +367,7 @@ for (const [a, b, m, c] of COMBOS)
           paint();
         });
         await page.waitForTimeout(150);
-        const shot = half(PNG.sync.read(await page.locator('#cv').screenshot()));
+        const shot = await mapShot();
         const refP = join(REF, `${nm}.png`),
           newP = join(OUT, `${nm}.png`);
         writeFileSync(newP, PNG.sync.write(shot));
@@ -894,7 +897,7 @@ if (on('winter-forest')) {
       paint();
     });
     await page.waitForTimeout(150);
-    const shot = half(PNG.sync.read(await page.locator('#cv').screenshot())),
+    const shot = await mapShot(),
       nm = 'winter-forest';
     const refP = join(REF, `${nm}.png`);
     writeFileSync(join(OUT, `${nm}.png`), PNG.sync.write(shot));
