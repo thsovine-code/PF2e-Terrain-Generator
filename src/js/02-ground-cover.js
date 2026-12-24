@@ -619,21 +619,35 @@ function coverGeo(LX, LY) {
         }
       } else if (g.v === R_SNOW) {
         // snowdrifts: soft mounds lying across the wind, a bright crest toward the sun and blue shade behind
-        const n = 2 + Math.floor(hs(2750) * 2);
+        // each mound is a long crescent, high in the middle and thin at the tips, lying the way the wind bends there; about one square
+        // in two starts one, in sizes from half a square to three, so they overlap and no square looks like the next
+        const n = (hs(2750) < 0.52 ? 1 : 0) + (hs(2751) < 0.3 ? 1 : 0);
         for (let k = 0; k < n; k++) {
-          const X = x + 0.1 + 0.8 * hs(2760 + k),
-            Y = y + 0.1 + 0.8 * hs(2770 + k),
-            R = 0.2 + 0.14 * hs(2780 + k),
-            el = 1.35 + 0.5 * hs(2785 + k),
-            a = 0.55 + (hs(2790 + k) - 0.5) * 0.5;
-          if (!inO(X, Y, 0.5)) continue;
-          P_(o, 'ds').moveTo(X - LX * R * 0.3 + R * el * Math.cos(a), Y - LY * R * 0.3 + R * el * Math.sin(a));
-          P_(o, 'ds').ellipse(X - LX * R * 0.3, Y - LY * R * 0.3, R * el, R * 0.62, a, 0, 7);
-          P_(o, 'dw').moveTo(
-            X + LX * R * 0.18 + R * el * 0.86 * Math.cos(a),
-            Y + LY * R * 0.18 + R * el * 0.86 * Math.sin(a)
-          );
-          P_(o, 'dw').ellipse(X + LX * R * 0.18, Y + LY * R * 0.18, R * el * 0.86, R * 0.46, a, 0, 7);
+          const X = x + hs(2760 + k),
+            Y = y + hs(2770 + k),
+            big = hs(2780 + k),
+            L = 0.5 + 1.5 * big * big + 0.3 * hs(2783 + k),
+            R = L * (0.2 + 0.1 * hs(2785 + k)),
+            a = 0.55 + vs(X * 0.11, Y * 0.11, 2791) * 1.7 + (hs(2790 + k) - 0.5) * 0.35,
+            bw = (hs(2787 + k) - 0.3) * L * 0.5,
+            ca = Math.cos(a),
+            sa = Math.sin(a);
+          if (!inO(X, Y, 0.35)) continue;
+          const Q = (u, v, d) => [X + u * ca - v * sa + LX * d, Y + u * sa + v * ca + LY * d],
+            cr = (P, d, q) => {
+              const p0 = Q(-L * q, bw, d),
+                p1 = Q(L * q, bw, d),
+                c1 = Q(-L * 0.35 * q, -R * 1.5 * q - bw * 0.3, d),
+                c2 = Q(L * 0.45 * q, -R * 1.2 * q - bw * 0.3, d),
+                c3 = Q(L * 0.4 * q, R * 1.1 * q + bw * 0.2, d),
+                c4 = Q(-L * 0.3 * q, R * 1.3 * q + bw * 0.2, d);
+              P.moveTo(p0[0], p0[1]);
+              P.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], p1[0], p1[1]);
+              P.bezierCurveTo(c3[0], c3[1], c4[0], c4[1], p0[0], p0[1]);
+              P.closePath();
+            };
+          cr(P_(o, 'ds'), -0.05 - 0.1 * L * 0.5, 1);
+          cr(P_(o, 'dw'), 0.03, 0.93);
         }
         for (let k = 0; k < 3; k++)
           if (hs(2795 + k) < 0.6) {

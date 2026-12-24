@@ -503,15 +503,6 @@ function shadowLayer(c, px) {
   c.imageSmoothingQuality = 'high';
   c.drawImage(cv2, 0, 0, W * px, H * px);
 }
-function layerGrade(c) {
-  const t = $('#tod').value;
-  if (t === 'd') return;
-  c.save();
-  c.globalCompositeOperation = 'source-atop';
-  c.fillStyle = t === 'n' ? 'rgba(20,32,80,.55)' : 'rgba(255,140,80,.22)';
-  c.fillRect(0, 0, c.canvas.width, c.canvas.height);
-  c.restore();
-}
 const encImg = async c => {
   let b = await toBlob(c, 'image/webp', 0.92);
   if (b && b.type === 'image/webp') return [b, 'webp'];
@@ -564,7 +555,7 @@ $('#xl').onclick = async () => {
         'canopy',
         c => {
           drawProps(c, px, 0, 0, 0, 0, W, H, 'trees');
-          layerGrade(c);
+          lightLayer(c, px);
         }
       ],
       ['grid', c => drawGrid(c, px, 0, 0, 0, 0, W, H, G)]

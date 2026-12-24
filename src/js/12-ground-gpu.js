@@ -12,13 +12,14 @@ float vs(float x,float y,int s){return clamp((vn(x,y,s)-.5)*1.7,-.5,.5);}
 const GLSL_P1 =
   GLSL_COMMON +
   `
-uniform usampler2D uCell,uGM;uniform sampler2D uG1,uG2,uDT,uDI;uniform vec3 uRT[64],uBK[8],uHI[8];uniform float uTK[8],uEM;uniform int uTKK[8];
+uniform usampler2D uCell,uGM;uniform sampler2D uG1,uG2,uG3,uDT,uDI;uniform vec3 uRT[64],uBK[8],uHI[8];uniform float uTK[8],uEM;uniform int uTKK[8];
 uniform int uW,uH,uP,uHpx;uniform float uSty,uLX,uLY,uLK,uPN,uCS;
 layout(location=0) out vec4 oCol;layout(location=1) out vec4 oCls;
 const int CLF=3;
 ivec4 cellAt(int x,int y){uvec4 c=texelFetch(uCell,ivec2(clamp(x,0,uW-1),clamp(y,0,uH-1)),0);return ivec4(c.r,c.g,int(c.b)-16,c.a);}
 vec4 g1(int x,int y){return texelFetch(uG1,ivec2(x,y),0);}vec4 g2(int x,int y){return texelFetch(uG2,ivec2(x,y),0);}
 vec4 dt(int x,int y){return texelFetch(uDT,ivec2(x&511,y&511),0);}
+vec4 lsm(float wu,float wv,float q){float X=(wu*.8-wv*.6)*q+91.5,Y=(wu*.6+wv*.8)*q+47.5,X0=floor(X),Y0=floor(Y);int a=int(X0),b=int(Y0);return mix(mix(dt(a,b),dt(a+1,b),X-X0),mix(dt(a,b+1),dt(a+1,b+1),X-X0),Y-Y0);}
 // The ground at (u,v) from the class map (see gcmPick in 09b-ground-art: same decoding, same B-spline vote, same tie-break).
 ivec4 gmCell(ivec2 q){uint v=texelFetch(uGM,q,0).r;int hx=q.x/8,hy=q.y/8;
  if(v>=64u){ivec4 c=cellAt(hx,hy);int k=int(v)-64;return ivec4(k>>3,k&7,c.b,c.a);}
@@ -32,6 +33,8 @@ float waterF(float u,float v){int x=clamp(int(floor(u)),0,uW-1),y=clamp(int(floo
  float gx=u+(vn(u*.55,v*.55,425)-.5)*.3+vs(u*.22,v*.22,427)*.42-.5,gy=v+(vn(u*.55,v*.55,426)-.5)*.3+vs(u*.22,v*.22,428)*.42-.5,cxf=floor(gx),cyf=floor(gy);int cx=int(cxf),cy=int(cyf);float rx=gx-cxf,ry=gy-cyf,tx=rx*rx*(3.-2.*rx),ty=ry*ry*(3.-2.*ry);float I[4];
  for(int k=0;k<4;k++){ivec4 cj=cellAt(cx+(k&1),cy+(k>>1));I[k]=(to>3||cj.r>3||abs(cj.b-ei)>=CLF)?own:(cj.r==3?1.:0.);}
  float f=(I[0]*(1.-tx)+I[1]*tx)*(1.-ty)+(I[2]*(1.-tx)+I[3]*tx)*ty;
+ {int nx=rx<.5?cx:cx+1,ny=ry<.5?cy:cy+1;float qx=gx-float(nx),qy=gy-float(ny),s=0.;vec3 wx=vec3(.5*(.5-qx)*(.5-qx),.75-qx*qx,.5*(.5+qx)*(.5+qx)),wy=vec3(.5*(.5-qy)*(.5-qy),.75-qy*qy,.5*(.5+qy)*(.5+qy));
+  for(int k=0;k<9;k++){ivec4 cj=cellAt(nx+k%3-1,ny+k/3-1);s+=wx[k%3]*wy[k/3]*((to>3||cj.r>3||abs(cj.b-ei)>=CLF)?own:(cj.r==3?1.:0.));}f=f*.35+.65*s;}
  if(I[0]==I[3]&&I[1]==I[2]&&I[0]!=I[1]){float q=(rx-.5)*(rx-.5)+(ry-.5)*(ry-.5);if(q<.2)f+=.45*(1.-q/.2);}
  return f+(vn(u*1.2,v*1.2,421)-.5)*.3+(vn(u*3.1,v*3.1,422)-.5)*.14;}
 // cave wall mask: the same test as the CPU wallF (keep both in step)
@@ -103,18 +106,29 @@ void main(){int X=int(gl_FragCoord.x),Y=uHpx-1-int(gl_FragCoord.y),P=uP,x=X/P,y=
  float ed=ec-uEM;float tk=ed>0.?.18*(1.-exp(-ed*uTK[bb]*.6/.18)):min(.3,-ed*.05);vec3 tg=ed>0.?uHI[bb]:vec3(0.);col+=(tg-col)*tk;
  if(a<=2){if(WW&&wvv>.2){float kb=sm(.22,.44,wvv)*.62;col+=(uBK[bb]-col)*kb;}float sh=clamp(Ab.x*(1.-.6*TW)+tsh,-.6,.45);if(sh>0.)col+=(vec3(255.)-col)*sh;else col*=1.+sh;
   uint ph=(uint(X)*73856093u)^(uint(Y)*19349663u);float gn=(1.-Ab.y)*(WW?1.-.1*sm(.42,.5,wvv):1.)*(1.+(float(ph%997u)/997.-.5)*.06);col*=gn;}
- else if(a==3){float WDv=Bb.x,shv=WW?sm(.5,.9,wvv):1.,t2=clamp(sm(.2,3.,WDv)*.85+.15*shv,0.,1.);
+ else if(a==3){// the same colours as groundFill (11-shadows-ink); both passes must agree
+  vec4 C3=mix(mix(texelFetch(uG3,ivec2(x,y),0),texelFetch(uG3,ivec2(x,y+1),0),fy),mix(texelFetch(uG3,ivec2(x+1,y),0),texelFetch(uG3,ivec2(x+1,y+1),0),fy),fx);
+  float shv=WW?sm(.45,.75,wvv):1.,d=Bb.x*(.3+.7*shv);bool murk=(c0.a&16)!=0,big=(c0.a&32)!=0;
   float tu=u*dcs-v*dsn+137.5,tw=u*dsn+v*dcs+291.3,X0f=floor(tu),Y0f=floor(tw),ax=tu-X0f,ay=tw-Y0f;int X0=int(X0f),Y0=int(Y0f);
   vec4 dd4=mix(mix(dt(X0,Y0),dt(X0+1,Y0),ax),mix(dt(X0,Y0+1),dt(X0+1,Y0+1),ax),ay);float wA=dd4.x,wB=dd4.y;
-  vec3 s3=vec3(col.r+(225.-col.r)*.42,col.g+(245.-col.g)*.42,col.b+(240.-col.b)*.38),d3=col*vec3(.55,.72,.86);col=s3+(d3-s3)*t2;col*=1.+(wA-.5)*.14;
-  if(wB>.84&&t2<.85){float k=sm(.84,.95,wB)*.45*(1.-t2*.5)*fineA;col+=(vec3(255.)-col)*k;}
-  if(WW){float s2=(1.-sm(.5,.7,wvv))*.4;col+=(uBK[bb]-col)*s2;}}
+  float t1=sm(.3,big?4.2:2.8,d),t2=sm(big?3.6:2.2,big?10.:7.,d);vec3 s3,m3,d3;
+  if(uTKK[bb]==2){s3=mix(col,vec3(206.,232.,240.),.5);m3=col;d3=col*vec3(.55,.72,.86);}
+  else if(murk){s3=mix(col,vec3(78.,112.,92.),.7);m3=mix(col,vec3(36.,80.,76.),.8);d3=mix(col,vec3(14.,46.,54.),.82);}
+  else if(big){s3=mix(col,vec3(122.,214.,200.),.68);m3=col*vec3(.86,.98,1.02);d3=col*vec3(.34,.54,.74);}
+  else{s3=mix(col,vec3(150.,205.,190.),.5);m3=col*vec3(.86,.94,.98);d3=col*vec3(.42,.6,.78);}
+  col=mix(mix(s3,m3,t1),d3,t2);col*=1.+(wA-.5)*(murk?.2:.14);
+  if(!murk){float k=(1.-sm(0.,.16,dd4.z))*(1.-t1)*sm(.3,1.,d)*(big?.3:.16)*fineA;col+=(vec3(255.)-col)*k;}
+  if(big){float pa=C3.x-floor(C3.x),pb=C3.y-floor(C3.y),ka=(sm(.3,.52,pa)-sm(.52,.6,pa))*sm(.9,1.7,d)*(1.-sm(4.5,7.,d)),kb=(sm(.36,.5,pb)-sm(.5,.56,pb))*sm(4.5,7.5,d),k=max(ka,kb)*C3.z;
+   col+=(vec3(232.,246.,248.)-col)*k*.22;col*=1.-.1*C3.z*max((sm(.52,.6,pa)-sm(.6,.86,pa))*sm(.9,1.7,d)*(1.-sm(4.5,7.,d)),(sm(.5,.56,pb)-sm(.56,.76,pb))*sm(4.5,7.5,d));}
+  if(WW){float s2=(1.-sm(.5,.72,wvv))*(murk?.55:.42);col+=(uBK[bb]*(murk?.7:1.)-col)*s2;}}
  if(wsh>0.&&a<=3)col*=1.-.26*wsh;
- if(a==5&&crf<.45)col+=(vec3(120.,105.,95.)-col)*(.55*(1.-sm(0.,.45,crf)));
+ if(a==5&&crf<.45)col+=((uCS>1.5?vec3(150.,88.,62.):vec3(120.,105.,95.))-col)*(.55*(1.-sm(0.,.45,crf)));
  if(a==5&&uCS>.5){float n1=vn(u*.45,v*.45,4411),k=sm(.04,.45,crf);vec3 tc;
   if(uCS<1.5){float n2=vn(u*1.3+n1*1.5,v*1.3,4412),n3=vn(u*3.1,v*3.1,4413),bl=sm(.25,.85,n1*.65+n2*.35),f=158.+82.*bl+12.*n3,cool=1.-bl;tc=vec3(f+8.-14.*cool,f+4.-6.*cool,f-2.+8.*cool);}
-  else{float n2=vn(u*2.2+n1*1.2,v*2.2,4412),ck=1.-sm(.025,.085,abs(n2-.5)),pl=sm(.58,.72,n1),gl2=max(ck,pl),hm=sm(.2,.9,n1*.7+ck*.5),cs=.8+.35*vn(u*4.,v*4.,4414);
-   vec3 cr=vec3(58.,26.,20.)*cs;tc=cr+(vec3(222.+33.*hm,70.+126.*hm,16.+54.*hm)-cr)*gl2;}
+  else{float n2=vn(u*1.1,v*1.1,4412),wu=u+(n2-.5)*.7,wv=v+(vn(u*1.1,v*1.1,4413)-.5)*.7,e1=lsm(wu,wv,10.5).z,e2=lsm(wu,wv,27.).z,nb=lsm(wu,wv,32.).x,heat=sm(.3,.72,n1),w1=.035+.1*heat,
+    ck=max(1.-sm(w1*.5,w1*1.5,e1),(1.-sm(.03,.1,e2))*.6*heat*heat),pl=sm(.66,.74,n1+(nb-.5)*.1),g2_=max(ck,pl),em=exp(-e1*(9.-5.*heat))*(.35+.5*heat),
+    hm=pl>ck?.35+.75*(vn(u*1.7+n2*1.5,v*1.7,4414)-.5)+.35*nb:ck*(.35+.65*heat),cs=(.72+.4*nb)*(.86+.28*min(1.,e1*2.2)),H1=clamp(hm*1.6,0.,1.),H2=clamp(hm*1.8-.9,0.,1.);
+   vec3 cr=vec3(50.,39.,38.)*cs+vec3(130.,26.,4.)*em;tc=mix(cr,vec3(206.,52.,16.)+vec3(44.,78.,18.)*H1+vec3(5.,92.,86.)*H2,g2_);}
   col+=(tc-col)*k;}
  if(uPN>0.){float wv=(Bb.z-.5)*uPN;col*=vec3(1.+wv*.14,1.+wv*.04,1.-wv*.14);}
  oCol=vec4(clamp(col/255.,0.,1.),1.);float lvv=(TR&&TW>.7&&a<=2)?floor(ec+.5):0.;oCls=vec4(float(a*8+bb+(((a==1||a==2)&&rf!=0)?64:0))/255.,(lvv+128.)/255.,0.,1.);}`;
@@ -186,7 +200,7 @@ function glInit() {
         gl.texParameteri(gl.TEXTURE_2D, k, v);
       return t;
     };
-    for (const k of ['cell', 'g1', 'g2', 'dt', 'di', 'col', 'cls', 'gm']) GLG.tex[k] = mk();
+    for (const k of ['cell', 'g1', 'g2', 'g3', 'dt', 'di', 'col', 'cls', 'gm']) GLG.tex[k] = mk();
     const DT = detailTile(),
       N = 512,
       dta = new Float32Array(N * N * 4);
@@ -239,7 +253,7 @@ function glGround(o, P) {
       cell[i * 4] = t[i];
       cell[i * 4 + 1] = b[i];
       cell[i * 4 + 2] = e[i] + 16;
-      cell[i * 4 + 3] = o.nw[i] | (o.ww[i] << 1) | (o.cf[i] << 2) | (S.c[i] & C_ROAD ? 8 : 0);
+      cell[i * 4 + 3] = o.nw[i] | (o.ww[i] << 1) | (o.cf[i] << 2) | (S.c[i] & C_ROAD ? 8 : 0) | (o.WK[i] << 4);
     }
     const G1 = new Float32Array(CW * CH * 4),
       G2 = new Float32Array(CW * CH * 4);
@@ -261,6 +275,8 @@ function glGround(o, P) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, CW, CH, 0, gl.RGBA, gl.FLOAT, G1);
     gl.bindTexture(gl.TEXTURE_2D, T.g2);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, CW, CH, 0, gl.RGBA, gl.FLOAT, G2);
+    gl.bindTexture(gl.TEXTURE_2D, T.g3);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, CW, CH, 0, gl.RGBA, gl.FLOAT, o.SW);
     for (const k of ['col', 'cls']) {
       gl.bindTexture(gl.TEXTURE_2D, T[k]);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -281,7 +297,8 @@ function glGround(o, P) {
       ['uG2', 'g2'],
       ['uDT', 'dt'],
       ['uDI', 'di'],
-      ['uGM', 'gm']
+      ['uGM', 'gm'],
+      ['uG3', 'g3']
     ].forEach(([n, k], i) => {
       gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, T[k]);
@@ -438,33 +455,7 @@ function groundFields(o) {
   o.rc = Uint8Array.from(S.c, v => v & 32);
   const f = epBlur(3),
     A = epBlur(10),
-    cc = (x, y) => cl(y, 0, H - 1) * W + cl(x, 0, W - 1),
-    wd = new Float32Array(W * H),
-    q = [];
-  for (let i = 0; i < W * H; i++) {
-    if (t[i] === WATER) wd[i] = 99;
-    else {
-      wd[i] = 0;
-      q.push(i);
-    }
-  }
-  for (let k = 0; k < q.length; k++) {
-    const i = q[k],
-      x = i % W,
-      y = (i / W) | 0;
-    if (wd[i] >= 5) continue;
-    for (const [dx, dy] of D) {
-      const nx = x + dx,
-        ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      const j = ny * W + nx;
-      if (wd[j] > wd[i] + 1) {
-        wd[j] = wd[i] + 1;
-        q.push(j);
-      }
-    }
-  }
-  for (let i = 0; i < W * H; i++) if (wd[i] > 5) wd[i] = 5;
+    cc = (x, y) => cl(y, 0, H - 1) * W + cl(x, 0, W - 1);
   // the map's usual ground level (median height of dry squares): the elevation tint lightens ground above it and darkens ground below it,
   // so a town on a hill isn't washed out just for standing high, and each terrace still reads as a step up or down; the
   // lightening eases off toward at most 18% (it was a straight rise to 32%), so terraces several steps up keep their colour
@@ -481,7 +472,8 @@ function groundFields(o) {
     L2 = new Float32Array(N),
     WD = new Float32Array(N),
     FB = new Float32Array(N),
-    WS = new Float32Array(N);
+    WS = new Float32Array(N),
+    {SW} = waterDepth(o, WD);
   for (let j = 0; j <= H; j++)
     for (let i = 0; i <= W; i++) {
       const a = cc(i - 1, j - 1),
@@ -502,9 +494,8 @@ function groundFields(o) {
       WS[k] = vn(i * 0.07, j * 0.07, 977);
       L[k] = gL(i, j);
       L2[k] = gL2(i, j);
-      WD[k] = (wd[a] + wd[bq] + wd[c3] + wd[dd]) / 4;
     }
-  Object.assign(o, {SH, AO, L, L2, WD, FB, WS, MZ: ledgeMZ()});
+  Object.assign(o, {SH, AO, L, L2, WD, FB, WS, SW, MZ: ledgeMZ()});
   o.ww = new Uint8Array(W * H);
   o.cf = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) {
@@ -532,6 +523,7 @@ function groundLocal(o) {
       WD: o.WD,
       FB: o.FB,
       MZ: o.MZ,
+      WK: o.WK,
       nw: o.nw.slice(),
       ww: o.ww,
       cf: o.cf
@@ -560,7 +552,8 @@ function groundLocal(o) {
     const x = i % W,
       y = (i / W) | 0;
     if (old.e[i] !== o.e[i] || old.t[i] !== o.t[i] || old.b[i] !== o.b[i] || old.rc[i] !== o.rc[i]) grow(x, y, 2);
-    else if (old.nw[i] !== o.nw[i] || old.ww[i] !== o.ww[i] || old.cf[i] !== o.cf[i]) grow(x, y, 1);
+    else if (old.nw[i] !== o.nw[i] || old.ww[i] !== o.ww[i] || old.cf[i] !== o.cf[i] || old.WK[i] !== o.WK[i])
+      grow(x, y, 1);
   }
   o.edit = clip();
   if (o.eMd !== oEM) {

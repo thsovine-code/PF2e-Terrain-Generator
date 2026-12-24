@@ -495,13 +495,14 @@ function grade(c, z, ox, oy, x0, y0, x1, y1) {
   c.globalAlpha = 0.32;
   c.fillRect(X, Y, Wd, Hd);
   c.globalAlpha = 1;
+  // dusk and night: the light map (11b-light) over a slight tint; by day only lava lights its surroundings
   if (t !== 'd') {
-    c.globalCompositeOperation = 'multiply';
-    c.fillStyle = t === 'n' ? 'rgb(128,142,188)' : 'rgb(255,206,168)';
+    c.fillStyle = t === 'n' ? 'rgba(10,20,60,.14)' : 'rgba(255,150,90,.3)';
     c.fillRect(X, Y, Wd, Hd);
-    c.globalCompositeOperation = 'soft-light';
-    c.fillStyle = t === 'n' ? 'rgba(10,20,60,.3)' : 'rgba(255,150,90,.3)';
-    c.fillRect(X, Y, Wd, Hd);
+    lightLay(c, z, ox, oy, x0, y0, x1, y1, lightImg(t), 'multiply');
+  } else if (lightLava()) {
+    const im = lavaImg();
+    if (im) lightLay(c, z, ox, oy, x0, y0, x1, y1, im, 'screen');
   }
   const vg = +$('#vig').value;
   if (vg > 0) {
@@ -678,6 +679,7 @@ function gmOverlay(c, z, ox, oy, x0, y0, x1, y1, G, sg) {
 // Smooth castle walls (07b): the map is drawn as if their squares were plain ground, with the walls painted on top; the
 // GM overlay then reads the real squares again.
 function draw(c, z, ox, oy, x0, y0, x1, y1, G) {
+  lightPrep();
   const old = woSwap();
   let sg;
   try {
@@ -785,6 +787,7 @@ function drawMap(c, z, ox, oy, x0, y0, x1, y1, G) {
       }
     }
   // water ripples and swamp lily pads
+  const WK = CGND.WK;
   c.save();
   c.strokeStyle = th.sw;
   c.lineCap = 'round';
@@ -794,19 +797,26 @@ function drawMap(c, z, ox, oy, x0, y0, x1, y1, G) {
       const px = ox + x * z,
         py = oy + y * z,
         T = TB(S.b[y * W + x]);
-      if (hash(x, y, 77) > 0.45 && waterF(x + 0.45 + hash(x, y, 78) * 0.3, y + 0.25 + hash(x, y, 79) * 0.5) > 0.64) {
-        c.globalAlpha = 0.35;
-        c.lineWidth = Math.max(1, z * 0.035);
+      // short ripples in streams and ponds, few on murky water; open water has its swell from the ground pass and only a wavelet here and there
+      const kd = WK ? WK[y * W + x] : 0,
+        hr = hash(x, y, 77);
+      if (
+        hr > (kd === 2 ? 0.9 : kd ? 0.8 : 0.55) &&
+        waterF(x + 0.45 + hash(x, y, 78) * 0.3, y + 0.25 + hash(x, y, 79) * 0.5) > 0.64
+      ) {
+        c.globalAlpha = kd === 1 ? 0.22 : 0.35;
+        c.lineWidth = Math.max(1, z * 0.032);
         const a = hash(x, y, 78),
-          b = hash(x, y, 79);
+          b = hash(x, y, 79),
+          l = 0.55 + 0.65 * hash(x, y, 80);
         c.beginPath();
-        c.moveTo(px + (0.15 + a * 0.3) * z, py + (0.25 + b * 0.5) * z);
-        c.quadraticCurveTo(
-          px + (0.35 + a * 0.3) * z,
-          py + (0.15 + b * 0.5) * z,
-          px + (0.6 + a * 0.25) * z,
-          py + (0.25 + b * 0.5) * z
-        );
+        for (let k = 0; k < (hr > 0.93 ? 2 : 1); k++) {
+          const X = px + (0.12 + a * 0.3 + k * 0.16) * z,
+            Y = py + (0.25 + b * 0.5 + k * 0.13) * z,
+            L = l * (1 - 0.35 * k) * 0.5 * z;
+          c.moveTo(X, Y);
+          c.quadraticCurveTo(X + L * 0.45, Y - 0.1 * z, X + L, Y);
+        }
         c.stroke();
       }
       if (T.kind === 'w' && !T.snow) {
@@ -870,6 +880,7 @@ function drawMap(c, z, ox, oy, x0, y0, x1, y1, G) {
   drawRoofs(c, z, ox, oy, x0, y0, x1, y1, G);
   if (!noCan) drawProps(c, z, ox, oy, x0, y0, x1, y1, 'trees'); // tree canopies overhang walls
   if (G.on && G.ly === 't') drawGrid(c, z, ox, oy, x0, y0, x1, y1, G);
+  drawTorches(c, z, ox, oy, x0, y0, x1, y1);
   drawPaper(c, z, ox, oy, x0, y0, x1, y1);
   grade(c, z, ox, oy, x0, y0, x1, y1);
   drawGlow(c, z, ox, oy, x0, y0, x1, y1);

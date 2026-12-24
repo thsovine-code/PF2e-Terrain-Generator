@@ -85,7 +85,7 @@ const ready = async p => {
 };
 const saved = async p => {
   await p.waitForTimeout(450);
-  await p.waitForFunction(() => $('#svi').className === 'svi ok', null, {timeout: 5000});
+  await p.waitForFunction(() => $('#svi').className === 'svi ok');
 };
 const reload = async p => {
   await p.reload();

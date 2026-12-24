@@ -118,7 +118,46 @@ function campArt(c, p, z, ox, oy, lx, ly, lk) {
   c.scale(z * s, z * s);
   c.lineJoin = 'round';
   c.lineCap = 'round';
-  if (t === 'T') {
+  if (t === 'T' && s < 0.6) {
+    // a market stall: a striped awning over a trestle, goods laid out along one side
+    const g = rg(1) < 0.5 ? -1 : 1,
+      col = CLOTH[Math.floor(rg(2) * CLOTH.length)],
+      T_ = new Path2D();
+    c.fillStyle = `rgba(${th.sh},.35)`;
+    T_.rect(g * 0.55 - Lx * 0.12, -1.15 - Ly * 0.12, g * 0.62, 2.3);
+    c.fill(T_);
+    c.fillStyle = litC(wd, 0.1, lk);
+    c.beginPath();
+    c.rect(g * 0.5, -1.15, g * 0.64, 2.3);
+    c.fill();
+    c.strokeStyle = ink;
+    c.lineWidth = ow;
+    c.stroke();
+    const GD = ['#b4432f', '#d9a441', '#7f9c3f', '#8f5b3c', '#e3d3ae', '#6d7fa0'];
+    for (let k = 0; k < 11; k++) {
+      const kind = GD[Math.floor(rg(40 + ((k / 3) | 0)) * GD.length)];
+      c.fillStyle = kind;
+      c.beginPath();
+      c.arc(g * (0.98 + 0.05 * (rg(k + 60) - 0.5)), -1.02 + k * 0.204, 0.075 + 0.03 * rg(k + 50), 0, 7);
+      c.fill();
+      c.lineWidth = ow * 0.6;
+      c.stroke();
+    }
+    for (const h of [-1, 1]) {
+      c.save();
+      c.rotate((-h * Math.PI) / 2);
+      awning(c, 2.7, 0, 0.78, col, ow, win);
+      c.fillStyle = h * Lx > 0 ? 'rgba(255,250,235,.12)' : 'rgba(30,20,12,.22)';
+      c.fillRect(-1.35, 0, 2.7, 0.78);
+      c.restore();
+    }
+    c.strokeStyle = ink;
+    c.lineWidth = ow * 2.6;
+    ln(0, -1.42, 0, 1.42);
+    c.strokeStyle = litC(wd, 0.4, lk);
+    c.lineWidth = ow * 1.2;
+    ln(0, -1.42, 0, 1.42);
+  } else if (t === 'T') {
     // canvas tent: ridge along y, door at +y
     const w = 1,
       l = 1.45,
@@ -439,7 +478,7 @@ function campArt(c, p, z, ox, oy, lx, ly, lk) {
       c.fill();
     }
   } else if (t === 'F') {
-    // fire pit: ring of stones, ash, charred logs, embers (they glow at dusk and night, see drawGlow)
+    // fire pit: ring of stones, ash, charred logs, embers (they glow at dusk and night, see 11b-light)
     const cs = (PC[T.kind] || PC.m).rk;
     c.fillStyle = '#3d3631';
     c.beginPath();
@@ -1520,48 +1559,6 @@ function campOcc(p, solid) {
     else if (v === 4) box(-0.2, 0.2, -0.9, 0.9, 0.6);
     else box(-0.5, 0.5, -0.3, 0.3, 0.6);
   }
-}
-// Fire light at dusk and night: a warm pool round each fire pit, drawn after the colour grade so it stays bright.
-function drawGlow(c, z, ox, oy, x0, y0, x1, y1) {
-  const t = $('#tod').value;
-  if (t === 'd') return;
-  const L = PR.filter(
-    p =>
-      (p.t === 'F' || p.t === 'N' || p.t === 'Fh' || p.t === 'Fg') &&
-      p.x > x0 - 6 &&
-      p.x < x1 + 6 &&
-      p.y > y0 - 6 &&
-      p.y < y1 + 6 &&
-      !(p.bid && bRoofed(p.bid))
-  );
-  if (!L.length) return;
-  const k = t === 'n' ? 1 : 0.6;
-  c.save();
-  c.globalCompositeOperation = 'screen';
-  for (const p of L) {
-    const X = ox + p.x * z,
-      Y = oy + p.y * z,
-      R = z * (p.t === 'F' ? 4.5 : p.t === 'N' ? 2.2 : 2.6) * p.s,
-      g = c.createRadialGradient(X, Y, 0, X, Y, R);
-    g.addColorStop(0, `rgba(255,196,120,${0.6 * k})`);
-    g.addColorStop(0.2, `rgba(255,160,80,${0.32 * k})`);
-    g.addColorStop(0.55, `rgba(255,130,60,${0.1 * k})`);
-    g.addColorStop(1, 'rgba(255,120,40,0)');
-    c.fillStyle = g;
-    c.fillRect(X - R, Y - R, 2 * R, 2 * R);
-  }
-  c.globalCompositeOperation = 'lighter';
-  for (const p of L) {
-    const X = ox + p.x * z,
-      Y = oy + p.y * z,
-      R = z * 0.45 * p.s,
-      g = c.createRadialGradient(X, Y, 0, X, Y, R);
-    g.addColorStop(0, `rgba(255,170,70,${0.7 * k})`);
-    g.addColorStop(1, 'rgba(255,90,20,0)');
-    c.fillStyle = g;
-    c.fillRect(X - R, Y - R, 2 * R, 2 * R);
-  }
-  c.restore();
 }
 const campAngle = t =>
   t === 'G'
