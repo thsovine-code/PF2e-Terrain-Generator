@@ -41,22 +41,7 @@ function cell(x, y) {
     if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;
     S.l[i] = 1;
   } else if (tool === 'smooth') {
-    let s = 0,
-      c = 0;
-    const v = S.e[i];
-    for (let dy = -1; dy <= 1; dy++)
-      for (let dx = -1; dx <= 1; dx++) {
-        const nx = x + dx,
-          ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const u = S.e[ny * W + nx];
-        if (Math.abs(u - v) <= 3) {
-          const w = dx || dy ? 1 : 2;
-          s += u * w;
-          c += w;
-        }
-      }
-    S.e[i] = Math.round(s / c);
+    S.e[i] = evenE(S.e, x, y);
     if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;
     S.l[i] = 1;
   } else if (tool === 'scatter') {
@@ -140,8 +125,7 @@ function pathAt(p) {
   const n = +$('#bsz').value,
     r = Math.max(0.7, n / 2),
     k = $('#pth').value,
-    rm = rmv(),
-    ev = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? null : S.e[y * W + x]);
+    rm = rmv();
   let tcl = 0;
   for (let y = Math.floor(p.y - r - 1); y <= p.y + r + 1; y++)
     for (let x = Math.floor(p.x - r - 1); x <= p.x + r + 1; x++) {
@@ -177,19 +161,7 @@ function pathAt(p) {
         S.t[i] = 1;
       } else {
         S.t[i] = k === 's' ? 2 : 1;
-        let s = 0,
-          c = 0;
-        const v = S.e[i];
-        for (let dy = -1; dy <= 1; dy++)
-          for (let dx = -1; dx <= 1; dx++) {
-            const u = ev(x + dx, y + dy);
-            if (u !== null && Math.abs(u - v) <= 3) {
-              const w = dx || dy ? 1 : 2;
-              s += u * w;
-              c += w;
-            }
-          }
-        S.e[i] = Math.round(s / c);
+        S.e[i] = evenE(S.e, x, y);
       }
       S.f[i] = 0;
       setRough(i, 0);

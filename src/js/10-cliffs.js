@@ -44,19 +44,6 @@ function cliffGeo(J, nit, LX, LY, LK, RDn) {
   ns.forEach((q, i) => {
     for (const k of [q[0] + ',' + q[1], q[2] + ',' + q[3]]) (adj[k] = adj[k] || []).push(i);
   });
-  const cha = (p, closed) => {
-    const o = [],
-      n = p.length;
-    for (let i = 0; i < (closed ? n : n - 1); i++) {
-      const a = p[i],
-        b = p[(i + 1) % n];
-      if (!closed && i === 0) o.push(a);
-      o.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]]);
-      o.push([0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
-      if (!closed && i === n - 2) o.push(b);
-    }
-    return o;
-  };
   for (let i0 = 0; i0 < ns.length; i0++) {
     if (used[i0]) continue;
     const s0 = ns[i0];
@@ -170,7 +157,7 @@ function cliffGeo(J, nit, LX, LY, LK, RDn) {
         pts = [...A.slice(0, -1), ...B.slice(0, -1)];
       }
     }
-    for (let it = 0; it < nit; it++) pts = cha(pts, closed);
+    pts = cutCorners(pts, nit, closed);
     chains.push({
       MW: s0[11],
       T: s0[6],
@@ -962,13 +949,7 @@ function cliffGroundPats(c) {
   return (gi.cgp = {key: gi.key, c: gi.c, w: W, h: H, k2: S.e, t: performance.now(), lo: pl, hi: ph});
 }
 function drawCliffGeo(c, z, ox, oy, x0, y0, x1, y1, CG, cbc) {
-  const {tiles, TW, TS} = CG,
-    tl = [];
-  for (let ty = Math.max(0, Math.floor((y0 - 2) / TS)); ty <= Math.floor((y1 + 1) / TS); ty++)
-    for (let tx = Math.max(0, Math.floor((x0 - 2) / TS)); tx <= Math.min(TW - 1, Math.floor((x1 + 1) / TS)); tx++) {
-      const o = tiles.get(ty * TW + tx);
-      if (o) tl.push(o);
-    }
+  const tl = tilesIn(CG, x0, y0, x1, y1, 2, 1);
   if (!tl.length) return;
   const iz = 1 / z,
     rk = (PC[th.kind] || PC.m).rk;

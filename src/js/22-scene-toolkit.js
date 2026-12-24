@@ -195,43 +195,14 @@ function route(s0, isGoal, sd, avoid, cc) {
   const N = W * H,
     Dd = new Float64Array(N).fill(1e9),
     from = new Int32Array(N).fill(-1),
-    hp = [],
-    hpush = (i, d) => {
-      hp.push([d, i]);
-      let k = hp.length - 1;
-      while (k > 0) {
-        const p = (k - 1) >> 1;
-        if (hp[p][0] <= hp[k][0]) break;
-        [hp[p], hp[k]] = [hp[k], hp[p]];
-        k = p;
-      }
-    },
-    hpop = () => {
-      const top = hp[0],
-        last = hp.pop();
-      if (hp.length) {
-        hp[0] = last;
-        let k = 0;
-        for (;;) {
-          const l = 2 * k + 1,
-            r = l + 1;
-          let m = k;
-          if (l < hp.length && hp[l][0] < hp[m][0]) m = l;
-          if (r < hp.length && hp[r][0] < hp[m][0]) m = r;
-          if (m === k) break;
-          [hp[m], hp[k]] = [hp[k], hp[m]];
-          k = m;
-        }
-      }
-      return top;
-    },
+    hp = minHeap(),
     ok = j => (S.t[j] < 3 || S.f[j]) && !(avoid && avoid[j]);
   if (s0 < 0 || s0 >= N) return null;
   Dd[s0] = 0;
-  hpush(s0, 0);
+  hp.push(s0, 0);
   let goal = -1;
-  while (hp.length) {
-    const [d, i] = hpop();
+  while (hp.size()) {
+    const [d, i] = hp.pop();
     if (d > Dd[i]) continue;
     if (isGoal(i)) {
       goal = i;
@@ -264,7 +235,7 @@ function route(s0, isGoal, sd, avoid, cc) {
         if (nd < Dd[j]) {
           Dd[j] = nd;
           from[j] = i;
-          hpush(j, nd);
+          hp.push(j, nd);
         }
       }
   }

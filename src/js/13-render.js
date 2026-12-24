@@ -428,13 +428,7 @@ function ledgeGeo(LX, LY) {
 }
 function slopeMarks(c, z, ox, oy, x0, y0, x1, y1) {
   const LA = (+$('#la').value * Math.PI) / 180,
-    {tiles, TW, TS} = ledgeGeo(Math.cos(LA), Math.sin(LA)),
-    tl = [];
-  for (let ty = Math.max(0, Math.floor((y0 - 1) / TS)); ty <= Math.floor(y1 / TS); ty++)
-    for (let tx = Math.max(0, Math.floor((x0 - 1) / TS)); tx <= Math.min(TW - 1, Math.floor(x1 / TS)); tx++) {
-      const o = tiles.get(ty * TW + tx);
-      if (o) tl.push(o);
-    }
+    tl = tilesIn(ledgeGeo(Math.cos(LA), Math.sin(LA)), x0, y0, x1, y1);
   if (!tl.length) return;
   const ink = +$('#ink').value,
     iz = 1 / z,

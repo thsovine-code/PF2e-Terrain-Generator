@@ -160,7 +160,7 @@ function mudBuild(g, m, mk, bx0, by0, bx1, by1) {
   const path = lv => {
     const P = new Path2D();
     let any = false;
-    for (const l of msLines(pf, GW2, GH2, S2, fm, lv)) {
+    for (const l of msLines(pf, GW2, S2, fm, lv)) {
       any = true;
       l.pts.forEach(([x, y], q) => (q ? P.lineTo(x, y) : P.moveTo(x, y)));
       P.closePath();
@@ -342,7 +342,7 @@ function coverGeo(LX, LY) {
         }
     }
     const out = new Path2D();
-    for (const l of msLines(f, GW, GH, SB, fl, 0.5)) {
+    for (const l of msLines(f, GW, SB, fl, 0.5)) {
       l.pts.forEach(([x, y], q) => (q ? out.lineTo(x, y) : out.moveTo(x, y)));
       out.closePath();
     }
@@ -748,15 +748,7 @@ function drawCover(c, z, ox, oy, x0, y0, x1, y1) {
   const iz = 1 / z,
     ink = +$('#ink').value,
     vis = g => !(g.bb[2] < x0 || g.bb[3] < y0 || g.bb[0] > x1 || g.bb[1] > y1),
-    tl = g => {
-      const a = [];
-      for (let ty = Math.max(0, Math.floor((y0 - 1) / TS)); ty <= Math.floor(y1 / TS); ty++)
-        for (let tx = Math.max(0, Math.floor((x0 - 1) / TS)); tx <= Math.min(TW - 1, Math.floor(x1 / TS)); tx++) {
-          const o = g.tiles.get(ty * TW + tx);
-          if (o) a.push(o);
-        }
-      return a;
-    },
+    tl = g => tilesIn({tiles: g.tiles, TW, TS}, x0, y0, x1, y1),
     each = (A, n, f) => {
       for (const o of A) if (o[n]) f(o[n]);
     };

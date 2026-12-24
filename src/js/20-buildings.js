@@ -1362,24 +1362,7 @@ function bStreet(A, B) {
       }
       const ne = S.e.slice();
       for (const i of road) {
-        const x = i % W,
-          y = (i / W) | 0,
-          v = S.e[i];
-        let s = 0,
-          c2 = 0;
-        for (let dy = -1; dy <= 1; dy++)
-          for (let dx = -1; dx <= 1; dx++) {
-            const X = x + dx,
-              Y = y + dy;
-            if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-            const u = S.e[Y * W + X];
-            if (Math.abs(u - v) <= 3) {
-              const w = dx || dy ? 1 : 2;
-              s += u * w;
-              c2 += w;
-            }
-          }
-        ne[i] = Math.round(s / c2);
+        ne[i] = evenE(S.e, i % W, (i / W) | 0);
       }
       for (const i of road) S.e[i] = ne[i];
       const rs = new Set(road);

@@ -642,13 +642,7 @@ function clutterGeo(LX, LY) {
 function drawClutter(c, z, ox, oy, x0, y0, x1, y1) {
   if (z < 6) return;
   const LA = (+$('#la').value * Math.PI) / 180,
-    {tiles, TW, TS} = clutterGeo(Math.cos(LA), Math.sin(LA)),
-    tl = [];
-  for (let ty = Math.max(0, Math.floor((y0 - 1) / TS)); ty <= Math.floor(y1 / TS); ty++)
-    for (let tx = Math.max(0, Math.floor((x0 - 1) / TS)); tx <= Math.min(TW - 1, Math.floor(x1 / TS)); tx++) {
-      const o = tiles.get(ty * TW + tx);
-      if (o) tl.push(o);
-    }
+    tl = tilesIn(clutterGeo(Math.cos(LA), Math.sin(LA)), x0, y0, x1, y1);
   if (!tl.length) return;
   c.save();
   c.translate(ox, oy);

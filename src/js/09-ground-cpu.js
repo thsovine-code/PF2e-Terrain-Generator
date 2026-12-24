@@ -178,7 +178,9 @@ function terrPick(U, V, i, ei) {
   }
   return best;
 }
-function msLines(g, GW, GH, SB, fl, s) {
+// The lines along which a grid of values g, GW wide and SB to a map square, crosses the value s: [{lv: s, pts, closed, bb}].
+// fl: which map squares to look in; null for all
+function msLines(g, GW, SB, fl, s) {
   const segs = [],
     nb = new Map(),
     add = (id, si) => {
@@ -189,7 +191,7 @@ function msLines(g, GW, GH, SB, fl, s) {
   // only the flagged squares hold lines; they are visited in the order a scan of the whole grid would
   for (let sy = 0; sy < H; sy++) {
     const xs = [];
-    for (let sx = 0; sx < W; sx++) if (fl[sy * W + sx]) xs.push(sx);
+    for (let sx = 0; sx < W; sx++) if (!fl || fl[sy * W + sx]) xs.push(sx);
     if (xs.length)
       for (let j = sy * SB; j < (sy + 1) * SB; j++)
         for (const sx of xs)
@@ -315,7 +317,7 @@ function shoreData() {
       for (let j = y * SB; j <= (y + 1) * SB; j++)
         for (let i = x * SB; i <= (x + 1) * SB; i++) g[j * GW + i] = waterF(i / SB, j / SB);
     }
-  const out = [0.5, 0.58, 0.68, 0.8].flatMap(lv => msLines(g, GW, GH, SB, fl, lv));
+  const out = [0.5, 0.58, 0.68, 0.8].flatMap(lv => msLines(g, GW, SB, fl, lv));
   F.k = key;
   F.v = out;
   F.w = W;

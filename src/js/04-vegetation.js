@@ -472,6 +472,19 @@ function propSprite(p, key, make) {
   if (o) PSP.set(p, {k: key, s: SPC.k, o});
   return o;
 }
+// Draws prop p from its sprite, n pixels for E pixels either side of it; art(g, x, y) draws it with its middle at x,y; T: its biome's look
+function propPic(c, p, z, ox, oy, key, E, n, T, lx, ly, art) {
+  const o = propSprite(p, key, () => {
+    const s = document.createElement('canvas');
+    s.width = s.height = Math.max(1, n);
+    const g = SCTX(s);
+    g.scale(n / (2 * E), n / (2 * E));
+    art(g, E - p.x * z, E - p.y * z);
+    wcSprite(g, n, lx, ly, T, 'ink');
+    return {cs: s, Em: E / z};
+  });
+  drawSpr(c, o.cs, ox + p.x * z, oy + p.y * z, o.Em * z, 0);
+}
 function natTrees(c, z, ox, oy, trees, zq, TX, lx, ly, lk) {
   if (!trees.length) return;
   for (const layer of [1, 2])
@@ -854,13 +867,7 @@ function brushGeo(LX, LY) {
 }
 function drawBrush(c, z, ox, oy, x0, y0, x1, y1) {
   const LA = (+$('#la').value * Math.PI) / 180,
-    {tiles, TW, TS} = brushGeo(Math.cos(LA), Math.sin(LA)),
-    tl = [];
-  for (let ty = Math.max(0, Math.floor((y0 - 2) / TS)); ty <= Math.floor((y1 + 1) / TS); ty++)
-    for (let tx = Math.max(0, Math.floor((x0 - 2) / TS)); tx <= Math.min(TW - 1, Math.floor((x1 + 1) / TS)); tx++) {
-      const o = tiles.get(ty * TW + tx);
-      if (o) tl.push(o);
-    }
+    tl = tilesIn(brushGeo(Math.cos(LA), Math.sin(LA)), x0, y0, x1, y1, 2, 1);
   if (!tl.length) return;
   c.save();
   c.translate(ox, oy);

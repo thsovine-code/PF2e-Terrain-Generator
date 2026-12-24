@@ -2035,17 +2035,7 @@ SCF.ruins = (RG, sd, am) => {
             sEdge(x, y, dx, dy, b() < 0.3 ? 67 : 131);
           }
         }
-      const clr = (u, v, du, dv) => {
-        const i = Z.iu(u, v);
-        if (i < 0) return;
-        const [dx, dy] = Z.dir(du, dv),
-          x = i % W,
-          y = (i / W) | 0;
-        if (dy < 0) S.hw[i] = 0;
-        else if (dy > 0) S.hw[i + W] = 0;
-        else if (dx < 0) S.vw[y * (W + 1) + x] = 0;
-        else S.vw[y * (W + 1) + x + 1] = 0;
-      };
+      const clr = Z.noWall;
       const su = f > 0 ? tx - 0.5 : tx + d + 0.5,
         sv = ty + (g > 0 ? 1.5 : d - 1.5);
       if (Z.stair(su, sv, f, 0)) clr(su + f, sv, -f, 0);

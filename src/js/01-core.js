@@ -705,3 +705,94 @@ function leafTex(c, cx, cy, rr, sd, z, cs, amt, lx, ly) {
   }
   c.globalAlpha = ga;
 }
+
+// ---- Shared by several files ----
+// The height of square x,y evened out with the squares round it, itself counting double. Only those at most `most` steps higher
+// or lower count, so cliffs stay sharp. e: the heights.
+const evenE = (e, x, y, most = CLF) => {
+  const v = e[y * W + x];
+  let s = 0,
+    n = 0;
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const X = x + dx,
+        Y = y + dy;
+      if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      const u = e[Y * W + X];
+      if (Math.abs(u - v) > most) continue;
+      const w = dx || dy ? 1 : 2;
+      s += u * w;
+      n += w;
+    }
+  return Math.round(s / n);
+};
+// A queue that gives back what costs least first, for finding routes: push(i, cost), pop() gives [cost, i], size()
+const minHeap = () => {
+  const q = [],
+    swap = (a, b) => ([q[a], q[b]] = [q[b], q[a]]);
+  return {
+    size: () => q.length,
+    push: (i, d) => {
+      q.push([d, i]);
+      let k = q.length - 1;
+      while (k > 0) {
+        const p = (k - 1) >> 1;
+        if (q[p][0] <= q[k][0]) break;
+        swap(p, k);
+        k = p;
+      }
+    },
+    pop: () => {
+      const top = q[0],
+        last = q.pop();
+      if (q.length) {
+        q[0] = last;
+        let k = 0;
+        for (;;) {
+          const l = 2 * k + 1,
+            r = l + 1;
+          let m = k;
+          if (l < q.length && q[l][0] < q[m][0]) m = l;
+          if (r < q.length && q[r][0] < q[m][0]) m = r;
+          if (m === k) break;
+          swap(m, k);
+          k = m;
+        }
+      }
+      return top;
+    }
+  };
+};
+// A line of points [x, y] made smooth by cutting its corners, `times` times over; closed: the last point joins the first
+const cutCorners = (P, times, closed) => {
+  for (let it = 0; it < times; it++) {
+    const n = P.length,
+      o = closed ? [] : [P[0]];
+    for (let k = 0; k < (closed ? n : n - 1); k++) {
+      const a = P[k],
+        b = P[(k + 1) % n];
+      o.push(
+        [0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]],
+        [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]
+      );
+    }
+    if (!closed) o.push(P[n - 1]);
+    P = o;
+  }
+  return P;
+};
+// Line work is kept in tiles TS squares a side, TW to a row. The ones that show in x0,y0 to x1,y1, whose drawing may reach up to
+// `before` squares left of or above its tile, or `after` right of or below it
+const tilesIn = ({tiles, TW, TS}, x0, y0, x1, y1, before = 1, after = 0) => {
+  const out = [];
+  for (let ty = Math.max(0, Math.floor((y0 - before) / TS)); ty <= Math.floor((y1 + after) / TS); ty++)
+    for (
+      let tx = Math.max(0, Math.floor((x0 - before) / TS));
+      tx <= Math.min(TW - 1, Math.floor((x1 + after) / TS));
+      tx++
+    ) {
+      const o = tiles.get(ty * TW + tx);
+      if (o) out.push(o);
+    }
+  return out;
+};

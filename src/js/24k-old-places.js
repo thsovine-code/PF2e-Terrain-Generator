@@ -893,17 +893,7 @@ SCF.grave = (RG, sd, am) => {
           j = (y + dy) * W + x + dx;
         if (!tc.includes(j) && b() < 0.8) sEdge(x, y, dx, dy, b() < 0.35 ? 67 : 131);
       }
-    const clr = (u, v, du, dv) => {
-        const i = Z.iu(u, v);
-        if (i < 0) return;
-        const [dx, dy] = Z.dir(du, dv),
-          x = i % W,
-          y = (i / W) | 0;
-        if (dy < 0) S.hw[i] = 0;
-        else if (dy > 0) S.hw[i + W] = 0;
-        else if (dx < 0) S.vw[y * (W + 1) + x] = 0;
-        else S.vw[y * (W + 1) + x + 1] = 0;
-      },
+    const clr = Z.noWall,
       vt = v0 - (tw >> 1);
     {
       const u = g > 0 ? a - 0.5 : a + L1 + 0.5,

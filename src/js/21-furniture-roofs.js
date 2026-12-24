@@ -479,16 +479,7 @@ function furnProps(c, z, ox, oy, list, lx, ly, lk, zq) {
       continue;
     }
     const key = [p.t, p.sd, Math.round(p.s * 100), (p.a || 0).toFixed(3), p.L, p.D, p.v, $('#pol').value].join('|');
-    const o = propSprite(p, key, () => {
-      const cv2 = document.createElement('canvas');
-      cv2.width = cv2.height = Math.max(1, n);
-      const g = SCTX(cv2);
-      g.scale(n / (2 * E), n / (2 * E));
-      furnArt(g, p, z, E - p.x * z, E - p.y * z, lx, ly, lk);
-      wcSprite(g, n, lx, ly, th, 'ink');
-      return {cs: cv2, Em: E / z};
-    });
-    drawSpr(c, o.cs, ox + p.x * z, oy + p.y * z, o.Em * z, 0);
+    propPic(c, p, z, ox, oy, key, E, n, th, lx, ly, (g, x, y) => furnArt(g, p, z, x, y, lx, ly, lk));
   }
 }
 

@@ -706,11 +706,7 @@ function drawForm(c, z, ox, oy, x0, y0, x1, y1) {
   c.strokeStyle = th.ink;
   c.globalAlpha = 0.3 * ink;
   c.lineWidth = Math.max(0.7, z * 0.014) / z;
-  for (let ty = Math.max(0, Math.floor((y0 - 1) / TS)); ty <= Math.floor(y1 / TS); ty++)
-    for (let tx = Math.max(0, Math.floor((x0 - 1) / TS)); tx <= Math.min(TW - 1, Math.floor(x1 / TS)); tx++) {
-      const P = tiles.get(ty * TW + tx);
-      if (P) c.stroke(P);
-    }
+  for (const P of tilesIn({tiles, TW, TS}, x0, y0, x1, y1)) c.stroke(P);
   c.restore();
 }
 // Paper grain over the finished map, anchored to the map, made once from the ground detail tile.

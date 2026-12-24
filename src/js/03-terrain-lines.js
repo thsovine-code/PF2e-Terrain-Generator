@@ -266,19 +266,7 @@ function trailGeo() {
       const r = reach(b[0], b[1]);
       if (r) Q.push(r);
     }
-    for (let it = 0; it < 3; it++) {
-      const o = [Q[0]];
-      for (let k = 0; k < Q.length - 1; k++) {
-        const p = Q[k],
-          q = Q[k + 1];
-        o.push(
-          [0.75 * p[0] + 0.25 * q[0], 0.75 * p[1] + 0.25 * q[1]],
-          [0.25 * p[0] + 0.75 * q[0], 0.25 * p[1] + 0.75 * q[1]]
-        );
-      }
-      o.push(Q[Q.length - 1]);
-      Q = o;
-    }
+    Q = cutCorners(Q, 3);
     P.moveTo(Q[0][0], Q[0][1]);
     for (let k = 1; k < Q.length; k++) P.lineTo(Q[k][0], Q[k][1]);
     // resample evenly, then build a ragged band whose width wanders, with worn patches, scuffs, pebbles, grass breaking through and tufts at the edges
@@ -549,19 +537,7 @@ function roadGeo() {
           c = P[k + 1];
         return [(a[0] + 2 * q[0] + c[0]) / 4, (a[1] + 2 * q[1] + c[1]) / 4];
       });
-    for (let it = 0; it < 3; it++) {
-      const o = [P[0]];
-      for (let k = 0; k < P.length - 1; k++) {
-        const a = P[k],
-          c = P[k + 1];
-        o.push(
-          [0.75 * a[0] + 0.25 * c[0], 0.75 * a[1] + 0.25 * c[1]],
-          [0.25 * a[0] + 0.75 * c[0], 0.25 * a[1] + 0.75 * c[1]]
-        );
-      }
-      o.push(P[P.length - 1]);
-      P = o;
-    }
+    P = cutCorners(P, 3);
     const n = P.length,
       L = [],
       R = [],
@@ -707,13 +683,7 @@ function roadGeo() {
 function drawRoads(c, z, ox, oy, x0, y0, x1, y1) {
   const G = roadGeo();
   if (!G || z < 6) return;
-  const {tiles, TW, TS} = G,
-    tl = [];
-  for (let ty = Math.max(0, Math.floor((y0 - 1) / TS)); ty <= Math.floor((y1 + 1) / TS); ty++)
-    for (let tx = Math.max(0, Math.floor((x0 - 1) / TS)); tx <= Math.min(TW - 1, Math.floor((x1 + 1) / TS)); tx++) {
-      const o = tiles.get(ty * TW + tx);
-      if (o) tl.push(o);
-    }
+  const tl = tilesIn(G, x0, y0, x1, y1, 1, 1);
   if (!tl.length) return;
   const iz = 1 / z,
     dirt = th.t[1];
@@ -1086,25 +1056,11 @@ function natSlopeLines() {
         for (let j = y * SB; j <= (y + 1) * SB; j++)
           for (let i = x * SB; i <= (x + 1) * SB; i++) g[j * GW + i] = hOwn(i / SB, j / SB, x, y);
       }
-    for (const ln of msLines(g, GW, GH, SB, m, L)) {
+    for (const ln of msLines(g, GW, SB, m, L)) {
       let P = ln.pts;
       if (P.length < 3) continue;
       const closed = ln.closed;
-      for (let it = 0; it < 2; it++) {
-        const o = [],
-          n = P.length;
-        for (let k = 0; k < (closed ? n : n - 1); k++) {
-          const a = P[k],
-            b = P[(k + 1) % n];
-          if (!closed && k === 0) o.push(a);
-          o.push(
-            [0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]],
-            [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]
-          );
-          if (!closed && k === n - 2) o.push(b);
-        }
-        P = o;
-      }
+      P = cutCorners(P, 2, closed);
       let j0 = false,
         j1 = false;
       if (!closed && JN.length && P.length > 4) {

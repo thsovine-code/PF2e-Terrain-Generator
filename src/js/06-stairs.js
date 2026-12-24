@@ -711,7 +711,9 @@ function flightPt(p) {
     add(cx, cy);
   }
 }
-function flightOpts(P) {
+// Which way a flight along the squares P leaves its last one, and the heights where it starts and just past its end. A flight of one
+// square goes toward its highest or lowest neighbour.
+function flightEnds(P) {
   const L = P.length,
     ev = (x, y) => S.e[cl(y, 0, H - 1) * W + cl(x, 0, W - 1)],
     [fx, fy] = P[L - 1];
@@ -734,7 +736,11 @@ function flightOpts(P) {
   }
   const bx = fx + SDX[dir],
     by = fy + SDY[dir],
-    past = bx < 0 || by < 0 || bx >= W || by >= H ? ev(fx, fy) : ev(bx, by),
+    past = bx < 0 || by < 0 || bx >= W || by >= H ? ev(fx, fy) : ev(bx, by);
+  return {dir, e0: ev(P[0][0], P[0][1]), past};
+}
+function flightOpts(P) {
+  const {dir, e0, past} = flightEnds(P),
     n = +$('#bsz').value,
     set = $('#stop').value === 's',
     e1 = set ? elv() : past;
@@ -742,7 +748,7 @@ function flightOpts(P) {
     n,
     turn: $('#strn').value,
     every: +$('#slnd').value,
-    e0: ev(P[0][0], P[0][1]),
+    e0,
     e1,
     land: set && Math.abs(e1 - past) >= 1 ? Math.min(2, n) : 0,
     dir,

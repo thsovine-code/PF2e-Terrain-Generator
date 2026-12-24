@@ -337,23 +337,7 @@ $('#smb').onclick = () => {
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       if (!inReg(x, y)) continue;
-      const i = y * W + x,
-        v = S.e[i];
-      let s = 0,
-        c = 0;
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx,
-            ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-          const u = S.e[ny * W + nx];
-          if (Math.abs(u - v) <= 3) {
-            const w = dx || dy ? 1 : 2;
-            s += u * w;
-            c += w;
-          }
-        }
-      n[i] = Math.round(s / c);
+      n[y * W + x] = evenE(S.e, x, y);
     }
   S.e = n;
   for (let i = 0; i < W * H; i++) if (S.t[i] === 3 && S.e[i] > wmax()) S.t[i] = 0;

@@ -36,6 +36,15 @@ function gKit(RG, sd, sc) {
     const [x, y] = Z.dir(du, dv);
     return Math.atan2(y, x);
   };
+  // takes away the wall on the side of the square at u,v that faces (du,dv)
+  Z.noWall = (u, v, du, dv) => {
+    const i = iu(u, v);
+    if (i < 0) return;
+    const [dx, dy] = Z.dir(du, dv),
+      j = ((i / W) | 0) * (W + 1) + (i % W);
+    if (dy) S.hw[dy < 0 ? i : i + W] = 0;
+    else S.vw[dx < 0 ? j : j + 1] = 0;
+  };
   Z.each = f => {
     for (let y = RG[1]; y <= RG[3]; y++)
       for (let x = RG[0]; x <= RG[2]; x++) {

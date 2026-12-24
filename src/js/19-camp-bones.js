@@ -1444,16 +1444,7 @@ function campProps(c, z, ox, oy, list, lx, ly, lk, zq) {
         p.nm,
         p.tl
       ].join('|');
-    const o = propSprite(p, key, () => {
-      const cv2 = document.createElement('canvas');
-      cv2.width = cv2.height = Math.max(1, n);
-      const g = SCTX(cv2);
-      g.scale(n / (2 * E), n / (2 * E));
-      campArt(g, p, z, E - p.x * z, E - p.y * z, lx, ly, lk);
-      wcSprite(g, n, lx, ly, T, 'ink');
-      return {cs: cv2, Em: E / z};
-    });
-    drawSpr(c, o.cs, ox + p.x * z, oy + p.y * z, o.Em * z, 0);
+    propPic(c, p, z, ox, oy, key, E, n, T, lx, ly, (g, x, y) => campArt(g, p, z, x, y, lx, ly, lk));
   }
 }
 // Shadow casters for camp and bone props (heights in elevation steps of 2.5 ft).
