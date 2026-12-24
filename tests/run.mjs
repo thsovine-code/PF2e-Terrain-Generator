@@ -1737,8 +1737,8 @@ if (!ONLY || ONLY.has('saves'))
     try {
       const url = pathToFileURL(join(root, 'dist/index.html')).href,
         open = async () => {
-          await p2.waitForFunction(() => typeof runScene === 'function' && typeof TABS === 'object');
-          await p2.waitForTimeout(700);
+          await p2.waitForFunction(() => !loading);
+          await p2.waitForTimeout(200);
         };
       const saved = async () => {
         await p2.waitForTimeout(500);

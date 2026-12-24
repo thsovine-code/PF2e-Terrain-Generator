@@ -474,7 +474,9 @@ function resizeMap(nw, nh, ax, ay) {
     hw: GEN.hw.map(i => edge(0, i)).filter(i => i >= 0),
     vw: GEN.vw.map(i => edge(1, i)).filter(i => i >= 0),
     st: GEN.st.filter(q => mvIn(T, q)).map(q => mvStair(q, T)),
-    ...(wo.length ? {wo} : {})
+    ...(wo.length ? {wo} : {}),
+    ...(GEN.keep ? {keep: GEN.keep.map(i => mvI(T, i)).filter(i => i >= 0)} : {}),
+    ...(GEN.sw ? {sw: 1} : {})
   };
   for (const b of BL.filter(b => !bSqs(b).every(([x, y]) => mvAt(T, x, y) >= 0))) bForget(b);
   BL = BL.map(b => mvBld(b, T));

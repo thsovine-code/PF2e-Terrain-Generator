@@ -73,15 +73,7 @@ function galWork({ctl, EL}) {
   onmessage = async e => {
     const {k, l, sd, w, h, z} = e.data;
     try {
-      W = w;
-      H = h;
-      S = mk(W, H);
-      PR = [];
-      ST = [];
-      BL = [];
-      OB = [];
-      GEN = genCopy(null);
-      reg = rmask = ONMAP = null;
+      loadSnap(blank(w, h));
       und = [];
       red = [];
       lookSsn = lookWx = lookChs = false;

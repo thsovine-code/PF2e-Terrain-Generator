@@ -5,6 +5,9 @@ const flash = (t, ms, act) => {
   say(t, act);
   sayT = setTimeout(() => say(''), ms || 2500);
 };
+// A tab is {name, snap, und, red, ui, th, wm, view}: its map as a snap() (01-core), its undo lists, its settings, and where the
+// view was. ser is the form autosave keeps, until the tab changes. tabSave fills it in from the page; tabPut puts its map and settings on the
+// page (what it lacks stays as it is: a new tab has no settings, a loaded one no view).
 function tabSave(t) {
   t.snap = snap();
   t.und = und;
@@ -13,44 +16,26 @@ function tabSave(t) {
   t.th = $('#thm').value;
   t.wm = wmax();
   t.view = {...view};
-  t.reg = reg;
-  t.rmask = rmask;
   t.ser = null;
+}
+function tabPut(t) {
+  BSEL = null;
+  loadSnap(t.snap || blank(80, 60));
+  uiSet(t.ui);
+  if (t.th) applyThemeName(t.th);
+  if (t.wm !== undefined) {
+    $('#wmx').value = t.wm;
+    wmu();
+  }
+  scnToSel();
+  if (t.view) view = {...t.view};
+  else fit();
 }
 function tabLoad(t) {
   pvEnd(true);
-  if (t.snap) {
-    loadSnap(t.snap);
-    und = t.und || [];
-    red = t.red || [];
-    uiSet(t.ui);
-    applyThemeName(t.th || 'meadow');
-    $('#wmx').value = t.wm;
-    wmu();
-    reg = t.reg || null;
-    rmask = t.rmask || null;
-    if (t.view) view = {...t.view};
-    else fit();
-    scnToSel();
-  } else {
-    W = 80;
-    H = 60;
-    S = mk(W, H);
-    PR = [];
-    ST = [];
-    BL = [];
-    OB = [];
-    GEN = genCopy(null);
-    ONMAP = null;
-    notesUI();
-    und = [];
-    red = [];
-    reg = null;
-    rmask = null;
-    $('#gw').value = W;
-    $('#gh').value = H;
-    fit();
-  }
+  tabPut(t);
+  und = t.und || [];
+  red = t.red || [];
   render();
 }
 function newTab(name, copy) {
@@ -58,15 +43,7 @@ function newTab(name, copy) {
   const t = {name: name || 'Map ' + (TABS.length + 1)};
   if (copy) {
     const o = TABS[ct];
-    t.snap = o.snap;
-    t.und = [];
-    t.red = [];
-    t.ui = o.ui;
-    t.th = o.th;
-    t.wm = o.wm;
-    t.view = {...o.view};
-    t.reg = null;
-    t.rmask = null;
+    Object.assign(t, {ui: o.ui, th: o.th, wm: o.wm, view: o.view, snap: {...o.snap, rg: null, rm: null}});
   }
   TABS.push(t);
   ct = TABS.length - 1;
@@ -814,78 +791,70 @@ function thumb() {
     return '';
   }
 }
-async function dump() {
-  const o = {
-    app: 'tactical-map-painter',
-    v: 5,
-    name: TABS[ct].name,
-    saved: new Date().toISOString(),
-    W,
-    H,
-    sc: ONMAP,
-    wm: wmax(),
-    pr: PR,
-    st: ST,
-    bl: BL,
-    ob: OB,
-    ui: uiGet(),
-    th: $('#thm').value,
-    gen: GEN,
-    enc: 'gzip-base64',
-    thumb: thumb()
+// ---- Saves ----
+// A saved map is a tab's map, less what is only for undo, with its name and settings: serTab makes one and tabIn reads one, for
+// autosave and for files alike, so whatever undo keeps, saves keep too. The browser's database takes the grids as they are;
+// where a save has to be text (a file, or autosave's fallback) packed turns each into a gzip-base64 string.
+const serTab = t => {
+  const o = {...t.snap, name: t.name, ui: t.ui, th: t.th, wm: t.wm};
+  for (const k in HOLDS) if (HOLDS[k].undo) delete o[k];
+  return o;
+};
+const packed = async o => {
+  const n = {...o};
+  for (const k of [...K, 'gm'])
+    if (o[k]) n[k] = await zip(new Uint8Array(o[k].buffer, o[k].byteOffset, o[k].byteLength));
+  return n;
+};
+// Reads a map saved by any version, back to v38, as a tab. A grid may be a string (see packed), an array, or a plain list of
+// numbers, which for ground painted by hand was [value, run length, ...]. Fields and grids an old save lacks are left empty.
+// Throws 'bad' if it is not a map.
+async function tabIn(o) {
+  if (!(o.W > 0 && o.H > 0 && o.e && o.hw && o.vw)) throw 'bad';
+  const grid = async (v, like) => {
+    if (typeof v !== 'string') return v;
+    const u = await unzip(v);
+    return new like.constructor(u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength));
   };
-  for (const k of K) o[k] = await zip(new Uint8Array(S[k].buffer, S[k].byteOffset, S[k].byteLength));
-  if (gmArr()) o.gm = await zip(S.gm);
-  return JSON.stringify(o);
+  const m = {W: o.W, H: o.H};
+  for (const k in HOLDS) if (!HOLDS[k].undo) m[k] = o[k];
+  if ((await grid(o.e, S.e)).length !== o.W * o.H) throw 'bad';
+  Object.assign(m, mk(o.W, o.H));
+  for (const k of K) {
+    if (!o[k]) continue;
+    const v = await grid(o[k], m[k]);
+    if (v.length !== m[k].length) throw 'bad';
+    m[k].set(v);
+  }
+  if (o.gm) {
+    const n = o.W * GMR * o.H * GMR,
+      v = Array.isArray(o.gm) ? unrle(o.gm, n) : await grid(o.gm, new Uint8Array(0));
+    m.gm = v.length === n ? v : null;
+  }
+  return {name: o.name, snap: m, ui: o.ui, th: o.th || 'meadow', wm: o.wm === undefined ? 4 : o.wm};
+}
+const unrle = (a, n) => {
+  const u = new Uint8Array(n);
+  let i = 0;
+  for (let k = 0; k < a.length; k += 2) {
+    u.fill(a[k], i, i + a[k + 1]);
+    i += a[k + 1];
+  }
+  return u;
+};
+// The open map as the text of a file, and a file's map onto the open tab
+async function dump() {
+  const t = TABS[ct];
+  tabSave(t);
+  const head = {app: 'tactical-map-painter', v: 5, saved: new Date().toISOString(), enc: 'gzip-base64', thumb: thumb()};
+  return JSON.stringify({...head, ...(await packed(serTab(t)))});
 }
 async function undump(t) {
   const o = JSON.parse(t);
   if (o.v > 5) throw 'newer';
-  if (typeof o.e === 'string')
-    for (const k of K) {
-      if (typeof o[k] !== 'string') continue;
-      const u = await unzip(o[k]);
-      o[k] = new S[k].constructor(u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength));
-    }
-  if (!(
-    o.W > 0 &&
-    o.H > 0 &&
-    o.e.length === o.W * o.H &&
-    o.hw.length === o.W * (o.H + 1) &&
-    o.vw.length === (o.W + 1) * o.H
-  ))
-    throw 'bad';
-  const n = mk(o.W, o.H);
-  K.forEach(k => o[k] && n[k].set(o[k]));
-  if (typeof o.gm === 'string') {
-    const g = await unzip(o.gm);
-    if (g.length === o.W * GMR * o.H * GMR) n.gm = g;
-  }
-  W = o.W;
-  H = o.H;
-  S = n;
-  GMV++;
-  OB = o.ob || [];
+  const n = await tabIn(o);
   OSEL = null;
-  PR = o.pr || [];
-  ST = o.st || [];
-  BL = o.bl || [];
-  BSEL = null;
-  GEN = genCopy(o.gen && o.gen.hw ? o.gen : null);
-  reg = null;
-  rmask = null;
-  ONMAP = o.sc || null;
-  notesUI();
-  scnToSel();
-  if (o.wm !== undefined) {
-    $('#wmx').value = o.wm;
-    wmu();
-  }
-  uiSet(o.ui);
-  $('#gw').value = W;
-  $('#gh').value = H;
-  applyThemeName(o.th || 'meadow');
-  fit();
+  tabPut(n);
 }
 $('#sv').onclick = async () => {
   try {
@@ -953,53 +922,27 @@ const svi = m => {
 };
 let saveT = 0,
   pend = null;
-// An autosaved tab is its whole snap() (01-core) plus its name and settings, so whatever an undo step keeps, autosave keeps too:
-// a field added to snap() is saved without being listed again here. (Shapes and hand-painted ground were once lost that way.)
-const serTab = t => ({...t.snap, name: t.name, ui: t.ui, th: t.th, wm: t.wm});
-// Hand-painted ground as [value, run length, ...] for the localStorage fallback, where 64 numbers a square would not fit.
-const rle = u => {
-  const o = [];
-  for (let i = 0; i < u.length;) {
-    let j = i + 1;
-    while (j < u.length && u[j] === u[i]) j++;
-    o.push(u[i], j - i);
-    i = j;
-  }
-  return o;
-};
-const unrle = (a, n) => {
-  const u = new Uint8Array(n);
-  let i = 0;
-  for (let k = 0; k < a.length; k += 2) {
-    u.fill(a[k], i, i + a[k + 1]);
-    i += a[k + 1];
-  }
-  return u;
-};
+// Autosave: {v, at: when, cur: the open tab, tabs}, kept in the browser's database under 'maps', or if that fails in localStorage under
+// 'tmp2', a much smaller place.
+let loading = true, // still bringing back the saved maps: saving now would write over them, so it waits
+  late = false;
 function autosave() {
+  if (loading) {
+    late = true;
+    return;
+  }
   try {
     tabSave(TABS[ct]);
-    const payload = {v: 2, cur: ct, tabs: TABS.map((t, i) => (i === ct ? serTab(t) : t.ser || (t.ser = serTab(t))))};
+    const all = {v: 2, at: Date.now(), cur: ct, tabs: TABS.map(t => t.ser || (t.ser = serTab(t)))};
     svi('saving');
     pend = async () => {
       pend = null;
       try {
-        await IDB.set('maps', payload);
+        await IDB.set('maps', all);
         svi('ok');
       } catch (_) {
         try {
-          localStorage.setItem(
-            'tmp2',
-            JSON.stringify({
-              cur: payload.cur,
-              tabs: payload.tabs.map(x => ({
-                ...x,
-                gm: x.gm ? rle(x.gm) : null,
-                rm: null,
-                ...Object.fromEntries(K.map(k => [k, [...x[k]]]))
-              }))
-            })
-          );
+          localStorage.setItem('tmp2', JSON.stringify({...all, tabs: await Promise.all(all.tabs.map(packed))}));
           svi('ok');
         } catch (__) {
           svi('err');
@@ -1019,61 +962,41 @@ document.addEventListener('visibilitychange', () => {
     pend();
   }
 });
-const fromSaved = ({name, ui, th, wm, ...x}) => {
-  const m = mk(x.W, x.H);
-  K.forEach(k => x[k] && m[k].set(x[k]));
-  const gm = x.gm ? (Array.isArray(x.gm) ? unrle(x.gm, x.W * GMR * x.H * GMR) : x.gm) : null;
-  return {
-    name,
-    snap: {
-      ...x,
-      sc: x.sc || null,
-      gen: x.gen || null,
-      pr: x.pr || [],
-      st: x.st || [],
-      bl: x.bl || [],
-      ob: x.ob || [],
-      gm,
-      rg: null,
-      rm: null,
-      ...m
-    },
-    und: [],
-    red: [],
-    ui,
-    th: th || 'meadow',
-    wm: wm === undefined ? 4 : wm,
-    view: null,
-    reg: null,
-    rmask: null
+// On opening, bring back what autosave kept. The fallback comes first, as it is there at once; the database's follows unless it is the
+// older of the two. 'tmp1' is one map in the form of a file, from versions that had no tabs.
+async function autoload() {
+  const get = async f => {
+    try {
+      const o = await f();
+      return o && o.tabs && o.tabs.length ? o : null;
+    } catch (_) {
+      return null;
+    }
   };
-};
-try {
-  const s2 = localStorage.getItem('tmp2');
-  if (s2) {
-    const o = JSON.parse(s2);
-    TABS = o.tabs.map(fromSaved);
-    ct = Math.min(o.cur || 0, TABS.length - 1);
+  const put = async o => {
+    const t = (await Promise.allSettled(o.tabs.map(tabIn))).map(r => r.value); // undefined: could not be read
+    if (!t.some(Boolean)) return;
+    ct = t.slice(0, o.cur || 0).filter(Boolean).length;
+    TABS = t.filter(Boolean);
+    ct = Math.min(ct, TABS.length - 1);
     tabLoad(TABS[ct]);
-  } else {
-    const s1 = localStorage.getItem('tmp1');
-    if (s1) undump(s1).catch(() => {});
-  }
-} catch (_) {}
-try {
-  IDB.get('maps')
-    .then(o => {
-      if (o && o.tabs && o.tabs.length) {
-        TABS = o.tabs.map(fromSaved);
-        ct = Math.min(o.cur || 0, TABS.length - 1);
-        tabLoad(TABS[ct]);
-        tabsUI();
-        fit();
-        svi('ok');
-      }
-    })
-    .catch(() => {});
-} catch (_) {}
+    tabsUI();
+    svi('ok');
+  };
+  const b = await get(() => JSON.parse(localStorage.getItem('tmp2')));
+  try {
+    if (b) await put(b);
+    else if (localStorage.getItem('tmp1')) await undump(localStorage.getItem('tmp1'));
+  } catch (_) {}
+  const a = await get(() => IDB.get('maps'));
+  if (a && !(b && b.at > (a.at || 0))) await put(a);
+}
+autoload()
+  .catch(() => {})
+  .then(() => {
+    loading = false;
+    if (late) autosave();
+  });
 // Start on Generate with Pan picked, so a first click or drag on the map changes nothing
 setTheme();
 setTool('pan');

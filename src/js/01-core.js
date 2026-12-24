@@ -43,50 +43,65 @@ const mk = (w, h) => ({
   vw: new Uint8Array((w + 1) * h)
 });
 S = mk(W, H);
-// wo (the outlines of smooth castle walls, 07b) is shared, not copied: its pieces are never changed once made
-const genCopy = g =>
-  g
-    ? {hw: g.hw.slice(), vw: g.vw.slice(), st: g.st.map(q => ({...q})), ...(g.wo ? {wo: g.wo} : {})}
-    : {hw: [], vw: [], st: []};
-let ONMAP = null; // the scenes on the map: {s:[names], m:'s' side by side or 'b' blended}; kept with undo, tabs and saves
+// What the generators made (GEN): hw and vw, wall edges; st, stairs; and where there are any, wo, the outlines of smooth castle
+// walls (07b); keep, the squares later props and add-ons stay clear of (streets, yards, doorways); sw, set if ramps may not run
+// into the water (22). wo's pieces are shared, not copied: they are never changed once made.
+const genCopy = g => {
+  const o = {hw: [], vw: [], st: [], ...g};
+  for (const k of ['hw', 'vw', 'keep']) if (o[k]) o[k] = o[k].slice();
+  o.st = o.st.map(q => ({...q}));
+  return o;
+};
+let ONMAP = null; // the scenes on the map: {s:[names], m:'s' side by side or 'b' blended}
+
+// ---- What a map holds ----
+// Its size, its grids (K, in S) and the fields listed here. Undo steps, tabs, autosave and saved files all go through this one
+// list, so something new that a map learns to hold needs its line here and nowhere else to be kept by all of them. (Moving and
+// copying pieces of a map is 20b-move's.) get takes a copy off the map; set puts one on, and is given undefined by a save from
+// before there was such a field; undo: kept in undo steps and tabs, left out of saves.
+const HOLDS = {
+  // ground painted by hand (09b), GMR points a side in every square, or null
+  gm: {
+    get: () => (S.gm ? S.gm.slice() : null),
+    set: v => {
+      S.gm = v ? v.slice() : null;
+      GMV++;
+    }
+  },
+  pr: {get: () => PR.map(p => ({...p})), set: v => (PR = (v || []).map(p => ({...p})))}, // props
+  st: {get: () => ST.map(s => ({...s})), set: v => (ST = (v || []).map(s => ({...s})))}, // stairs
+  bl: {get: () => BL.map(bCopy), set: v => (BL = (v || []).map(bCopy))}, // buildings
+  // editable shapes (06b)
+  ob: {
+    get: () => OB.map(obCopy),
+    set: v => {
+      OB = (v || []).map(obCopy);
+      if (!obById(OSEL)) OSEL = null;
+    }
+  },
+  gen: {get: () => genCopy(GEN), set: v => (GEN = genCopy(v && v.hw ? v : null))}, // what the generators made
+  sc: {get: () => ONMAP, set: v => (ONMAP = v || null)}, // the scenes on it
+  rg: {undo: true, get: () => (reg ? [...reg] : null), set: v => (reg = v || null)}, // the selected area
+  rm: {undo: true, get: () => (rmask ? rmask.slice() : null), set: v => (rmask = v || null)}
+};
 const snap = () => {
-  const o = {
-    W,
-    H,
-    sc: ONMAP,
-    gen: genCopy(GEN),
-    rg: reg ? [...reg] : null,
-    rm: rmask ? rmask.slice() : null,
-    pr: PR.map(p => ({...p})),
-    st: ST.map(s => ({...s})),
-    bl: BL.map(bCopy),
-    gm: S.gm ? S.gm.slice() : null,
-    ob: OB.map(obCopy)
-  };
-  K.forEach(k => (o[k] = S[k].slice()));
+  const o = {W, H};
+  for (const k of K) o[k] = S[k].slice();
+  for (const k in HOLDS) o[k] = HOLDS[k].get();
   return o;
 };
 const loadSnap = o => {
   W = o.W;
   H = o.H;
   S = {};
-  K.forEach(k => (S[k] = o[k].slice()));
-  S.gm = o.gm ? o.gm.slice() : null;
-  GMV++;
-  OB = (o.ob || []).map(obCopy);
-  if (!obById(OSEL)) OSEL = null;
-  PR = o.pr.map(p => ({...p}));
-  ST = o.st.map(s => ({...s}));
-  BL = (o.bl || []).map(bCopy);
-  reg = o.rg || null;
-  rmask = o.rm || null;
-  GEN = genCopy(o.gen);
-  ONMAP = o.sc || null;
+  for (const k of K) S[k] = o[k].slice();
+  for (const k in HOLDS) HOLDS[k].set(o[k]);
   notesUI();
   $('#gw').value = W;
   $('#gh').value = H;
   rzUI();
 };
+const blank = (w, h) => ({W: w, H: h, ...mk(w, h)}); // an empty map, for loadSnap
 // While a stroke or a drag is under way (PAINT), line work that is built for the whole map may lag behind it. paced(F,ms): may
 // function F's cached result (F.v) be shown again instead of building it afresh? It is rebuilt at most every ms milliseconds,
 // never so often that it takes more than about a seventh of the time, and no more than one costly kind a frame, so strokes stay
@@ -120,7 +135,8 @@ const built = F => {
 let pv = null,
   gnOn = false,
   PAINT = false,
-  CLIP = null; // The undo list (und, and red for redo) holds whole maps, at most 40, and between them small steps {look} with only the look
+  CLIP = null;
+// The undo list (und, and red for redo) holds whole maps, at most 40, and between them small steps {look} with only the look
 // settings that changed (25c). A map step has look too when it changed both, as a scene does. undRoom(n) drops the oldest.
 const undRoom = n => {
   let k = 0;
