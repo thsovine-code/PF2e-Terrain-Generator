@@ -1237,7 +1237,7 @@ function groundFill(o, x0, y0, x1, y1) {
               i10 = (Y0 & DM) * 512 + ((X0 + 1) & DM),
               i01 = ((Y0 + 1) & DM) * 512 + (X0 & DM),
               i11 = ((Y0 + 1) & DM) * 512 + ((X0 + 1) & DM);
-            var nA = bil4(DT.a, i00, i10, i01, i11, ax, ay),
+            const nA = bil4(DT.a, i00, i10, i01, i11, ax, ay),
               nB = bil4(DT.b, i00, i10, i01, i11, ax, ay);
             {
               let dv = 1 + (nA - 0.5) * 0.12 + (nB - 0.5) * 0.1 * fineA;
@@ -1282,8 +1282,7 @@ function groundFill(o, x0, y0, x1, y1) {
                     mdx = MDX,
                     mdy = MDY,
                     h = fieldAt(u + mdx, v + mdy) + nz,
-                    hq = terr(h, wd),
-                    fr = h - Math.floor(h);
+                    hq = terr(h, wd);
                   let liq = 0;
                   {
                     const dq = terrD(h, wd);

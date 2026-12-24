@@ -9,7 +9,7 @@ SCF.hill = (RG, sd, am) => {
   const Z = bKit(RG, sd, 'hill'),
     kind = layOf('hill'),
     r = Z.R_('plan'),
-    {U, V, k, e, t, K} = Z,
+    {U, V, k, e, t} = Z,
     q = cl(k, 0.55, 1.15),
     fs = hgt(4),
     b = Z.R_('stones'),
@@ -132,15 +132,7 @@ SCF.hill = (RG, sd, am) => {
       const a2 = a1 + (r() < 0.5 ? 1 : -1) * 1.15;
       Z.cut([P(a2, 1.22), P(a2 + 0.1, 0.9), P(a2 - 0.12, 0.62), P(a2, 0.32)], 2, {rough: 0.55, g: 2});
     }
-    const tw = tower(
-      T[n - 1].u,
-      T[n - 1].v,
-      5 + (q > 0.9 ? 1 : 0),
-      5,
-      Math.cos(a0 + w * turn) > 0 ? 1 : -1,
-      0,
-      n * fs + 1
-    );
+    tower(T[n - 1].u, T[n - 1].v, 5 + (q > 0.9 ? 1 : 0), 5, Math.cos(a0 + w * turn) > 0 ? 1 : -1, 0, n * fs + 1);
     if (q > 0.75) {
       const m2 = Z.mask(
         (u, v, x, y, i) => Math.hypot(u - T[n - 1].u, (v - T[n - 1].v) * 1.1) < 5.4 * q && e[i] === n * fs + 1
@@ -660,8 +652,7 @@ SCF.grave = (RG, sd, am) => {
     ease(old, hO, 7);
     for (let i = 0; i < N; i++) if (nw[i] && !old[i]) e[i] = b1;
     ground(old, hO);
-    const e1 = u0 + g * (Ro * 0.55 + ln),
-      side = r() < 0.5 ? 1 : -1,
+    const side = r() < 0.5 ? 1 : -1,
       gm =
         side > 0
           ? Z.gate(all, g, 0, Math.round(v0 + s1 * 1.5), 2)
@@ -707,18 +698,17 @@ SCF.grave = (RG, sd, am) => {
     );
     row(old, -g * 0, -1, {gx: 1.8, gy: 2.9, old: 1, f: 0.34});
     pit(nw, 2 + (am > 3 ? 1 : 0));
-    const bs = u0 - g * Ro * 0.2,
-      dn = Z.ring(all, 3, {
-        gates: [gm, gb],
-        skip: (u, v) => vn(u * 0.17, v * 0.17, sd + 703) > 0.71,
-        low: (u, v) => vn(u * 0.17, v * 0.17, sd + 703) > 0.64
-      });
+    const dn = Z.ring(all, 3, {
+      gates: [gm, gb],
+      skip: (u, v) => vn(u * 0.17, v * 0.17, sd + 703) > 0.71,
+      low: (u, v) => vn(u * 0.17, v * 0.17, sd + 703) > 0.64
+    });
     for (const [x, y, dx, dy] of dn) {
       const j = (y + dy) * W + x + dx;
       if (j >= 0 && j < N && b() < 0.5 && t[j] < 3) S.r[j] = 8;
     }
     for (const a of [0.6, 2.3, 4.1, 5.3]) yew(u0 + Math.cos(a) * Ro * 0.78, v0 + Math.sin(a) * Ro * 0.78);
-    const fr = [far[0] * 0.4 + g * U * 0.6, far[1] * 0.4 + (r() - 0.5) * V];
+    r(); // not used, but it keeps the random numbers after it as they were
     lane(
       [
         gm.o,
@@ -738,10 +728,6 @@ SCF.grave = (RG, sd, am) => {
       hw = (15 + 2.5 * r()) * q,
       vb = v0 + s1 * Math.round(dep * n * 0.5 + 1),
       D_ = v => (vb - v) * s1,
-      lv = v => {
-        const d = D_(v);
-        return d < 0 ? 0 : Math.min(n, 1 + Math.floor(d / dep));
-      },
       wv = (u, j) => Math.round(0.9 * Math.sin((u - u0) * 0.09 + j * 1.7 + (sd % 7)));
     // d: how far up the hill; below it the ground runs level, above the last terrace the hill goes on as it was
     Z.each((i, u, v, x, y) => {
@@ -812,8 +798,8 @@ SCF.grave = (RG, sd, am) => {
         ],
         1
       );
-    const cu = Math.round(u0 + g * hw * (0.1 + 0.2 * r())),
-      cb = crypt(cu, vb - s1 * (dep * n - 2.6), 7, 4, 0, s1);
+    const cu = Math.round(u0 + g * hw * (0.1 + 0.2 * r()));
+    crypt(cu, vb - s1 * (dep * n - 2.6), 7, 4, 0, s1);
     lane(
       [
         [xs[n - 1], vb - s1 * (dep * (n - 1) + 2)],
@@ -927,8 +913,7 @@ SCF.grave = (RG, sd, am) => {
       if (Z.stair(o, v, -g, 0)) clr(u, v, g, 0);
     }
     {
-      const rl = Math.max(4, (H_ - hC) * 0.75 + 1),
-        y = s1 > 0 ? vt + tw : vt,
+      const y = s1 > 0 ? vt + tw : vt,
         x = ta + (tw >> 1) + 0.5;
       Z.slump(x - 0.5, y, 0, s1, 2, H_);
       for (const o of [-1, 0]) clr(x + o, y - s1 * 0.5, 0, s1);
@@ -972,7 +957,7 @@ SCF.grave = (RG, sd, am) => {
           i = Z.iu(u, v);
         if (i < 0 || !yard[i] || S.f[i]) continue;
         if ((v - v0) * s1 > ry * 0.3 && (u - u0) * g > rx * 0.1) continue;
-        const h = Math.abs(Math.cos(z)) > 0.7 ? 1 : 0;
+
         one(u, v, g, 0, d < 0.75 ? 1 : 0.5, 0.24);
       }
     }
@@ -993,16 +978,16 @@ SCF.grave = (RG, sd, am) => {
     }
     for (const z of [0.5, 1.5, 2.6, 3.9, 5.4]) yew(u0 + Math.cos(z) * rx * 0.84, v0 + Math.sin(z) * ry * 0.8);
     {
-      const x = u0 - g * rx * 0.15,
-        B = Z.house(
-          Math.round(x) - 1,
-          Math.round(v0 - s1 * (ry + 3)) - 1,
-          Math.round(x) + 2,
-          Math.round(v0 - s1 * (ry + 3)) + 1,
-          g,
-          0,
-          {k: 'store', rooms: 0}
-        );
+      const x = u0 - g * rx * 0.15;
+      Z.house(
+        Math.round(x) - 1,
+        Math.round(v0 - s1 * (ry + 3)) - 1,
+        Math.round(x) + 2,
+        Math.round(v0 - s1 * (ry + 3)) + 1,
+        g,
+        0,
+        {k: 'store', rooms: 0}
+      );
     }
     lane([gm.o, gm.far(5), [-g * (U + 4), gm.far(5)[1] + (r() - 0.5) * V * 0.8]], 2, 'd');
     lane([gs.o, gs.far(5), [gs.far(5)[0] + (r() - 0.5) * 20, -s1 * (V + 4)]], 1);
@@ -1089,8 +1074,7 @@ SCF.grave = (RG, sd, am) => {
         }
     }
     // ways between lane and bank: a stair in the ring, a fallen tomb front, and a slip where the bank came down
-    const x1 = u0 + g * (Rc * 0.86),
-      y1 = yv - s1 * (Rc * 0.62);
+
     Z.steps(u0 + g * (Rc + R(3.4) + R(3.3)), yv + s1 * 0.5, 0, s1, 1, 1, 1);
     Z.steps(u0 - g * (Rc + 0.9), yv - s1 * 0.5, 0, -s1, 1, 1, 1);
     {
@@ -1155,7 +1139,6 @@ SCF.circle = (RG, sd, am) => {
     r = Z.R_('plan'),
     {U, V, k, e, t, K} = Z,
     q = cl(k, 0.6, 1.15),
-    N = W * H,
     u0 = (r() - 0.5) * U * 0.3,
     v0 = (r() - 0.5) * V * 0.2,
     b = Z.R_('stones'),
@@ -1460,9 +1443,7 @@ SCF.circle = (RG, sd, am) => {
       l = Z.across(r, u0, bs, V * (0.24 + 0.12 * r()), {form: r() < 0.5 ? 'bow' : 'ess'}),
       F = l.field(),
       s0 = l.q(u0, bs)[0],
-      ww = 2.1 + 0.7 * r(),
-      side = s1,
-      near = i => F.d[i] * l.sgn_ < 0;
+      ww = 2.1 + 0.7 * r();
     // which side of the stream the ring is on
     const sg = l.q(u0, v0)[1] < 0 ? -1 : 1,
       wf = s => ww * (0.85 + 0.5 * vn(s * 0.09, 3, sd + 751)),
@@ -1759,7 +1740,7 @@ SCF.quarry = (RG, sd, am) => {
       ['B', 0.3, -1, 0.8]
     ]);
     Z.gear(b, ...c2, [['C', -g * 8, s1 * 2.6]]);
-    const sh = shed(u0 - g * (hu - 2), v0 - s1 * (hv + 5), 0, s1);
+    shed(u0 - g * (hu - 2), v0 - s1 * (hv + 5), 0, s1);
     {
       const a = [u0 - g * (hu - 2) + 0.5, v0 - s1 * (hv + 2.6)];
       Z.road([a, [u0 - g * (hu + 3), v0 - s1 * hv * 0.6], [c1[0] - g * 1, c1[1]]], 1, 't');
@@ -1907,7 +1888,6 @@ SCF.quarry = (RG, sd, am) => {
       hu = (18 + 2.5 * r()) * q,
       hv = (12.5 + 1.5 * r()) * q,
       wl = -1,
-      an = 0,
       dd = (u, v) => Math.min(hu - Math.abs(u - u0 + jag(0, v, 781, 1.8)), hv - Math.abs(v - v0 + jag(u, 0, 782, 1.8))),
       bw = 3.4 * q;
     Z.each((i, u, v, x, y) => {
@@ -1954,7 +1934,6 @@ SCF.quarry = (RG, sd, am) => {
       ],
       rl = Z.line(rb, 6),
       rF = rl.field(),
-      mid = Z.iu(u0 - g * 1 * q, v0),
       nt = rl.len * (0.68 + 0.1 * r());
     Z.each((i, u, v, x, y) => {
       if (t[i] !== 3) return;
@@ -2209,7 +2188,6 @@ SCF.bones = (RG, sd, am) => {
     r = Z.R_('plan'),
     {U, V, k, e, t, K} = Z,
     q = cl(k, 0.6, 1.15),
-    N = W * H,
     u0 = (r() - 0.5) * U * 0.3,
     v0 = (r() - 0.5) * V * 0.2,
     b = Z.R_('bones'),
@@ -2422,7 +2400,6 @@ SCF.bones = (RG, sd, am) => {
     const [cu, cv, tu, tv] = l.tan(s0),
       nu = -tv,
       nv = tu,
-      bk = s => wf(s),
       P = (p, o) => [cu + nu * p + tu * (o || 0), cv + nv * p + tv * (o || 0)],
       w0 = wf(s0);
     // the spine and the earth packed into it: two squares wide, a gap where it has parted
@@ -2581,7 +2558,7 @@ SCF.bones = (RG, sd, am) => {
       }
     });
     // ribs over the slot, the skull thrust out of the face beside the way in, the tail lost in the rock
-    const [cu, cv, tu, tv] = l.tan(s0),
+    const [, , tu, tv] = l.tan(s0),
       nu = -tv * sg,
       nv = tu * sg;
     Z.put(b, ...ps(0, hd * 0.36), {t: 'R', s: s * 0.86, a: ang2(-nu, -nv), hi: 1});

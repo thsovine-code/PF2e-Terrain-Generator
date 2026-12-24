@@ -665,10 +665,10 @@ function gKit(RG, sd, sc) {
         return q;
       },
       fell = o.fell || 0,
-      down = fell && r() < 0.35,
-      lo = box(u - 1, u + 2, g - 3, g - 1, down && fell < 0 ? 'x' : 't'),
-      hi = box(u - 1, u + 2, g + 2, g + 4, down && fell > 0 ? 'x' : 't'),
-      gapW = fell ? (down ? 2 : 3 + Math.floor(r() * 2)) : 0;
+      down = fell && r() < 0.35;
+    box(u - 1, u + 2, g - 3, g - 1, down && fell < 0 ? 'x' : 't');
+    box(u - 1, u + 2, g + 2, g + 4, down && fell > 0 ? 'x' : 't');
+    const gapW = fell ? (down ? 2 : 3 + Math.floor(r() * 2)) : 0;
     box(u, u + 1, va, g - 4 - (fell < 0 ? gapW : 0), 'w', [0, fell < 0 ? 3 : 0]);
     box(u, u + 1, g + 5 + (fell > 0 ? gapW : 0), vb, 'w', [fell > 0 ? 3 : 0, 0]);
     const K2 = pcs.filter(q => q.kind !== 'x');

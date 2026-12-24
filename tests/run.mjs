@@ -2072,7 +2072,6 @@ if (!ONLY || ONLY.has('ground')) {
       runScene('ford');
       raf = 1;
       try {
-        const was = groundBusy();
         LIVE = true;
         paint();
         LIVE = false;

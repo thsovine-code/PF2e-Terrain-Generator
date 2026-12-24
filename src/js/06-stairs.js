@@ -200,8 +200,7 @@ function stRun(c, z, s, X, Y, at, nb) {
   for (let k = 0; k < NT; k++) {
     const R = al * NT + k,
       yb = vb(k),
-      ya = vb(k + 1),
-      lo = 0.5 + k * 0.045;
+      ya = vb(k + 1);
     // joints in map units across this square, always one at each square edge so blocks never straddle squares
     const G = [Lc];
     for (
@@ -431,8 +430,7 @@ function stLand(c, z, s, X, Y) {
       sh = r % 2 ? 0.25 : 0,
       y0 = Y + (k * z) / 2;
     for (let m = -1; m < 2; m++) {
-      const a = s.x + sh + m * 0.5,
-        b = a + 0.5;
+      const a = s.x + sh + m * 0.5;
       c.fillStyle = `rgba(40,32,24,${hash(Math.round(a * 2), r, 317) * 0.16})`;
       c.fillRect(X + (a - s.x) * z, y0, z / 2, z / 2);
     }

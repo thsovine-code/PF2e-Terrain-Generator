@@ -539,7 +539,6 @@ export const probe = () => {
       if (wrong > 0.4) half++;
     }
     const all1 = new Uint8Array(N);
-    let open_ = 0;
     {
       const q = rim.slice();
       for (const i of q) all1[i] = 1;
@@ -700,8 +699,7 @@ export async function open(html) {
     const keep = () => {
       if (LAY) window.LAYS = {...LAY, lm: 0, wm: 0, wet: 0};
     };
-    const f = runScene,
-      w = SCF.connect;
+    const w = SCF.connect;
     SCF.connect = (...a) => {
       keep();
       return w(...a);

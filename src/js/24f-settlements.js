@@ -787,7 +787,7 @@ function bParty(b) {
 // ---- parts the plans share
 // Blocks, yards and landmarks, added to the kit. s: the class of street on each local side (1 main, 2 side, 3 lane, 0 none).
 function stParts(Z) {
-  const {RG, at, each, put, res, built, keep, R_, fence, edge, town, L, sd} = Z,
+  const {RG, at, each, put, res, built, keep, R_, fence, town, sd} = Z,
     {e, t} = S;
   let nb = 0;
   const near = (a, b) => Math.abs(a) < Math.abs(b);
@@ -2029,7 +2029,7 @@ function stWall(Z, V, o) {
     const h = near(T);
     T.h = (h > -99 ? h : Math.max(...T.c.map(i => e[i])) + CW_) + CT_;
   }
-  const g0 = i => e[i];
+
   for (const T of TW)
     for (const i of T.c) {
       e[i] = T.h;
@@ -2243,7 +2243,7 @@ function stWall(Z, V, o) {
         res[j] = 1;
         keep(j);
       }
-      if (!got.length) for (const i of q) Z.lost = (Z.lost || 0) + 1;
+      if (!got.length) Z.lost = (Z.lost || 0) + q.length;
     }
   }
   const out = c => {
@@ -2313,7 +2313,6 @@ function stSite(Z, Cu, Cv, ax, dir, lips, fl) {
     sum = Lp.reduce((s, p) => s + p[1], 0),
     a0 = L[0] - 7,
     a1 = L[L.length - 1] + 7,
-    n = L.length,
     C = ax === 'u' ? Cv : Cu,
     lv = c => Lp.reduce((s, p) => s + (c >= p[0] ? p[1] : 0), 0);
   Z.T = T;
@@ -3007,8 +3006,7 @@ PLANS.mine = Z => {
         (vn(u * 0.4, 5, Z.sd + 816) - 0.5) * 1.6 -
         3 * sm(Cu * 0.75, Cu + 8, Math.abs(u));
       return y + (Math.max(y, vb + 0.2) - y) * sm(10, 6, Math.abs(u - ua - dirT * q(9)));
-    }, // (the rock in front of the workings stays thick)
-    T = h ? cl(hgt(4), 3, 7) : 0;
+    }; // (the rock in front of the workings stays thick)
   stSite(Z, Cu, Cv, 'v', -1, h ? [v0 + q(8), v0 - q(6)] : []);
   const {e, t} = S,
     ey = u => {
@@ -3878,8 +3876,7 @@ PLANS.basin = Z => {
       if (mr() < 0.5) Z.put(mr, 'r', u, v, {s: 0.8 + 0.7 * mr(), lap: 1});
     }
   {
-    const [x, y] = Z.P(...tip),
-      g = [];
+    const [x, y] = Z.P(...tip);
     for (let v = -3; v < 4; v++)
       for (let u = -3; u < 4; u++)
         if (Math.hypot(u + 0.5, v + 0.5) < 3.5) {
@@ -4137,14 +4134,14 @@ const crossHouses = (Z, l) => {
     Z.row({ax, a, b, f0, n, max, want: want || [], z: () => 1.4, gap: (z, r) => 2 + Math.floor(r() * 3)});
 };
 PLANS.four = Z => {
-  const {U, V, k, r, L} = Z,
+  const {U, V, k, r} = Z,
     q = n => Math.round(n * k),
     Cu = Math.min(U - 3, q(24)),
     Cv = Math.min(V - 3, q(20)),
     sq = [-4, -4, 5, 5];
   stSite(Z, Cu, Cv, 'v', -1, []);
   Z.square(...sq, 'd', (u, v) => Math.hypot(u - 0.5, v - 0.5) < 4.6);
-  const M = Z.bend(0, 2.6, 0.28);
+  Z.bend(0, 2.6, 0.28);
   Z.mv0 = 0;
   Z.street(Z.trek(-3, 0, -1, 0, 'west'), 2, 'd');
   Z.street(Z.trek(3, 0, 1, 0, 'east'), 2, 'd');
@@ -4239,7 +4236,7 @@ PLANS.four = Z => {
 };
 // Two roads come in at different places: nobody can see straight through, and the stretch between them is where it happens.
 PLANS.stagger = Z => {
-  const {U, V, k, r, L} = Z,
+  const {U, V, k, r} = Z,
     q = n => Math.round(n * k),
     Cu = Math.min(U - 3, q(27)),
     Cv = Math.min(V - 3, q(20)),
@@ -4538,8 +4535,7 @@ PLANS.sunken = Z => {
   Z.street(Z.trek(-19, Z.mv(-19), -1, 0, 'west'), 2, 'd');
   Z.street(Z.trek(19, Z.mv(19), 1, 0, 'east'), 2, 'd');
   // steps from road to lane on opposite corners, and further off a slip road each side for carts
-  const hf = u => e[Z.at(u, 0)],
-    st = (sg, sv) => {
+  const st = (sg, sv) => {
       for (let a = 0; a < 14; a++) {
         const u = Math.floor(sg > 0 ? c(sv * 4) + a : c(sv * 4) - a),
           v = sv > 0 ? 4 : -5,
@@ -4554,9 +4550,7 @@ PLANS.sunken = Z => {
             1,
             't'
           );
-          const x = j % W,
-            y = (j / W) | 0,
-            [dx, dy] = Z.dir(sg > 0 ? 1 : 3);
+          const [dx, dy] = Z.dir(sg > 0 ? 1 : 3);
           for (const j2 of [j, Z.at(u - sg, v + (sv > 0 ? 1 : -1))]) {
             if (j2 < 0 || Math.abs(e[j2] - e[j]) > 1) continue;
             e[j2] = e[j];

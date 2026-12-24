@@ -70,7 +70,6 @@ function drawLog(c, z, ox, oy, p, lx, ly, lk) {
     sd = Math.sign(nx * lx + ny * ly) || 1,
     bi = S.b[cl(p.y | 0, 0, H - 1) * W + cl(p.x | 0, 0, W - 1)],
     winter = seasonOf(TB(bi)) === 'w',
-    ink = th.ink,
     bark = woodCol(TB(bi), winter),
     dark = mixX(bark, '#000000', 0.38),
     soft = mixH(bark, '#ffffff', 0.12),
@@ -241,9 +240,7 @@ function drawLog(c, z, ox, oy, p, lx, ly, lk) {
 }
 function propArt(g, p, cx, cy, r, lx, ly, lk, winter, T) {
   const rg = k => hash(p.sd, k, 7),
-    ink = th.ink,
-    sh = `rgba(${th.sh},${0.28 + 0.14 * lk})`,
-    so = r * 0.18;
+    ink = th.ink;
   g.lineCap = 'round';
   g.lineJoin = 'round';
   const ln = (a, b, c2, d) => {
@@ -697,8 +694,6 @@ function rockArt(g, p, cx, cy, r, z, lx, ly, lk, T, winter) {
     ow = LWm(z) * 0.8 * POW(),
     el = 1 + 0.45 * rg(1),
     ra = rg(2) * 3.1416,
-    ca = Math.cos(ra),
-    sa = Math.sin(ra),
     shd = mixX(mixX(cs[0], T.shd || th.shd, 0.28), '#000000', 0.24),
     mid = mixX(cs[0], cs[1], 0.25),
     top = cs[1],

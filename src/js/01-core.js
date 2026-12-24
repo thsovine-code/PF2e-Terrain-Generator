@@ -363,7 +363,6 @@ for (const k in TH) {
   }
 }
 let th = TH.meadow;
-const cc = {};
 // Biome indices are stored in maps; index 3 was the old Night biome and now reads as Meadow.
 const BK = ['meadow', 'badlands', 'mountain', 'meadow', 'snow', 'desert', 'swamp'];
 const mixX = (a, b, k) => {
@@ -514,16 +513,6 @@ for (const k in TH) {
   P.tr = P.tr.map(c => mixX(c, T.t[0], 0.16));
   P.bu = P.bu.map(c => mixX(c, T.t[0], 0.2));
   P.rk = P.rk.map(c => mixX(c, T.t[2], 0.3));
-}
-function col(a, e, T) {
-  T = T || th;
-  const key = T.k + a + e;
-  if (cc[key]) return cc[key];
-  const n = parseInt(T.t[a].slice(1), 16),
-    c3 = [n >> 16, (n >> 8) & 255, n & 255],
-    tg = e > 0 ? T.hi || [255, 255, 255] : [0, 0, 0],
-    k = Math.min(0.6, e > 0 ? e * (T.tk || 0.05) : -e * 0.08);
-  return (cc[key] = `rgb(${c3.map((c, j) => Math.round(c + (tg[j] - c) * k)).join(',')})`);
 }
 const D = [
   [0, -1],
@@ -700,54 +689,3 @@ function leafTex(c, cx, cy, rr, sd, z, cs, amt, lx, ly) {
   }
   c.globalAlpha = ga;
 }
-const RT = {
-  m: {
-    g: ['#6f8f3e', '#a6b45a'],
-    m: 'rgba(96,68,42,.66)',
-    u: ['#3d6a33', '#587f3f'],
-    s: '#6a4632',
-    i: 'rgba(200,230,248,.5)'
-  },
-  b: {
-    g: ['#a8963f', '#cdb865'],
-    m: 'rgba(120,70,40,.66)',
-    u: ['#6a7a35', '#8a8f45'],
-    s: '#6b3f2b',
-    i: 'rgba(205,228,240,.5)'
-  },
-  o: {
-    g: ['#657a5a', '#8fa384'],
-    m: 'rgba(86,78,70,.66)',
-    u: ['#3a5a46', '#527560'],
-    s: '#5a4838',
-    i: 'rgba(195,225,245,.5)'
-  },
-  n: {
-    g: ['#2f5a45', '#4f7f66'],
-    m: 'rgba(50,38,45,.7)',
-    u: ['#24463a', '#2f5a4a'],
-    s: '#3d2f3a',
-    i: 'rgba(150,185,230,.5)'
-  },
-  s: {
-    g: ['#8a9fa0', '#c4d2d0'],
-    m: 'rgba(110,90,80,.6)',
-    u: ['#5f7f7a', '#8aa8a2'],
-    s: '#5d4f4a',
-    i: 'rgba(215,238,250,.55)'
-  },
-  d: {
-    g: ['#b3a255', '#d9c77a'],
-    m: 'rgba(130,90,55,.62)',
-    u: ['#7a8a3e', '#9aa050'],
-    s: '#7a5030',
-    i: 'rgba(215,235,245,.45)'
-  },
-  w: {
-    g: ['#58733a', '#8a9a4a'],
-    m: 'rgba(60,52,30,.75)',
-    u: ['#2f5a33', '#46703c'],
-    s: '#4a3a28',
-    i: 'rgba(200,228,240,.5)'
-  }
-};

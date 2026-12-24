@@ -464,16 +464,3 @@ const terrD = (h, wd) => {
     q = (fr - 0.5 + wd) / (2 * wd);
   return q <= 0 || q >= 1 ? 0 : (6 * q * (1 - q)) / (2 * wd);
 };
-const hAt = (n9, rx, ry) => {
-  rx = cl(rx, -0.999, 0.999);
-  ry = cl(ry, -0.999, 0.999);
-  const cx = Math.floor(rx),
-    cy = Math.floor(ry);
-  let tx = rx - cx,
-    ty = ry - cy;
-  tx = tx * tx * (3 - 2 * tx);
-  ty = ty * ty * (3 - 2 * ty);
-  const q0 = (cy + 1) * 3 + cx + 1,
-    q1 = q0 + 3;
-  return (n9[q0] * (1 - tx) + n9[q0 + 1] * tx) * (1 - ty) + (n9[q1] * (1 - tx) + n9[q1 + 1] * tx) * ty;
-};

@@ -46,17 +46,7 @@ function layInit(RG, sd) {
     ev: !layOn()
   };
 }
-const zd = (x, y) => (LAY ? Math.hypot((x - LAY.cx) / LAY.rx, (y - LAY.cy) / LAY.ry) : 0.5),
-  cdist = (x, y) => (LAY ? Math.hypot(x - LAY.cx, y - LAY.cy) / LAY.rc : 1),
-  coreBox = (RG, f) =>
-    LAY && !LAY.ev
-      ? [
-          Math.max(RG[0], Math.floor(LAY.cx - LAY.rc * f)),
-          Math.max(RG[1], Math.floor(LAY.cy - LAY.rc * f)),
-          Math.min(RG[2], Math.ceil(LAY.cx + LAY.rc * f)),
-          Math.min(RG[3], Math.ceil(LAY.cy + LAY.rc * f))
-        ]
-      : RG;
+const zd = (x, y) => (LAY ? Math.hypot((x - LAY.cx) / LAY.rx, (y - LAY.cy) / LAY.ry) : 0.5);
 // A ramp down from square (x,y) in direction (dx,dy), w squares wide, never steeper than 5 ft per square, so no cliff is left.
 function rampAt(x, y, dx, dy, w) {
   const {e} = S,

@@ -499,7 +499,6 @@ const GROUPS = {
         x = i % W,
         y = (i / W) | 0;
       reg = [x - 2, y - 2, x + 2, y + 2];
-      const other = BL.length;
       copyReg(true);
       const q = OB.find(q => q.id === id);
       if (!q) o.push('the road is gone');

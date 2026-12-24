@@ -15,9 +15,7 @@ SCF.fort = (RG, sd, am) => {
     b = Z.R_('yard'),
     T = tierN(),
     u0 = Math.round((r() - 0.5) * U * 0.34),
-    v0 = Math.round((r() - 0.5) * V * 0.22),
-    n2 = Z.n,
-    N = W * H;
+    v0 = Math.round((r() - 0.5) * V * 0.22);
   // the yard inside patch m, its ground at h: a bank all round behind the palisade to stand on; outside it (o.ditch) a berm and a muddy ditch
   const yard = (m, h, o) => {
       o = o || {};
@@ -318,14 +316,13 @@ SCF.fort = (RG, sd, am) => {
       ],
       out = r() < 0.5 ? -1 : 1,
       ws = Z.stream(pts, w, {bank: (s, g) => (g < 0 ? 0 : 0), sl: 0.7}),
-      mid = ws.q(u0, nv)[0],
       inn = (u, v) => ws.q(u, v)[1] * (ws.q(u0, nv - 4)[1] > 0 ? 1 : -1);
     // the neck: bank, palisade and ditch from water to water; the tongue behind it stands a little higher than the fields
     const nl = u => nv + 0.9 * Math.sin(u * 0.25 + (sd % 7)),
       m = Z.mask((u, v, x, y, i) => t[i] < 3 && v < nl(u) && inn(u, v) > w * 0.7),
       gc = u0 + Math.round(out * wd * (0.15 + 0.35 * r())) - 1,
       G = Z.gate(m, 0, 1, gc, 2);
-    const dI = distTo(Z.inv(m), 9);
+
     Z.each((i, u, v, x, y) => {
       if (m[i]) {
         const d = inn(u, v) - w;
@@ -354,8 +351,7 @@ SCF.fort = (RG, sd, am) => {
       h0: 3
     });
     // the wading place, out of sight round the side of the tongue, and the path that leads to it
-    const fsq = mid + (ws.q(u0 + out * -wd, nv - dp * 0.55)[0] - mid),
-      fl = ws.q(u0 - out * wd, nv - dp * (0.45 + 0.2 * r()))[0],
+    const fl = ws.q(u0 - out * wd, nv - dp * (0.45 + 0.2 * r()))[0],
       fp = ws.pt(fl, 0),
       ft = ws.tan(fl),
       nx = ft[3],
@@ -447,7 +443,6 @@ SCF.fort = (RG, sd, am) => {
       mv = v0 - Math.round((1 + 2.5 * r()) * q),
       yu = u0 + g * (6.2 * q),
       yv = v0 + 1.5 * q,
-      h1 = fs,
       H = 2 * fs > 14 ? 14 : 2 * fs,
       rx = (9 + 2 * r()) * q,
       ry = (7.4 + 1.4 * r()) * q,
@@ -466,8 +461,7 @@ SCF.fort = (RG, sd, am) => {
       G = Z.gate(m, 0, s_, Math.round(yu + g * (r() * 3)) - 1, 2),
       P = Z.gate(m, g, 0, Math.round(yv - s_ * (1 + 2 * r())), 1);
     // one ditch round mound and yard, and between them too
-    const dO = distTo(all, 14),
-      dm = distTo(mot, 9);
+    const dm = distTo(mot, 9);
     yard(m, 2, {
       ditch: 1,
       flat: (u, v) =>
@@ -997,9 +991,7 @@ SCF.camp = (RG, sd, am) => {
       B = Z.bridge(...ws.pt(sm_ + br, 0), 'u', 1, 1, {bare: 1}),
       f0 = (r() < 0.5 ? -1 : 1) * (10 + 3 * r()) * q;
     Z.road([Q(f0 - 1, -9 * q), Q(f0, -3), Q(f0, 0), Q(f0, 3), Q(f0 + 1, 8 * q)], 2, 't', {ford: 1, cut: 1});
-    const e0 = B ? (g * sg > 0 ? B.a : B.b) : Q(br, -3),
-      e1 = B ? (g * sg > 0 ? B.b : B.a) : Q(br, 3),
-      A0 =
+    const A0 =
         B && (B.a[0] - kn[0]) ** 2 + (B.a[1] - kn[1]) ** 2 < (B.b[0] - kn[0]) ** 2 + (B.b[1] - kn[1]) ** 2
           ? [B.b, B.a]
           : B
@@ -1231,7 +1223,6 @@ SCF.farm = (RG, sd, am) => {
   } else if (kind === 'lane') {
     Z.ground(2, 20);
     const l = Z.across(r, u0, v0, V * 0.34),
-      s0 = l.q(u0, v0)[0],
       g = r() < 0.5 ? -1 : 1,
       Y = u => {
         let b_ = null;
@@ -1324,9 +1315,9 @@ SCF.farm = (RG, sd, am) => {
     Z.ground(1.6, 20);
     const g = r() < 0.5 ? -1 : 1,
       hx = Math.round((10.5 + 2 * r()) * q),
-      hy = Math.round((8 + 1.6 * r()) * q),
-      out = 1 + Math.round(r()),
-      m = Z.mask((u, v, x, y) => {
+      hy = Math.round((8 + 1.6 * r()) * q);
+    r(); // not used, but it keeps the random numbers after it as they were
+    const m = Z.mask((u, v, x, y) => {
         const a = hx - Math.abs(u - u0),
           c = hy - Math.abs(v - v0);
         return a > 0 && c > 0 && a + c > 2.4 + 1.4 * Z.n(x, y, 0.3, 625);
@@ -1435,8 +1426,7 @@ SCF.farm = (RG, sd, am) => {
     stack(u0 - g * 2.5, v0 + hy - 3.4, 2);
     logs(u0 - g * (hx - 4), v0 + 4.4);
     {
-      const a = Z.iu(u0, v0 + hy + 1),
-        p = [u0 + g * hx * 0.5, v0 - hy - 1.6];
+      const p = [u0 + g * hx * 0.5, v0 - hy - 1.6];
       if (Z.iu(...p) >= 0 && t[Z.iu(...p)] === 3) Z.put(b, ...p, {t: 'A', s: 0.7, a: Z.ang(1, 0.15)});
     }
     const w2 = Math.round((9 + 4 * f()) * q),
@@ -1470,18 +1460,16 @@ SCF.farm = (RG, sd, am) => {
       if (L && (lev(u, v + 1) < L || lev(u + 1, v) < L || lev(u - 1, v) < L)) S.c[i] |= 64;
     });
     // house and yard on the middle terrace; the barn below it with its back dug into the bank; the lane climbs across to both
-    const Lv = j => j * h + 1,
-      hv = Math.round(lip(1, u0 + g * 3)) + 2,
+    const hv = Math.round(lip(1, u0 + g * 3)) + 2,
       bu = u0 - g * Math.round(9 * q),
       top = Math.round(Math.max(lip(0, bu - 4), lip(0, bu + 4)));
     {
       const c = [u0 - g * 3, Math.round((lip(1, u0) + lip(0, u0)) / 2)];
       Z.level(c[0], c[1], 5 * q, h + 1, 2);
     }
-    const H1 = Z.house(g > 0 ? u0 + 2 : u0 - 9, hv, g > 0 ? u0 + 8 : u0 - 3, hv + 4, -g, 0, {k: 'farm', h: h + 1}),
-      B = Z.house(bu - 4, top, bu + 4, top + 5, 0, 1, {k: 'barn', h: 1});
+    Z.house(g > 0 ? u0 + 2 : u0 - 9, hv, g > 0 ? u0 + 8 : u0 - 3, hv + 4, -g, 0, {k: 'farm', h: h + 1});
+    Z.house(bu - 4, top, bu + 4, top + 5, 0, 1, {k: 'barn', h: 1});
     const yv = u => (lip(1, u) + lip(0, u)) / 2 + 1.5,
-      a1 = g * (U * 0.55),
       r1 = [
         [-g * (U * 0.2) + u0 * 0.5 + g * (4 + 8 * r()), V + 4],
         [u0 + g * 14 * q, lip(0, u0 + g * 14 * q) + 6 * q],
@@ -1535,7 +1523,6 @@ SCF.farm = (RG, sd, am) => {
       let a = -U * 0.86;
       while (a < U * 0.86) {
         const w = Math.round((8 + 7 * f()) * Math.max(0.8, q)),
-          up = u => (j < 3 ? lip(j, u) + 0.8 + (j === 2 ? -0 : 0) : 0),
           lo = u => (j === 0 ? V * 0.9 : lip(j - 1, u) - 1.2),
           hi = u => (j === 3 ? -V * 0.9 : lip(j, u) + 1.4),
           dmax = j === 0 || j === 3 ? 10 * q : 99,
@@ -1583,7 +1570,6 @@ SCF.ruins = (RG, sd, am) => {
     b = Z.R_('stones'),
     w_ = Z.R_('green'),
     N = W * H,
-    T = tierN(),
     h1 = cl(hgt(2), 3, 8),
     u0 = Math.round((r() - 0.5) * U * 0.3),
     v0 = Math.round((r() - 0.5) * V * 0.2),
@@ -1780,7 +1766,6 @@ SCF.ruins = (RG, sd, am) => {
   } else if (kind === 'street') {
     Z.ground(2.2);
     const l = Z.across(r, u0, v0, V * 0.26),
-      s0 = l.q(u0, v0)[0],
       Y = u => {
         let c = null;
         for (const p of l.C) if (!c || Math.abs(p[0] - u) < Math.abs(c[0] - u)) c = p;
@@ -2065,7 +2050,6 @@ SCF.ruins = (RG, sd, am) => {
         sv = ty + (g > 0 ? 1.5 : d - 1.5);
       if (Z.stair(su, sv, f, 0)) clr(su + f, sv, -f, 0);
       const rv = g > 0 ? ty + d : ty,
-        rl = Math.max(4, (H_ - b1) * 0.8 + 1),
         ru = tx + d / 2;
       Z.slump(ru, rv, 0, g, 2, H_);
       for (const o of [-0.5, 0.5]) clr(ru + o, rv - g * 0.5, 0, g);
@@ -2174,7 +2158,6 @@ SCF.ruins = (RG, sd, am) => {
       Z.rocks(b, x, y - s1 * 1, 5, 2, 1);
     }
     const dx0 = u0 - g * (pw * 0.3),
-      oy = v0 - s1 * (hv + R(9)),
       cells = [];
     Z.each((i, u, v) => {
       const y = (v - v0) * -s1;

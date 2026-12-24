@@ -384,8 +384,7 @@ function land(RG, sd, set) {
           y += Math.sin(a) * 0.5;
         }
         if (pts.length < 16) continue;
-        let lv = Math.min(wmax(), 0),
-          fl = 0;
+        let lv = Math.min(wmax(), 0);
         const fd = Math.floor(pts.length * (0.35 + 0.2 * r()));
         pts.forEach(([px, py], j) => {
           const w = 0.8 + 0.35 * vn(j * 0.08, k, sd + 772);
@@ -409,7 +408,6 @@ function land(RG, sd, set) {
                   S.r[i] = 1;
                   e[i] = Math.min(e[i], lv + 1);
                   S.c[i] |= 16;
-                  fl = 1;
                 } else {
                   t[i] = 3;
                   S.r[i] = 0;
@@ -522,7 +520,7 @@ function land(RG, sd, set) {
             rise = Math.round(h * Math.min(up, end));
           if (rise > 0 && dR[i] > 1.5 && dH[i] > 1) bs.push([i, rise, u - wb, q]);
         }
-      for (const [i, rise, u, q] of bs) {
+      for (const [i, rise, u] of bs) {
         e[i] = cl(e[i] + rise, -8, 24);
         S.r[i] = 0;
         used[i] = 1;

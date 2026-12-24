@@ -665,8 +665,7 @@ SCF.ambush = (RG, sd, am) => {
       return Math.abs(q[0] - s0) < 9 && Math.abs(q[1]) < hw(q[0], 1) + 3;
     });
   } else if (kind === 'bend') {
-    const g = 1,
-      cr = [u0 * 0.6 + 2, v0 - 1],
+    const cr = [u0 * 0.6 + 2, v0 - 1],
       a = 3 + 4 * r(),
       x = r() < 0.5 ? 1 : -1,
       l = Z.line(
@@ -684,9 +683,9 @@ SCF.ambush = (RG, sd, am) => {
       F = l.field();
     // the bluff fills the inside of the turn, steep toward the road; outside it the ground falls away to a stream
     const Rb = [12 + 3 * r(), 10 + 2.5 * r()],
-      bc = [cr[0] - (Rb[0] * 0.72 + 2.8) * k - 1.2, cr[1] + (Rb[1] * 0.72 + 2.6) * k + 1.2],
-      sw = 0.4 + r() * 0.5,
-      bluff = (u, v, x, y, f) =>
+      bc = [cr[0] - (Rb[0] * 0.72 + 2.8) * k - 1.2, cr[1] + (Rb[1] * 0.72 + 2.6) * k + 1.2];
+    r(); // not used, but it keeps the random numbers after it as they were
+    const bluff = (u, v, x, y, f) =>
         Math.hypot((u - bc[0]) / (Rb[0] * k * f), (v - bc[1]) / (Rb[1] * k * f)) + 0.22 * n2(x, y, 0.12, 9),
       st = Z.line(
         [
@@ -804,7 +803,6 @@ SCF.ambush = (RG, sd, am) => {
       fv = v0 + (r() < 0.5 ? -1 : 1) * (10 + 3 * r()) * k,
       fp = st.pt(st.q(u0, fv)[0], 0),
       fs1 = st.q(...fp)[0],
-      down = fv > v0 ? -1 : 1,
       dp = Math.max(3, Math.min(4, fs)),
       nx = r() < 0.5 ? 1 : -1,
       wf = s => 1.7 + 0.8 * vn(s * 0.08, 3, sd + 14) - 0.7 * sm(4, 1.5, Math.abs(s - fs1));
@@ -1023,7 +1021,7 @@ SCF.cliff = (RG, sd, am) => {
   const Z = gKit(RG, sd, 'cliff'),
     kind = layOf('cliff'),
     r = Z.R_('plan'),
-    {U, V, k, e, t, K} = Z,
+    {U, V, k, e, t} = Z,
     fs = cl(hgt(4), 3, 8),
     n2 = Z.n,
     b = Z.R_('road'),
@@ -1416,7 +1414,7 @@ SCF.cliff = (RG, sd, am) => {
       return Math.min(top, m < 0 ? 1 : 2);
     });
     // inland the high ground slopes away behind the bluff, so it can be walked up from there
-    const c0 = l.pt(s0, lw(s0) + w2 + 8 * k);
+
     Z.each((i, u, v) => {
       if (e[i] <= B0 + 1 || t[i] === 5) return;
       const d = F.d[i] - lw(F.s[i]) - w2 - 13 * k;
@@ -1540,7 +1538,6 @@ SCF.chasm = (RG, sd, am) => {
   };
   // the squares each crossing starts from, for its road out
   const road = (p, q, h) => {
-    const f = [Math.sign(q[0] - p[0]), Math.sign(q[1] - p[1])];
     const g = [p];
     for (const w of q[2] || []) g.push(w);
     g.push([q[0], q[1]]);
@@ -1655,10 +1652,9 @@ SCF.chasm = (RG, sd, am) => {
       (u, v) => Math.abs(l.q(u, v)[0] - s0) < 7 && Math.abs(l.q(u, v)[1]) < 9
     );
   } else if (kind === 'dogleg') {
-    const cr = [u0, v0 - 3 * k],
-      a = 1,
-      sg = r() < 0.5 ? 1 : -1,
-      l = Z.line(
+    const cr = [u0, v0 - 3 * k];
+    r(); // not used, but it keeps the random numbers after it as they were
+    const l = Z.line(
         [
           [-U - 7, cr[1] + V * (0.35 + 0.4 * r())],
           [cr[0] - 13 * k, cr[1] + V * 0.24],
@@ -1757,8 +1753,7 @@ SCF.chasm = (RG, sd, am) => {
       q3 = l2.tan(s3),
       B1 = Z.bridge(q1[0], q1[1], 'v', 2, 1),
       B2 = Z.bridge(q2[0], q2[1], 'v', 2, 2, {gap: 0.25}),
-      B3 = Z.bridge(q3[0], q3[1], 'u', 2, 1, {bare: 1}),
-      top = v => Math.min(v, -3);
+      B3 = Z.bridge(q3[0], q3[1], 'u', 2, 1, {bare: 1});
     // the wedge of land under the fork that commands the most is a step higher
     const hi = r() < 0.5 ? -1 : 1,
       B = hi < 0 ? B1 : B2,
@@ -1894,7 +1889,7 @@ SCF.chasm = (RG, sd, am) => {
         [s0 + g * (6.5 + 1.5 * r()) * k, (r() - 0.5) * 2, 2, 1]
       ],
       Bs = [];
-    for (const [s, d, w, hi] of st) {
+    for (const [s, d, w] of st) {
       const p = l.pt(s, d);
       Z.blob(
         p[0],
@@ -2194,8 +2189,8 @@ SCF.cove = (RG, sd, am) => {
       w2 = (4.5 + 3 * r()) * k,
       g = r() < 0.5 ? 1 : -1;
     lay(F, bw, (s, d, x, y) => (two && d > w2 + 3 * n2(s, 2, 0.08, 8) ? 2 : 1));
-    const sc = s0 + g * (3 + 2 * r()) * k,
-      ca = cave(l, sc, bw(sc), 3, 4 + Math.round(r()), 4 + am);
+    const sc = s0 + g * (3 + 2 * r()) * k;
+    cave(l, sc, bw(sc), 3, 4 + Math.round(r()), 4 + am);
     wreck(l.pt(s0 - g * cw * (0.55 + 0.25 * r()), -0.2), seaA(l)(s0 - g * cw * 0.5) + Math.PI / 2 + (b() - 0.5) * 0.9);
     camp(l, s0 - g * 1.5, bw(s0) * 0.5, bw(s0) - 1.7);
     inland(path(l, s0 - g * (cw * 0.95 + 3), -g, bw, w2), -g);

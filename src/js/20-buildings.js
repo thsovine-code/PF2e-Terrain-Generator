@@ -532,7 +532,7 @@ function bStairs(cells, gen) {
       return n;
     };
   for (let pass = 0; pass < 2; pass++)
-    for (const [a, s, b2, D, id] of X0.slice()) {
+    for (const [a, s, b2, , id] of X0.slice()) {
       const px = -BDY[s],
         py = BDX[s];
       for (const sg of [1, -1]) {

@@ -259,7 +259,7 @@ SCF.ford = (RG, sd, am) => {
   const Z = wKit(RG, sd, 'ford'),
     kind = layOf('ford'),
     r = Z.R_('plan'),
-    {U, V, k, e, t, K, b} = Z,
+    {U, V, k, e, t, b} = Z,
     q = cl(k, 0.6, 1.15),
     wd = Z.R_('wood'),
     fs = cl(hgt(4), 3, 10),
@@ -639,8 +639,7 @@ SCF.ford = (RG, sd, am) => {
         w
       ),
       l2 = Z.stream([...arm(a2, 1), c], w),
-      sc = l.q(...c)[0],
-      lb = l;
+      sc = l.q(...c)[0];
     // below the point the river is the two together
     Z.each((i, u, v) => {
       if (l.F.s[i] > sc - 1 && Math.abs(l.F.d[i]) < w(l.F.s[i]) * 1.55 + 0.4 && !S.f[i]) {
@@ -928,7 +927,7 @@ SCF.forest = (RG, sd, am) => {
       Z.stack(u0 + R * 0.45, v0 + Rv * 0.3, a0, 5, 0.9);
       Z.stack(u0 + R * 0.5, v0 + Rv * 0.62, a0 + 0.1, 4, 0.9);
       Z.stack(u0 - R * 0.1, v0 + Rv * 0.62, a0 + 1.5, 4, 0.8);
-      const h = Z.house(
+      Z.house(
         Math.round(u0 + R * 0.38) - 1,
         Math.round(v0 - Rv * 0.55) - 1,
         Math.round(u0 + R * 0.38) + 2,
@@ -1030,8 +1029,8 @@ SCF.forest = (RG, sd, am) => {
       Z.put(b, B.a[0] + d[1] * 0.9, B.a[1] + d[0] * 0.9, {t: 'l', du: B.b[0] - B.a[0], dv: B.b[1] - B.a[1], s: 1});
     }
     // a second trunk further down, a place to wade, and gullies in the sides away from the trail
-    const s2 = s0 - o * (17 + 4 * r()) * q,
-      B2 = Z.span(l, l.q(...l0.pt(s2, 0))[0], 1, 1, {bare: 1});
+    const s2 = s0 - o * (17 + 4 * r()) * q;
+    Z.span(l, l.q(...l0.pt(s2, 0))[0], 1, 1, {bare: 1});
     Z.bars(l, l.q(...l0.pt(s0 + o * (15 + 3 * r()) * q, 0))[0], 2 * q, 0.4);
     for (const [s, gg] of [
       [s2 - 2, 1],
@@ -1210,7 +1209,6 @@ SCF.forest = (RG, sd, am) => {
     }
     const off = (R, u, v) =>
         Math.abs(-(u - R.c[0]) * Math.sin(R.a) + (v - R.c[1]) * Math.cos(R.a)) + 0.5 * Z.n(u, v, 0.3, 687),
-      al = (R, u, v) => (u - R.c[0]) * Math.cos(R.a) + (v - R.c[1]) * Math.sin(R.a),
       dr = (u, v) => Math.min(...rd.map(R => off(R, u, v) - R.w)),
       hub = (u, v) => Math.hypot(u - u0, v - v0) - 6.6 * q,
       fa = a1 + (Math.PI / n) * 0.5 + (r() < 0.5 ? Math.PI : 0),
@@ -1322,7 +1320,6 @@ SCF.swamp = (RG, sd, am) => {
         }
       }),
     wet = i => t[i] === 3 || S.r[i] === 3,
-    dry = i => !wet(i),
     // what grows: alders and willows on dry ground, dead trunks in the mud, reeds along the water in beds
     grow = o => {
       o = o || {};
@@ -1464,15 +1461,15 @@ SCF.swamp = (RG, sd, am) => {
       0.25
     );
     const du = l.pt(s0 - o * (sk * 0.5 + 3.4), 0),
-      dv = Math.abs(du[1] - hp[1]) >= Math.abs(du[0] - hp[0]),
-      R = Z.ruin(Z.R_('toll'), z[0] - 2, z[1] - 2, 5, 4, {
-        h: 2,
-        brk: 0.45,
-        doors: [
-          dv ? [0, Math.sign(du[1] - hp[1]), 2, 1] : [Math.sign(du[0] - hp[0]), 0, 1, 1],
-          dv ? [-o, 0, 1, 1] : [0, 1, 2, 1]
-        ]
-      });
+      dv = Math.abs(du[1] - hp[1]) >= Math.abs(du[0] - hp[0]);
+    Z.ruin(Z.R_('toll'), z[0] - 2, z[1] - 2, 5, 4, {
+      h: 2,
+      brk: 0.45,
+      doors: [
+        dv ? [0, Math.sign(du[1] - hp[1]), 2, 1] : [Math.sign(du[0] - hp[0]), 0, 1, 1],
+        dv ? [-o, 0, 1, 1] : [0, 1, 2, 1]
+      ]
+    });
     {
       const m = l.pt(s0 + o * (sk * 0.5 + 2.2), -g * 2);
       Z.put(b, ...m, {t: 'Q', v: 0, s: 1.1});
@@ -1775,7 +1772,6 @@ SCF.swamp = (RG, sd, am) => {
       }
     });
     const l0 = Z.line(wig, 7),
-      F0 = l0.field(),
       lw = (s, g) => (3.4 + 2.4 * vn(s * 0.08, g + 3, sd + 719)) * q;
     soak(
       (u, v) => {
@@ -2296,10 +2292,9 @@ SCF.oasis = (RG, sd, am) => {
         ]),
         {k: 'cottage', mat: 3, rooms: 1}
       );
-    let h2 = 0;
     if (T > 1 || r() < 0.4) {
       const p = side(17 * q, -h * 7 * q);
-      h2 = Z.house(
+      Z.house(
         Math.round(p[0]) - 1,
         Math.round(p[1]) - 1,
         Math.round(p[0]) + 2,
@@ -2827,16 +2822,16 @@ SCF.frozen = (RG, sd, am) => {
     });
     // the dam: floes stacked across the river where it narrows, black water held open below it
     const w1 = wf(s0, 1),
-      w2 = wf(s0, -1),
-      dam = ridge(
-        [
-          l.pt(s0 - 2, -(w2 + 0.5)),
-          l.pt(s0 + o * 1.6, -w2 * 0.4),
-          l.pt(s0 - o * 1.2, w1 * 0.4),
-          l.pt(s0 + 1.5, w1 + 0.5)
-        ],
-        {h: Math.min(4, Math.max(3, fs - 1)), w: 2.2, gap: 0.1}
-      );
+      w2 = wf(s0, -1);
+    ridge(
+      [
+        l.pt(s0 - 2, -(w2 + 0.5)),
+        l.pt(s0 + o * 1.6, -w2 * 0.4),
+        l.pt(s0 - o * 1.2, w1 * 0.4),
+        l.pt(s0 + 1.5, w1 + 0.5)
+      ],
+      {h: Math.min(4, Math.max(3, fs - 1)), w: 2.2, gap: 0.1}
+    );
     Z.each((i, u, v, x, y) => {
       if (!ice[i]) return;
       const s = (F.s[i] - s0) * o,
@@ -2879,8 +2874,8 @@ SCF.frozen = (RG, sd, am) => {
       z = Math.atan2(m[1] - B0[1], m[0] - B0[0]);
     Z.camp(b, ...B0, z, 2 + (T > 1 ? 1 : 0));
     {
-      const p = l.pt(s0 + o * 8 * q, -g * (wf(s0, -g) + 5)),
-        hs = hut(...p, 4, 4, 0, g);
+      const p = l.pt(s0 + o * 8 * q, -g * (wf(s0, -g) + 5));
+      hut(...p, 4, 4, 0, g);
     }
     boat(...l.pt(s0 - o * 16 * q, -g * 1.5), 1.15);
     boat(...l.pt(s0 - o * 24 * q, g * 3));

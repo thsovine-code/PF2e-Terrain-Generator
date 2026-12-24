@@ -255,7 +255,7 @@ function mudBuild(g, m, mk, bx0, by0, bx1, by1) {
 }
 function coverGeo(LX, LY) {
   const F = coverGeo,
-    {r, b, c: C} = S;
+    {r, b} = S;
   let h = 0;
   for (let i = 0; i < r.length; i++) if (r[i]) h = (h * 31 + i * 7 + r[i] * 3 + b[i]) | 0;
   const key = [h, th.k, W, H, LX.toFixed(2), LY.toFixed(2), $('#ssn').value].join();

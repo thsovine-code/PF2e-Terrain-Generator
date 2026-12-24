@@ -1109,7 +1109,7 @@ function castleAt(RG, sd, am, op) {
       fa = ty === 6 ? 3 : ty === 8 ? 1 : 0;
     }
   });
-  const nOut = pieces.length;
+
   inner.forEach(([xa, xb]) => pieces.push({inn: 1, xa, xb, y: pl.cross.y, cells: []}));
   const st_ = new Int16Array(W * H).fill(-1),
     stOf = i => st_[i];

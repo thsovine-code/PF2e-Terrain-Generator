@@ -8,7 +8,10 @@
     "test:ui": "node tools/build.mjs && node tests/ui.mjs",
     "test:update": "node tools/build.mjs && node tests/run.mjs --update",
     "test:tactics": "node tools/build.mjs && node tests/tactics.mjs",
-    "unbuild": "node tools/unbuild.mjs"
+    "unbuild": "node tools/unbuild.mjs",
+    "lint": "node tools/lint.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "eslint": "^10.17.0",

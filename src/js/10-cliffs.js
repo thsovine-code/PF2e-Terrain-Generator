@@ -970,8 +970,7 @@ function drawCliffGeo(c, z, ox, oy, x0, y0, x1, y1, CG, cbc) {
       if (o) tl.push(o);
     }
   if (!tl.length) return;
-  const base = mixH(th.t[2], th.cl, 0.5),
-    iz = 1 / z,
+  const iz = 1 / z,
     rk = (PC[th.kind] || PC.m).rk;
   c.save();
   c.translate(ox, oy);

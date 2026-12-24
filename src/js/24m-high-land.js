@@ -4,8 +4,7 @@
 // The steps are called mountain and cavern (gen, 18-woods, has shapes called mount and cave).
 function mKit(RG, sd, sc) {
   const Z = wKit(RG, sd, sc),
-    {e, t, K, U, V} = Z,
-    b = Z.b;
+    {e, t, K, V} = Z;
   // the high ground a gorge is cut into, top squares of height H, gently rolling
   // trails up here keep to the side they start on: of a few headings near the one asked for, the first that meets no water and no drop
   const way = Z.way;
@@ -385,8 +384,7 @@ SCF.gorge = (RG, sd, am) => {
       ),
       o = r() < 0.5 ? -1 : 1,
       s1 = s0 + o * (15 + 2 * r()) * q,
-      s2 = (15 + 2.5 * r()) * q,
-      sd1 = l.pt(s0 - o, g)[1] > m[1] === g > 0 ? g : g;
+      s2 = (15 + 2.5 * r()) * q;
     Z.high(H, 2);
     const wf = (c, x) => s => (1.7 + 0.6 * vn(s * 0.08, c, sd + 825) + 0.7 * bump(s, x, 6)) * Math.max(0.85, q);
     Z.gorge(l, {
@@ -423,12 +421,10 @@ SCF.gorge = (RG, sd, am) => {
       two = r() < 0.6 || T > 1,
       B2 = two ? Z.span(l2, s2, 1, 1, {bare: 1}) : 0;
     if (B2) {
-      const d = B2.f;
       Z.put(b, B2.a[0], B2.a[1], {t: 'l', du: B2.b[0] - B2.a[0], dv: B2.b[1] - B2.a[1], s: 1.3});
     } else Z.arch(l2, s2, 2.4, H);
     // the three rims, each with its way down to the gravel
     const c1 = Z.down(l, s0 - o * 3 * q, -g, -o, H),
-      side = o > 0 ? 1 : -1,
       D2 = Z.down(l, s0 + (le > 0 ? -1 : 1) * (9 + H * 0.9) * q * 1, g, le > 0 ? 1 : -1, H, {w: 1});
     Z.scramble(l, s0 + o * 8 * q, -g, H * 0.5, 2);
     Z.scramble(l2, (8 + r()) * q, (le > 0 ? 1 : -1) * 0 || 1, H, 2);
@@ -490,8 +486,6 @@ SCF.gorge = (RG, sd, am) => {
       top = cl(zu + fs, 4, 20),
       g = r() < 0.5 ? -1 : 1,
       s2 = s0 + (17 + 2 * r()) * q,
-      lip = s => s0 - 1.5 + 1.2 * Z.n(s, 0, 1, 828),
-      two = fs <= 4 && T < 2,
       z = s => (s < s0 ? zu : zl);
     Z.high(top, 2);
     Z.gorge(l, {
@@ -651,7 +645,7 @@ SCF.gorge = (RG, sd, am) => {
       B1 = br(s0 + o * 1.5 * q, g, T > 1 ? 2 : 1),
       B2 = br(s0 - o * 2.5 * q, -g, 1, {bare: 1});
     if (B2) Z.put(b, B2.out[0], B2.out[1], {t: 'l', du: B2.inn[0] - B2.out[0], dv: B2.inn[1] - B2.out[1], s: 1.35});
-    for (const [B, h, w] of [
+    for (const [B, , w] of [
       [B1, g, 2],
       [B2, -g, 1]
     ])
@@ -852,12 +846,12 @@ SCF.mountain = (RG, sd, am) => {
     Z.way(r, edge(nt - 1, g1, fs * 0.6 + 3), g1 + (r() - 0.5) * 0.5, 1, 't', {cut: 1, wig: 0.2});
     const M = [u0, v0],
       i0 = Z.iu(...M);
-    const sh = pol(a0 + 2.4, 2.6 * q),
-      R = Z.ruin(Z.R_('hut'), Math.round(sh[0]) - 1, Math.round(sh[1]) - 1, 3, 3, {
-        h: e[i0],
-        brk: 0.35,
-        doors: [[Math.sign(u0 - sh[0]) || 1, 0, 1, 1]]
-      });
+    const sh = pol(a0 + 2.4, 2.6 * q);
+    Z.ruin(Z.R_('hut'), Math.round(sh[0]) - 1, Math.round(sh[1]) - 1, 3, 3, {
+      h: e[i0],
+      brk: 0.35,
+      doors: [[Math.sign(u0 - sh[0]) || 1, 0, 1, 1]]
+    });
     Z.put(b, ...pol(a0 - 0.6, 2.4 * q), {t: 'F', s: 1});
     cairn(pol(a0 + 0.7, 2.8 * q), 1.2);
     Z.gear(b, ...pol(a0 - 1.4, 2.8 * q), [
@@ -1471,8 +1465,7 @@ SCF.canyon = (RG, sd, am) => {
       't',
       {wig: 0.22, free: 1}
     );
-    const i0 = Z.iu(u0, v0),
-      rp = [u0 - nx * 3.4 * q, v0 - ny * 3 * q];
+    const rp = [u0 - nx * 3.4 * q, v0 - ny * 3 * q];
     Z.ruin(Z.R_('pueblo'), Math.round(rp[0]) - 2, Math.round(rp[1]) - 2, 5, 4, {
       h: 1 + H,
       brk: 0.42,
@@ -1621,7 +1614,6 @@ SCF.canyon = (RG, sd, am) => {
   } else if (kind === 'box') {
     Z.high(H, 2);
     const o = r() < 0.5 ? -1 : 1,
-      end = [u0 - o * 9 * q, v0],
       l = Z.line(
         [
           [u0 - o * 13 * q, v0 + (r() - 0.5) * 6 * q],
@@ -1633,7 +1625,6 @@ SCF.canyon = (RG, sd, am) => {
         ],
         7
       ),
-      se = 0,
       nw = (17 + 3 * r()) * q,
       g = r() < 0.5 ? -1 : 1;
     Z.gorge(l, {
@@ -1787,7 +1778,7 @@ SCF.canyon = (RG, sd, am) => {
       if (i < 0 || e[i] < H - 1 || Math.abs(x) < 1.3 || hash(x + 40, 3, sd + 894) < 0.3) continue;
       sEdge(i % W, (i / W) | 0, ...Z.dir(0, -1), hash(x + 40, 5, sd + 894) < 0.4 ? 67 : 131);
     }
-    const out = s => -inn;
+
     Z.way(r, [c[0], ny - 2], -HP + (r() - 0.5) * 0.9, 2, 't', {
       wig: 0.2,
       cut: 1,
@@ -2216,8 +2207,7 @@ SCF.cavern = (RG, sd, am) => {
       );
     // across the water: a bridge of rock, a gravel bar, flat stones
     {
-      const n = l.tan(s0 + o * 3 * q),
-        B = Z.span(l, s0 + o * 3 * q, 2, 2, {bare: 1});
+      const B = Z.span(l, s0 + o * 3 * q, 2, 2, {bare: 1});
       if (B)
         for (const i of B.cs) {
           S.f[i] = 0;
@@ -2300,8 +2290,7 @@ SCF.cavern = (RG, sd, am) => {
       );
     // chambers behind, passages out of them; the low ledge has its own
     const c1 = at(s0 + o * 5 * q, w(s0) + up(s0) + 6 * q),
-      c2 = at(sc, -(w(sc) + dn(sc) + 5.4 * q)),
-      c3 = at(sb, -(w(sb) + dn(sb) + 4.6 * q));
+      c2 = at(sc, -(w(sc) + dn(sc) + 5.4 * q));
     Z.room(...c1, 6.2 * q, 4.8 * q, r() * 3, 0, 945);
     link(c1, at(s0 + o * 12 * q, w(s0) + 3 * q), 1.6);
     Z.room(...c2, 5.6 * q, 4.4 * q, r() * 3, lo, 947);

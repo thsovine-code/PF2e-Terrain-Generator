@@ -286,7 +286,6 @@ function ledgeGeo(LX, LY) {
       accT = 0,
       lipT = null,
       lipB = -1,
-      lipCT = null,
       ri = 0;
     const flush = () => {
       if (top.length > 1 && curT) {
@@ -308,7 +307,6 @@ function ledgeGeo(LX, LY) {
         cur = -1;
         curT = null;
         lipT = null;
-        lipCT = null;
         continue;
       }
       // the face drops away along (a[2], a[3]): its shade from the sun picks one of six fills
@@ -415,7 +413,7 @@ function ledgeGeo(LX, LY) {
               T.tf.lineTo(a[0] + a[2] * ln - a[3] * jt, a[1] + a[3] * ln + a[2] * jt);
             }
           }
-        } else lipCT = null;
+        }
       }
     }
     flush();
@@ -438,8 +436,7 @@ function slopeMarks(c, z, ox, oy, x0, y0, x1, y1) {
       if (o) tl.push(o);
     }
   if (!tl.length) return;
-  const lk = +$('#lk').value,
-    ink = +$('#ink').value,
+  const ink = +$('#ink').value,
     iz = 1 / z,
     rock = mixX(mixX(th.t[2], th.t[1], 0.4), th.cl, 0.25),
     rk = (PC[th.kind] || PC.m).rk,
@@ -697,7 +694,7 @@ function draw(c, z, ox, oy, x0, y0, x1, y1, G) {
   gmOverlay(c, z, ox, oy, x0, y0, x1, y1, G, old ? null : sg);
 }
 function drawMap(c, z, ox, oy, x0, y0, x1, y1, G) {
-  const {e, t, r} = S;
+  const {t} = S;
   c.lineCap = 'round';
   {
     const gi = groundImg(G.gp || gpMain(), !!G.nocs),
@@ -724,8 +721,7 @@ function drawMap(c, z, ox, oy, x0, y0, x1, y1, G) {
   drawForm(c, z, ox, oy, x0, y0, x1, y1);
   const LA = (+$('#la').value * Math.PI) / 180,
     LX = Math.cos(LA),
-    LY = Math.sin(LA),
-    LK = +$('#lk').value;
+    LY = Math.sin(LA);
   drawFloors(c, z, ox, oy, x0, y0, x1, y1);
   for (let y = y0; y < y1; y++)
     for (let x = x0; x < x1; x++) {

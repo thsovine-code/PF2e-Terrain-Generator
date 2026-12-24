@@ -1,0 +1,3 @@
+# Commits that only change the layout of the code. To have git blame look past them:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+8da99785e5c7e25afe9f3e48340cac2060483f84

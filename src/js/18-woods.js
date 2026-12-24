@@ -578,7 +578,7 @@ function house(x0, y0, x1, y1, o) {
     out = fd ? [fd[0] + DX[fd[2]], fd[1] + DY[fd[2]], fd[2]] : null;
   return {M, out, rooms};
 }
-const bld = (x0, y0, x1, y1, door, brk, sd, mat) => house(x0, y0, x1, y1, {door, brk, sd, mat});
+
 // A worn footpath (trail squares) from a house door to the nearest road, wandering a little; it never crosses a floor.
 function footpath(sx, sy, RG, sd) {
   if (sx < RG[0] || sy < RG[1] || sx > RG[2] || sy > RG[3]) return;

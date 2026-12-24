@@ -429,10 +429,7 @@ const groundDone = o => {
 };
 // Per-corner fields the ground pass reads (hill shading, occlusion, lighting variation, water depth, blurred height, wash, ledge meander) and per-square flags.
 function groundFields(o) {
-  const lx = o.lx,
-    ly = o.ly,
-    LK = o.LK,
-    CW = W + 1,
+  const CW = W + 1,
     {t} = S,
     prev = o.e && o.rc && o.e.length === W * H ? {e: o.e, t: o.t, b: o.b, rc: o.rc} : null;
   o.e = S.e.slice();
@@ -657,8 +654,10 @@ const groundPatch = o => {
 // Whatever calls paint() or draw() itself (exports, the tests) always gets the finished ground, at once.
 let LIVE = false;
 const GBIG = 4e5,
-  GJ = {o: null, y: 0, ink: false, ok: false, t: 0},
-  groundBusy = () => !!GJ.o;
+  GJ = {o: null, y: 0, ink: false, ok: false, t: 0};
+// Is there ground still to draw? Only the tests ask.
+/* exported groundBusy */
+const groundBusy = () => !!GJ.o;
 const gArea = (b, P) => (b[2] - b[0]) * (b[3] - b[1]) * P * P;
 function groundLater(o) {
   GJ.o = o;

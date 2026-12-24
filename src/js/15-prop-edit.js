@@ -1,7 +1,7 @@
 // ===== Prop editing (Props > Edit) =====
 // SEL holds the selected props themselves. EDR is the drag in progress: 'move', 'rot' (round handle), 'scl' (square handle) or 'box'
 // (selection box). A drag works from copies of the props taken when it starts, so each step is applied fresh, and it adds one undo step.
-var SEL = [],
+let SEL = [],
   EDR = null,
   EDS = null;
 const lEnd = p => [p.x1 === undefined ? p.x + 1.5 : p.x1, p.y1 === undefined ? p.y : p.y1];

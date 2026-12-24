@@ -226,7 +226,6 @@ function drawBuilt(c, z, ox, oy, x0, y0, x1, y1) {
     LA = (+$('#la').value * Math.PI) / 180,
     lx = Math.cos(LA),
     ly = Math.sin(LA),
-    lk = +$('#lk').value,
     dk = (dx, dy) => (dy < 0 ? 0 : dx > 0 ? 1 : dy > 0 ? 2 : 3),
     lt = k => SDX[k] * lx + SDY[k] * ly;
   for (let y = Math.max(0, y0 - 1); y < Math.min(H, y1 + 1); y++)
@@ -555,8 +554,7 @@ function drawWalls(c, z, ox, oy, x0, y0, x1, y1) {
       const P = (u, v) => (h ? [x + u, y + v] : [x + v, y + u]),
         seed = x * 7 + y * 13 + (h ? 0 : 5);
       if (m === 3) {
-        let u = -T / 2,
-          row = 0;
+        let u = -T / 2;
         for (let r = 0; r < 2; r++) {
           u = -T / 2 + (r ? 0.13 : 0);
           const v0 = -T / 2 + (r * T) / 2;

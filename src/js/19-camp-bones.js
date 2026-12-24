@@ -1220,8 +1220,7 @@ function campArt(c, p, z, ox, oy, lx, ly, lk) {
     // stone lantern from above: a base slab, the square roof sloping up to a knob (each face lit by the sun), the light box glimpsed under the eaves
     const st = win ? '#cfd3d6' : '#a9a59b',
       s0 = 0.3,
-      s1 = 0.22,
-      P = (x, y) => [x, y];
+      s1 = 0.22;
     c.beginPath();
     c.rect(-s1, -s1, 2 * s1, 2 * s1);
     c.fillStyle = litC(mixX(st, '#000000', 0.25), -0.2, lk);

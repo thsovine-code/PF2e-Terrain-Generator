@@ -634,8 +634,7 @@ function roadGeo() {
             const jt = (hk(2) - 0.5) * 0.08,
               ln = 0.05 + 0.06 * hk(3),
               ang = (hk(4) - 0.5) * 1.6,
-              ux = Math.cos(ang),
-              uy = Math.sin(ang);
+              ux = Math.cos(ang);
             o.crown.moveTo(cx + nx * jt, cy + ny * jt);
             o.crown.lineTo(cx + nx * jt + ux * ln * 0.4, cy + ny * jt - ln);
           }
