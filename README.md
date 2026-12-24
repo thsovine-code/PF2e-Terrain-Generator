@@ -13,15 +13,19 @@ src/js/ORDER         the order the script files are joined in
 src/js/NN-name.js    the script, in 45 files that share one global scope (see below)
 tools/build.mjs      src/ → dist/index.html
 tools/unbuild.mjs    a built (or hand-edited) page → src/
+tools/lint.mjs       checks the script files, joined as the page runs them, with ESLint
+tools/test.mjs       every check, one after another: what npm test runs
 tests/run.mjs        scene tests; tests/ref holds the reference screenshots
+tests/saves.mjs      undo, tabs, autosave and files; tests/saves holds real saves made by old versions
 tests/ui.mjs         interface tests: works the page with mouse, keyboard and taps
 tests/tactics.mjs    measures how each scene plays over several seeds; tests/tactics-base.json holds v51's scores
 CHANGELOG.md         what changed in each numbered version
+.github/workflows    runs every check on GitHub at each push
 ```
 
 | File | What's in it |
 |---|---|
-| 01-core | state (`S`, `PR`, `ST`, `BL`), undo snapshots, noise, themes and palettes |
+| 01-core | state (`S`, `PR`, `ST`, `BL`), the names of the codes in the grids, what a map holds (`HOLDS`) and undo snapshots, noise, themes and palettes, small functions many files share |
 | 02-ground-cover | cover patches: rocks, tall grass, mud, brambles, ice |
 | 03-terrain-lines | cliff tags and joints, trails, roads, 5 ft ledge lines |
 | 04-vegetation | trees, trunks, underbrush, watercolour sprite finish |
@@ -47,21 +51,29 @@ CHANGELOG.md         what changed in each numbered version
 | 25b-combine | combined scenes: two or three scenes side by side with blended seams, or one scene's land round another's centrepiece (with an optional third part); Generate, the scene lists and the layout lists |
 | 25c-ui | panel helpers: encounter notes for the scenes on the map (`ONMAP`), Look presets and section summaries, slider readouts, undo steps for the look, the File menu, dialogs and help, Explain, the grid button |
 | 25d-gallery | Browse scenes: pictures of every scene and layout, drawn by this same script in background workers |
-| 26-app | tabs (and the phone's map menu, reopening), saved UI state, generator preview, exports, storage, start-up |
+| 26-app | tabs (and the phone's map menu, reopening), saved UI state, generator preview, exports, saves (`serTab`, `tabIn`), start-up |
 
 The script files are **not** ES modules: they're joined into one `<script>` and share its global scope, just as the
 single file always has. A file may only use something at load time if an earlier file declared it. Calls made later,
 from inside functions, can reach anything.
 
+**Codes.** Each grid of `S` holds a number a square. Use their names (`WATER`, `F_WOOD`, `R_MUD`, `C_ROAD`, `W_DOOR`...), which
+01-core lists with what they mean. Saved maps hold the numbers, so a code can be added but never changed.
+
+**Anything new a map holds** needs one line in `HOLDS` (01-core) for undo, tabs, autosave and files, and an `mv` function (20b-move)
+for copying, turning and resizing. `tests/saves.mjs` fails until its test map has some of it.
+
 ## Everyday use
 
-Requires Node 18 or later.
+Requires Node 20 or later.
 
 ```
-npm install                      # once: Playwright and pngjs, for the tests
+npm install                      # once: what the tests, the linter and the formatter need
 npx playwright install chromium  # once, unless you point CHROME_PATH at an installed Chrome
 npm run build                    # src/ → dist/index.html
-npm test                         # build, then test every scene
+npm test                         # every check: format, lint, build, all the tests (several minutes)
+npm run test:fast                # the same without the scene tests (about a minute)
+npm run format                   # lay the code out; npm test fails if you forget
 ```
 
 To change the app, edit `src/`, then run `npm test`. Open `tests/out/report.html` for the results. If a screenshot
@@ -84,7 +96,20 @@ number. Then add a heading for it in `CHANGELOG.md` and bump `version` in `packa
 `rngOf(sd, 'label')`, instead of drawing everything from one stream. Then a change to one part doesn't reshuffle
 the rest, and the screenshot tests only fail for the scenes you meant to change.
 
+**On GitHub:** each push runs every check (the Actions tab shows them). A failing job keeps its report and pictures for a week.
+
+**Blame:** one commit only changed the layout of the code. To have `git blame` look past it, run once:
+`git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+
 ## What the tests check
+
+`npm run lint` reports names that no file declares, names nothing uses, and mistakes such as a repeated key or code that can't be
+reached. The script files are checked joined together, as the page runs them.
+
+`tests/saves.mjs` takes a map with something in every field through undo and redo, another tab and back, a copy, a file, and a
+reload with each of the browser's stores, and expects all of it back. It opens files and autosaves made by v38, v54 and v56 and
+compares them with what is in them. It also checks which of two stores is opened, that nothing is saved before loading is done, that a
+slow save never ends up over a newer one, and that Trees & boulders keeps clear of the squares a scene wants clear, straight away and later.
 
 `tests/run.mjs` checks every scene on seeds 3 and 11, then drives the tools:
 
@@ -158,7 +183,7 @@ reworked with layouts must pass the limits at the top of the file; the others mu
 (`tests/tactics-base.json`). Scenes a rule doesn't suit are exempt, with the reason beside it. It takes `--only` and
 `--seeds` too. These are checks on the generator; the app has no cover or movement calculator.
 
-Options: `--only castle,htown` runs just those scenes (`--only tools` the editing tools, `--only saves` reloading, `--only ground` the quick drawing), and `--seeds 3,7,11` changes the seeds.
+Options: `--only castle,htown` runs just those scenes (`--only tools` the editing tools, `--only saves` reloading, `--only ground` the quick drawing), `--seeds 3,7,11` changes the seeds, and `--part 2/4` runs the second of four equal shares.
 
 The screenshots come from the processor ground pass in headless Chromium, so they're stable from run to run on one
 machine. Different machines or Chrome versions may draw a few pixels differently. If the first run on a new machine

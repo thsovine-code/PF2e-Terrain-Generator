@@ -1,0 +1,54 @@
+# Runs every check on each push: the same as npm test, in jobs side by side
+name: Tests
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  code:
+    name: Format, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run build
+  page:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Interface, run: node tests/ui.mjs}
+          - {name: Saves, run: node tests/saves.mjs}
+          - {name: Scenes 1 of 4, run: node tests/run.mjs --part 1/4}
+          - {name: Scenes 2 of 4, run: node tests/run.mjs --part 2/4}
+          - {name: Scenes 3 of 4, run: node tests/run.mjs --part 3/4}
+          - {name: Scenes 4 of 4, run: node tests/run.mjs --part 4/4}
+          - {name: How the maps play, run: node tests/tactics.mjs}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: ${{ matrix.run }}
+      - name: Keep the report and pictures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report ${{ matrix.name }}
+          path: tests/out/
+          if-no-files-found: ignore
+          retention-days: 7

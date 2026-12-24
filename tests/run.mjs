@@ -6,7 +6,8 @@
 //  4. drives the Flight tool, the Shape brush and the Shapes tool with the mouse (undo/redo, save and load), edits a
 //     generated street, and checks the sun's shading rules.
 // Results: tests/out/report.html (failures first, with reference / new / difference images) and the exit code.
-// Usage: node tests/run.mjs [--update] [--only name,name] [--seeds 3,11]
+// Usage: node tests/run.mjs [--update] [--only name,name] [--seeds 3,11] [--part 2/4]
+//   --part    the second of four about equal shares of it all (its report is report-2.html), so several can run at once
 //   --update  write new reference images (after a change you meant to make; look at the report first)
 // Chromium: Playwright's own (npx playwright install chromium), or set CHROME_PATH to an installed Chrome.
 import {chromium} from 'playwright';
@@ -23,7 +24,28 @@ const args = process.argv.slice(2),
   };
 const UPDATE = args.includes('--update');
 const SEEDS = (opt('--seeds') || '3,11').split(',').map(Number);
-const ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
+let ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
+const PART = opt('--part');
+// What there is to run besides the scenes themselves and the combined ones, and about how many seconds each takes (a scene
+// takes about 5, a combined one 9), so that --part can share the work out evenly
+const SECTIONS = {
+  'combo-options': 1,
+  'combo-rivers': 2,
+  'cliff-look': 1,
+  ui: 6,
+  phone: 9,
+  'winter-forest': 5,
+  'castle-walls': 12,
+  'scene-options': 17,
+  'building-edit': 10,
+  tools: 43,
+  saves: 49,
+  ground: 23
+};
+const on = name => {
+  if (!(name in SECTIONS)) throw new Error(`${name} is not in SECTIONS`);
+  return !ONLY || ONLY.has(name);
+};
 // A pixel counts as changed when any channel moves by more than PX; a scene fails when more than FRAC of its pixels change
 // (something drawn differently), or when the average channel moves by more than MEAN (an overall shift in colour or tone).
 const PX = 24,
@@ -31,6 +53,7 @@ const PX = 24,
   MEAN = 0.5;
 const REF = join(root, 'tests/ref'),
   OUT = join(root, 'tests/out');
+const REPORT = PART ? `report-${PART.split('/')[0]}.html` : 'report.html';
 mkdirSync(REF, {recursive: true});
 mkdirSync(OUT, {recursive: true});
 
@@ -129,7 +152,39 @@ page.on('console', m => {
 await page.goto(pathToFileURL(join(root, 'dist/index.html')).href);
 await page.waitForFunction(() => typeof runScene === 'function' && typeof SC2 === 'object');
 await page.waitForTimeout(500);
-const scenes = (await page.evaluate(() => Object.keys(SC2))).filter(n => !ONLY || ONLY.has(n));
+// With a third scene (the fourth entry), every part that holds a built scene (castle, town...) must have built in it.
+const allCombos = [
+  ['swamp', 'cross', 's'],
+  ['ford', 'castle', 's'],
+  ['ford', 'castle', 'b'],
+  ['cove', 'hill', 's'],
+  ['cove', 'hill', 'b'],
+  ['forest', 'htown', 's'],
+  ['cove', 'town', 's', 'castle'],
+  ['ford', 'castle', 'b', 'village'],
+  ['pfort', 'harbour', 's', 'camp'],
+  ['cove', 'town', 's', 'seafort'],
+  ['chasm', 'castle', 's'],
+  ['frozen', 'village', 's'],
+  ['oasis', 'camp', 's'],
+  ['ford', 'circle', 'b']
+];
+const comboName = ([a, b, m, c]) => `combo-${a}-${b}${c ? '-' + c : ''}-${m}`;
+const allScenes = await page.evaluate(() => Object.keys(SC2));
+if (PART) {
+  const [k, n] = PART.split('/').map(Number),
+    parts = Array.from({length: n}, () => ({s: 0, names: []}));
+  const jobs = [...allScenes.map(x => [x, 5]), ...allCombos.map(x => [comboName(x), 9]), ...Object.entries(SECTIONS)];
+  // the longest first, each to the part with the least to do
+  for (const [x, t] of jobs.sort((a, b) => b[1] - a[1])) {
+    const p = parts.reduce((a, b) => (b.s < a.s ? b : a));
+    p.s += t;
+    p.names.push(x);
+  }
+  ONLY = new Set(parts[k - 1].names);
+}
+const scenes = allScenes.filter(n => !ONLY || ONLY.has(n)),
+  COMBOS = allCombos.filter(c => !ONLY || ONLY.has(comboName(c)) || ONLY.has('combo'));
 
 const results = [];
 const t0 = Date.now();
@@ -192,26 +247,6 @@ for (const nm of scenes)
 
 // Combined scenes (Generate > Combine with): each runs on the seeds and keeps the rules. Side by side, no building
 // may straddle the winding line between the two parts; blended, the first scene's water must survive the centrepiece.
-// With a third scene (the fourth entry), every part that holds a built scene (castle, town...) must have built in it.
-const COMBOS = [
-  ['swamp', 'cross', 's'],
-  ['ford', 'castle', 's'],
-  ['ford', 'castle', 'b'],
-  ['cove', 'hill', 's'],
-  ['cove', 'hill', 'b'],
-  ['forest', 'htown', 's'],
-  ['cove', 'town', 's', 'castle'],
-  ['ford', 'castle', 'b', 'village'],
-  ['pfort', 'harbour', 's', 'camp'],
-  ['cove', 'town', 's', 'seafort'],
-  ['chasm', 'castle', 's'],
-  ['frozen', 'village', 's'],
-  ['oasis', 'camp', 's'],
-  ['ford', 'circle', 'b']
-].filter(([a, b, m, c]) => {
-  const nm = `combo-${a}-${b}${c ? '-' + c : ''}-${m}`;
-  return !ONLY || ONLY.has(nm) || ONLY.has('combo');
-});
 for (const [a, b, m, c] of COMBOS)
   for (const [si, sd] of SEEDS.entries()) {
     errs.length = 0;
@@ -360,7 +395,7 @@ for (const [a, b, m, c] of COMBOS)
 // Side by side with the panel's options: the first scene takes about 70% of the map on top when the cut runs across the
 // short side; the paths joined across the seam are generated shapes that can be picked up (every one is recorded as
 // the scene left it), and at least one of them runs from one part into the other.
-if (!ONLY || ONLY.has('combo') || ONLY.has('combo-options')) {
+if (on('combo-options') || ONLY.has('combo')) {
   errs.length = 0;
   const r = {scene: 'Combine options', seed: 3, problems: [], ms: 0};
   try {
@@ -422,7 +457,7 @@ if (!ONLY || ONLY.has('combo') || ONLY.has('combo-options')) {
 
 // Side by side, a river the line cuts off runs on through the other part: with the step switched off it stops there, with it
 // on the same river also reaches the edge of the map (or the other part's water) on the far side of the line.
-if (!ONLY || ONLY.has('combo') || ONLY.has('combo-rivers')) {
+if (on('combo-rivers') || ONLY.has('combo')) {
   errs.length = 0;
   const r = {scene: 'Combined rivers', seed: 0, problems: [], ms: 0};
   try {
@@ -512,7 +547,7 @@ if (!ONLY || ONLY.has('combo') || ONLY.has('combo-rivers')) {
 // compared with tests/ref/winter-forest.png.
 // Cliff road: its look fills the chasm with cloud (and a scene without one puts the dark drop back), the railing along the
 // drop survives the wall clean-up, and the shrine is built.
-if (!ONLY || ONLY.has('cliff-look')) {
+if (on('cliff-look')) {
   errs.length = 0;
   const r = {scene: 'Cliff road look and railing', seed: 3, problems: [], ms: 0};
   try {
@@ -564,7 +599,7 @@ if (!ONLY || ONLY.has('cliff-look')) {
 
 // Panels (v50): the notes follow what is on the map (through undo, tabs and saves), the scene rows add and remove,
 // Look presets and grayscale, the grid button and the File menu.
-if (!ONLY || ONLY.has('ui')) {
+if (on('ui')) {
   errs.length = 0;
   const r = {scene: 'Panels: notes, scene rows, presets, File menu', seed: 3, problems: [], ms: 0};
   try {
@@ -746,7 +781,7 @@ if (!ONLY || ONLY.has('ui')) {
 
 // Phone: the panel is a bottom sheet. It starts closed with the map fitted above it, a tab opens it to half, a drag on
 // the grip settles on the nearest height, a tap closes it, and generating closes it so the preview shows.
-if (!ONLY || ONLY.has('phone')) {
+if (on('phone')) {
   const r = {scene: 'Phone bottom sheet', seed: 3, problems: [], ms: 0};
   const pc = await browser.newContext({
       viewport: {width: 390, height: 844},
@@ -834,7 +869,7 @@ if (!ONLY || ONLY.has('phone')) {
   );
 }
 
-if (!ONLY || ONLY.has('winter-forest')) {
+if (on('winter-forest')) {
   errs.length = 0;
   const r = {scene: 'winter-forest', seed: 3, problems: [], ms: 0};
   try {
@@ -894,7 +929,7 @@ if (!ONLY || ONLY.has('winter-forest')) {
 
 // Castle walls (v52): the outline kept for angled and round walls survives saving, undo and resizing; a hand edit drops just
 // the piece it touched back to plain squares; every wall-walk and tower can be reached on foot; the notes name the layout.
-if (!ONLY || ONLY.has('castle-walls')) {
+if (on('castle-walls')) {
   errs.length = 0;
   const r = {scene: 'Castle walls: save, undo, resize, edits, reach, notes', seed: 1, problems: [], ms: 0};
   try {
@@ -1034,7 +1069,7 @@ if (!ONLY || ONLY.has('castle-walls')) {
 // The Options of Generate reach every scene: Even spreads features over bare ground, the Water slider drains pools or adds
 // ponds and bogs, Difficult terrain and Height variation scale what is there, Low and Set piece differ. (A cave has no
 // land round it to spread things over; an open sea or a cliff road's mist leaves no room for ponds, and a sea fort hardly any for rough ground.)
-if (!ONLY || ONLY.has('scene-options')) {
+if (on('scene-options')) {
   errs.length = 0;
   const r = {scene: 'Generate options in every scene', seed: 2, problems: [], ms: 0};
   const o = await page.evaluate(() => {
@@ -1117,7 +1152,7 @@ if (!ONLY || ONLY.has('scene-options')) {
 
 // The building Edit panel, driven by the mouse and its dropdowns: clicking a village house selects it, each dropdown
 // changes the house (and rebuilds it where that shows on the map) as one undo step, and undo takes every change back.
-if (!ONLY || ONLY.has('building-edit')) {
+if (on('building-edit')) {
   errs.length = 0;
   const r = {scene: 'Building Edit panel (mouse)', seed: 3, problems: [], ms: 0};
   try {
@@ -1215,7 +1250,7 @@ if (!ONLY || ONLY.has('building-edit')) {
 }
 
 // The Flight tool, driven by the mouse: a turn, a flight laid on release, undo and redo.
-if (!ONLY || ONLY.has('tools')) {
+if (on('tools')) {
   errs.length = 0;
   const r = {scene: 'Flight tool (mouse)', seed: '', problems: [], ms: 0};
   try {
@@ -1278,7 +1313,7 @@ if (!ONLY || ONLY.has('tools')) {
 
 // Paint > Shape, driven by the mouse: a wavy dirt stroke and a stone blob change the squares they mostly cover, the
 // painting survives a save and load, undo takes the last stroke away, and nothing errors.
-if (!ONLY || ONLY.has('tools')) {
+if (on('tools')) {
   errs.length = 0;
   const r = {scene: 'Shape brush (mouse)', seed: '', problems: [], ms: 0};
   try {
@@ -1345,7 +1380,7 @@ if (!ONLY || ONLY.has('tools')) {
 
 // Shapes, driven by the mouse: draw a road, a terrace and a flight; pick the terrace and drag a handle; change its height in
 // the panel; move a flight's end; delete the road with Del; undo; save and load.
-if (!ONLY || ONLY.has('tools')) {
+if (on('tools')) {
   errs.length = 0;
   const r = {scene: 'Shapes: road, terrace, flight (mouse)', seed: '', problems: [], ms: 0};
   try {
@@ -1486,7 +1521,7 @@ if (!ONLY || ONLY.has('tools')) {
 // Generated roads (a hill town): each road the scene laid is a shape; laying them again changes nothing; dragging a handle
 // of a street with the mouse re-lays it from its points (stairs where it crosses a terrace edge) and puts back the ground
 // it left; undo brings the generated street back exactly.
-if (!ONLY || ONLY.has('tools')) {
+if (on('tools')) {
   errs.length = 0;
   const r = {scene: 'Generated roads (mouse)', seed: 3, problems: [], ms: 0};
   try {
@@ -1587,7 +1622,7 @@ if (!ONLY || ONLY.has('tools')) {
 
 // Invert heights (a hill town): every stair still leads from ground level with its foot onto higher ground, retaining
 // walls stand on the high side, and inverting twice gives the same heights back. Also draws the Every square overlay.
-if (!ONLY || ONLY.has('tools')) {
+if (on('tools')) {
   errs.length = 0;
   const r = {scene: 'Invert heights', seed: 3, problems: [], ms: 0};
   try {
@@ -1671,7 +1706,7 @@ if (!ONLY || ONLY.has('tools')) {
 
 // One sun: flat ground is the reference, a face turned to the sun is lighter than one turned away, a lower sun widens
 // that gap, and an overcast day (Sun strength 0) has no sunny sides and no cast shadows.
-if (!ONLY || ONLY.has('tools')) {
+if (on('tools')) {
   errs.length = 0;
   const r = {scene: 'One sun', seed: '', problems: [], ms: 0};
   try {
@@ -1717,7 +1752,7 @@ if (!ONLY || ONLY.has('tools')) {
 // Autosave: what was on the map before the page is reloaded is there after it — editable shapes, hand-painted ground, props,
 // buildings and walls — in the open tab and in the other one, with the browser's database and with the plain fallback store.
 // The shapes still work afterwards (deleting a road puts the ground back), and an undo is saved too.
-if (!ONLY || ONLY.has('saves'))
+if (on('saves'))
   for (const store of ['database', 'fallback']) {
     const r = {scene: `Reload keeps the map (${store})`, seed: 3, problems: [], ms: 0};
     const c2 = await browser.newContext({viewport: {width: 1400, height: 900}, deviceScaleFactor: 1}),
@@ -1850,7 +1885,7 @@ if (!ONLY || ONLY.has('saves'))
   }
 
 // Every tool can be reached: each group in the tool list has a button on the toolbar and a key, and both bring up that group.
-if (!ONLY || ONLY.has('tools')) {
+if (on('tools')) {
   errs.length = 0;
   const r = {scene: 'Every tool has a button and a key', seed: '', problems: [], ms: 0};
   try {
@@ -1889,7 +1924,7 @@ if (!ONLY || ONLY.has('tools')) {
 
 // Every base terrain, and every add-on on fresh rolling hills, picked and added with the buttons: something changes, it can be
 // kept, and nothing throws.
-if (!ONLY || ONLY.has('tools')) {
+if (on('tools')) {
   errs.length = 0;
   const r = {scene: 'Base terrain and add-ons (mouse)', seed: 1, problems: [], ms: 0};
   try {
@@ -1963,7 +1998,7 @@ if (!ONLY || ONLY.has('tools')) {
 // The quick ways of drawing give the same picture as the slow one. Ground painted bit by bit behind a draft (what a scene, a
 // slider or an edit on screen does), also when edits and an undo interrupt it, against the same ground painted in one go;
 // and shadows brought up to date only round an edit against shadows cast afresh.
-if (!ONLY || ONLY.has('ground')) {
+if (on('ground')) {
   errs.length = 0;
   const r = {scene: 'Background ground and partial shadows', seed: '', problems: [], ms: 0};
   try {
@@ -2181,12 +2216,12 @@ const pics = results
   )
   .join('');
 writeFileSync(
-  join(OUT, 'report.html'),
+  join(OUT, REPORT),
   `<!DOCTYPE html><meta charset="utf-8"><title>Scene tests</title><style>body{font:14px system-ui;margin:20px}table{border-collapse:collapse}td{border:1px solid #ccc;padding:3px 8px;white-space:pre-wrap;vertical-align:top}tr.f td{background:#fde8e8}.i{display:flex;gap:8px}figure{margin:0}img{width:420px}</style>
 <h1>Scene tests: ${failed.length ? failed.length + ' failing' : 'all passing'}</h1><p>${results.length} checks, seeds ${SEEDS.join(', ')}, ${((Date.now() - t0) / 1000).toFixed(0)} s. Screenshot fails at ${FRAC * 100}% of pixels changing by more than ${PX}, or an average shift over ${MEAN}.</p>
 <table><tr><th>Scene</th><th>Seed</th><th>ms</th><th>Result</th></tr>${[...failed, ...results.filter(r => !r.problems.length)].map(row).join('')}</table>${pics}`
 );
 console.log(
-  `\n${failed.length ? failed.length + ' failing' : 'all passing'} — ${results.length} checks in ${((Date.now() - t0) / 1000).toFixed(0)} s. Report: tests/out/report.html`
+  `\n${failed.length ? failed.length + ' failing' : 'all passing'} — ${results.length} checks in ${((Date.now() - t0) / 1000).toFixed(0)} s. Report: tests/out/${REPORT}`
 );
 process.exit(failed.length ? 1 : 0);

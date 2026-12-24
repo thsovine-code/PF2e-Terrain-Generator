@@ -7,6 +7,7 @@
 //                v54; v56). Each is opened and compared with what is in it, as read here. v54's autosave had no shapes and no
 //                painted ground, a bug since fixed.
 //  add-ons       squares a scene wants kept clear stay clear of Trees & boulders afterwards too
+//  order         a slow save never ends up over a newer one, and nothing is saved before the saved maps are loaded
 //  which one     when both the database and the fallback hold maps, the newer is opened; one that can't be read is left out.
 // Usage: node tests/saves.mjs (build first). Chromium: Playwright's own, or CHROME_PATH.
 import {chromium} from 'playwright';
@@ -261,6 +262,33 @@ const tests = {
     });
     if (bad.length) throw new Error(bad.join('\n       '));
     if (errs.length) throw new Error('page errors: ' + errs.join(' | '));
+    await c.close();
+  },
+  // A save that takes long must not finish over a newer one, nor say Saved while a newer one waits
+  'saves in order': async () => {
+    const {c, p} = await context(true);
+    const r = await p.evaluate(async () => {
+      const wait = ms => new Promise(q => setTimeout(q, ms)),
+        z = zip;
+      let n = 0;
+      zip = async u => {
+        const slow = !n++;
+        if (slow) await wait(900);
+        return z(u);
+      };
+      const kept = () => JSON.parse(localStorage.getItem('tmp2')).tabs[0].name;
+      TABS[0].name = 'First';
+      autosave();
+      while (!n) await wait(20);
+      TABS[0].name = 'Second';
+      autosave();
+      for (let k = 0; k < 1000 && $('#svi').className !== 'svi ok'; k++) await wait(20);
+      const said = kept();
+      await wait(1200);
+      return {said, kept: kept()};
+    });
+    if (r.said !== 'Second' || r.kept !== 'Second')
+      throw new Error(`it said Saved with ${r.said} in the store, and ended with ${r.kept}`);
     await c.close();
   },
   // Loading takes a moment. A change made meanwhile must not save an empty map over the saved ones.

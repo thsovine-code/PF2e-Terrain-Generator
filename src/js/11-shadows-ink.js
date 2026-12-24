@@ -1,10 +1,10 @@
 // ===== Painterly pass =====
-// Cast shadows: for points on a 3-per-square grid, look toward the sun across the height map; ground that rises above the sun line casts shadow. Blurred for soft edges.
+// Cast shadows: for points on a grid of SG a square, look toward the sun across the height map; ground that rises above the sun line casts shadow. Blurred for soft edges.
 // ===== One shadow map for everything =====
-// Occluders on a 3-per-square grid: solid ground (with rock walls, boulders, bushes, logs, stumps and walls raised) plus floating
+// Occluders on a grid of SG points a square: solid ground (with rock walls, boulders, bushes, logs, stumps and walls raised) plus floating
 // canopies (trees, dead trees, shrubs). Rays toward the sun give one soft, consistent shadow, drawn as a single multiply overlay.
-const TRF = 0.8,
-  SG = 4; // SG: shadow samples per square// tree canopy radius in squares per unit of prop size
+const TRF = 0.8, // a tree canopy's radius in squares, for a tree of size 1
+  SG = 4; // shadow samples along a square's side
 // The bare ground on the shadow grid (F.v), kept between calls: only the squares within four of a change are worked out again
 // (the light blur reaches two squares, the blend between squares one, a cave wall's outline one).
 function occGround() {

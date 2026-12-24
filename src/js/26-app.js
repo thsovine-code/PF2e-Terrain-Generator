@@ -27,7 +27,7 @@ function tabPut(t) {
     $('#wmx').value = t.wm;
     wmu();
   }
-  scnToSel();
+  if (t.snap) scnToSel(); // a new tab keeps the scenes picked
   if (t.view) view = {...t.view};
   else fit();
 }
@@ -925,7 +925,9 @@ let saveT = 0,
 // Autosave: {v, at: when, cur: the open tab, tabs}, kept in the browser's database under 'maps', or if that fails in localStorage under
 // 'tmp2', a much smaller place.
 let loading = true, // still bringing back the saved maps: saving now would write over them, so it waits
-  late = false;
+  late = false,
+  saves = Promise.resolve(), // the saves so far, one after another
+  saveN = 0;
 function autosave() {
   if (loading) {
     late = true;
@@ -934,21 +936,26 @@ function autosave() {
   try {
     tabSave(TABS[ct]);
     const all = {v: 2, at: Date.now(), cur: ct, tabs: TABS.map(t => t.ser || (t.ser = serTab(t)))};
+    const n = ++saveN;
     svi('saving');
-    pend = async () => {
-      pend = null;
+    const write = async () => {
+      let how = 'ok';
       try {
         await IDB.set('maps', all);
-        svi('ok');
       } catch (_) {
         try {
           localStorage.setItem('tmp2', JSON.stringify({...all, tabs: await Promise.all(all.tabs.map(packed))}));
-          svi('ok');
         } catch (__) {
-          svi('err');
+          how = 'err';
           flash('Autosave failed. Use Save map to keep your work.');
         }
       }
+      if (n === saveN) svi(how); // unless a newer one is waiting
+    };
+    // one at a time, in order, so that an older save never ends up over a newer one
+    pend = () => {
+      pend = null;
+      saves = saves.then(write);
     };
     clearTimeout(saveT);
     saveT = setTimeout(() => pend && pend(), 350);

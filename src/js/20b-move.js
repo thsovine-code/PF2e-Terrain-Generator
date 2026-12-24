@@ -469,15 +469,14 @@ function resizeMap(nw, nh, ax, ay) {
     n.gm = new Uint8Array(nw * GMR * nh * GMR);
     mvPaint(S.gm, n.gm, T);
   }
-  const wo = (GEN.wo || []).map(p => mvCastle(p, T)).filter(Boolean);
   GEN = {
+    ...GEN,
     hw: GEN.hw.map(i => edge(0, i)).filter(i => i >= 0),
     vw: GEN.vw.map(i => edge(1, i)).filter(i => i >= 0),
-    st: GEN.st.filter(q => mvIn(T, q)).map(q => mvStair(q, T)),
-    ...(wo.length ? {wo} : {}),
-    ...(GEN.keep ? {keep: GEN.keep.map(i => mvI(T, i)).filter(i => i >= 0)} : {}),
-    ...(GEN.sw ? {sw: 1} : {})
+    st: GEN.st.filter(q => mvIn(T, q)).map(q => mvStair(q, T))
   };
+  if (GEN.wo) GEN.wo = GEN.wo.map(p => mvCastle(p, T)).filter(Boolean);
+  if (GEN.keep) GEN.keep = GEN.keep.map(i => mvI(T, i)).filter(i => i >= 0);
   for (const b of BL.filter(b => !bSqs(b).every(([x, y]) => mvAt(T, x, y) >= 0))) bForget(b);
   BL = BL.map(b => mvBld(b, T));
   PR = PR.filter(q => mvIn(T, q) || rim(q)).map(q => mvProp(q, T));

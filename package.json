@@ -1,25 +1,31 @@
 {
   "name": "tactical-map-painter",
-  "version": "56.0.0",
+  "version": "57.0.0",
   "description": "PF2e tactical battle-map painter and generator, built into one HTML file",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tools/build.mjs && node tests/ui.mjs && node tests/run.mjs && node tests/tactics.mjs",
-    "test:ui": "node tools/build.mjs && node tests/ui.mjs",
-    "test:update": "node tools/build.mjs && node tests/run.mjs --update",
-    "test:tactics": "node tools/build.mjs && node tests/tactics.mjs",
     "unbuild": "node tools/unbuild.mjs",
-    "lint": "node tools/lint.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "lint": "node tools/lint.mjs",
+    "test": "node tools/test.mjs",
+    "test:fast": "node tools/test.mjs --fast",
+    "test:ui": "node tools/build.mjs && node tests/ui.mjs",
+    "test:saves": "node tools/build.mjs && node tests/saves.mjs",
+    "test:update": "node tools/build.mjs && node tests/run.mjs --update",
+    "test:tactics": "node tools/build.mjs && node tests/tactics.mjs"
   },
   "devDependencies": {
     "eslint": "^10.17.0",
+    "espree": "^11.2.0",
     "globals": "^17.15.1",
     "playwright": "^1.63.0",
     "pngjs": "^7.0.0",
     "prettier": "^3.10.3"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
 }

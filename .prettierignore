@@ -4,6 +4,7 @@ src/page.html
 package-lock.json
 tests/tactics-base.json
 tests/out
+tests/saves
 tests/ref
 tests/scratch
 dist

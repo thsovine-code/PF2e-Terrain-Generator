@@ -20,9 +20,9 @@ Design goals
   Standard and Set piece tiers; heights scale with party level; no empty "white room" centre lanes.
 
 Code map
-- State S holds typed arrays: e height (2.5 ft units, a cliff is a step of CLF=3 or more), t terrain
-  (3 water, 4 rock wall, 5 chasm), r ground cover, l lock, g/k/b biome, f floor (1 wood, 2 stone, 3 flagstone),
-  c clutter bits (1/2 litter, 16 trail, 32 road, 64 retaining wall), hw/vw wall edges. S.gm (optional): ground painted
+- State S holds typed arrays: e height (2.5 ft units, a cliff is a step of CLF=3 or more), t terrain (WATER, ROCK, CHASM...),
+  r ground cover (R_), l lock, g what a generator made (G_), k/b biome (B_), f floor (F_), c clutter bits (C_), hw/vw wall
+  edges (M_, W_). 01-core lists the names of the codes; use them, not the numbers. S.gm (optional): ground painted
   by hand with Paint > Shape, 8x8 points a square; the grid follows it (09b-ground-art). OB: editable shapes (flights,
   roads, terraces), each laid from a few points and remembering what was under it (06b-objects; Shapes tool oedit).
 - PR props, ST stairs {x,y,d,bid} (+ k 'l' landing / 'c' turn with pivot px,py, radii r0,r1, sweep a0,a1, cv curved;
@@ -68,6 +68,8 @@ Code map
   river goes in LAYRIV, so a blend passes it over.
 - Side by side, comboRivers() (25b) finds a river the line cuts off and leads it on through the other part. It keeps clear
   of whatever was built there and returns the squares the rest of the seam must leave alone.
+- What a map holds is one list, HOLDS (01-core), which undo steps, tabs, autosave and files all go through; tabIn (26) reads a map
+  saved by any version. Something new needs a line there, and something in it in tests/saves.mjs.
 - Moving a piece of map (20b): copy, turn, flip, paste and resize all go through the mv functions. Whatever a map learns to
   hold needs one there, or it gets lost in all five. What is pasted is locked (S.l) and not marked as generated.
 - Undo: und and red hold whole maps (snap) and, for the look, small steps {look} with only the settings that changed (25c).
@@ -84,8 +86,9 @@ Code map
   24n-layout-notes 25-scene-runner 25b-combine 25c-ui (notes,
   presets, look undo, menus, dialogs, Explain) 25d-gallery 26-app (tabs, storage, exports, init). ONMAP holds the scenes on the map ({s:[names],m,l:[layouts],pk}); it is
   part of snap(), saves and tabs, and notesUI() redraws Map ▸ Encounter notes and the Generate line from it.
+- The code is laid out by Prettier (npm run format) and checked by npm run lint; npm test and GitHub check both at every push.
 - Testing: in the repo, npm test renders every scene, checks for errors and rule breaks and compares screenshots
-  with tests/ref, and works the buttons and tools (tests/ui.mjs; see README). By hand: runScene(name), then inval=2;paint() (errors only show when painted). The
+  with tests/ref, works the buttons and tools (tests/ui.mjs) and takes maps through every kind of save (tests/saves.mjs; see README). By hand: runScene(name), then inval=2;paint() (errors only show when painted). The
   seed field is #gsd. npm run test:tactics scores how the maps play (tests/tactics.mjs). Set #tod to Day before judging colours. dump() and undump() are async. bDel() deletes the
   selected building (BSEL), not an argument.
 
