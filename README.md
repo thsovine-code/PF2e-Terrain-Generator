@@ -186,7 +186,8 @@ reworked with layouts must pass the limits at the top of the file; the others mu
 Options: `--only castle,htown` runs just those scenes (`--only tools` the editing tools, `--only saves` reloading, `--only ground` the quick drawing), `--seeds 3,7,11` changes the seeds, and `--part 2/4` runs the second of four equal shares.
 
 The screenshots come from the processor ground pass in headless Chromium, so they're stable from run to run on one
-machine. Different machines or Chrome versions may draw a few pixels differently. If the first run on a new machine
+machine. Different machines or Chrome versions may draw a few pixels differently. The references were last remade for v57 with
+Playwright 1.63's Chromium, and are exactly what v56 draws with it; GitHub's machines pass against them. If the first run on a new machine
 fails everywhere by a small amount, regenerate the references there with `npm run test:update` before relying on
 them.
 

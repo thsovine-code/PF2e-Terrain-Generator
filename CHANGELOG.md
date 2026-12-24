@@ -8,6 +8,8 @@ listed here, and saved maps from v38 on still load.
 - Fixed: **Trees & boulders kept clear only the first time.** After a re-roll, an undo, a tab switch, a reload or a resize, the
   add-on had lost the list of squares to stay out of, and planted in streets, yards and doorways.
 - Fixed: a change made in the moment before the saved maps had loaded could **save an empty map over them**.
+- Fixed: on a slow computer an older autosave could finish after a newer one and **replace it**. They are now written in order, and
+  "Saved" shows only once the latest is in.
 - Fixed: when both of the browser's stores held maps, the older ones could be opened. If one saved map can't be read, the
   others now still open.
 - **One save format.** What a map holds is one list (`HOLDS` in 01-core), used by undo, tabs, autosave and saved files.
